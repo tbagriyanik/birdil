@@ -13,7 +13,8 @@ from torch.utils.data import DataLoader, TensorDataset
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from data.dataset import TRAIN_DATA, EVAL_DATA, LABEL_NAMES
+from data.dataset import (TRAIN_DATA, VALIDATION_DATA, CALIBRATION_DATA,
+                          TEST_DATA, LABEL_NAMES)
 from model.small_lm import (CharTokenizer, SmallLM, build_attention_mask,
                             load_model, resolve_device, save_model)
 from model.calibration import (DEFAULT_MIN_COVERAGE,
@@ -104,7 +105,7 @@ def build_lr_lambda(warmup_steps: int, total_steps: int, base_lr: float):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Birdil model eğitimi")
+    parser = argparse.ArgumentParser(description="birdil model eğitimi")
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="cuda",
                         help="Eğitim cihazı (varsayılan: cuda, GPU yoksa --device cpu kullanın)")
     parser.add_argument("--epochs", type=int, default=EPOCHS)
@@ -139,7 +140,9 @@ def main():
     tokenizer = CharTokenizer(max_len=args.max_len)
 
     train_ids, train_labels, train_masks = encode_dataset(tokenizer, TRAIN_DATA)
-    eval_ids, eval_labels, eval_masks = encode_dataset(tokenizer, EVAL_DATA)
+    val_ids, val_labels, val_masks = encode_dataset(tokenizer, VALIDATION_DATA)
+    cal_ids, cal_labels, cal_masks = encode_dataset(tokenizer, CALIBRATION_DATA)
+    test_ids, test_labels, test_masks = encode_dataset(tokenizer, TEST_DATA)
 
     train_ds = TensorDataset(train_ids, train_masks, train_labels)
     train_loader = DataLoader(
@@ -191,13 +194,16 @@ def main():
         optimizer, build_lr_lambda(warmup_steps, total_steps, args.lr))
 
     num_classes = len(LABEL_NAMES)
-    best_eval_acc = 0.0
-    best_eval_loss = float("inf")
+    best_val_acc = 0.0
+    best_val_loss = float("inf")
     stale_epochs = 0
     epoch_history = []
     stopped_early = False
 
-    print(f"Train samples: {len(TRAIN_DATA)} | Eval samples: {len(EVAL_DATA)}")
+    print(
+        f"Train samples: {len(TRAIN_DATA)} | Validation samples: {len(VALIDATION_DATA)} | "
+        f"Calibration samples: {len(CALIBRATION_DATA)} | Test samples: {len(TEST_DATA)}"
+    )
     print(f"Vocab size: {len(tokenizer)} | Classes: {LABEL_NAMES}")
     print(f"Model params: {sum(p.numel() for p in model.parameters()):,} "
           f"(d_model={args.d_model}, layers={args.num_layers}, "
@@ -235,29 +241,30 @@ def main():
         train_loss /= n_batches
         train_acc /= n_batches
 
-        # Evaluation in chunks so a bigger model does not allocate a huge
-        # activation tensor in one go.
+        # Validation in chunks so a bigger model does not allocate a huge
+        # activation tensor in one go. Validation drives early stopping and
+        # model selection; it is never used for calibration.
         model.eval()
         with torch.no_grad():
-            eval_logits_parts, eval_probs_parts = [], []
-            for i in range(0, len(eval_ids), EVAL_CHUNK):
-                part_logits = model(eval_ids[i:i + EVAL_CHUNK].to(device),
-                                    eval_masks[i:i + EVAL_CHUNK].to(device))
-                eval_logits_parts.append(part_logits.float())
-                eval_probs_parts.append(part_logits.float().softmax(dim=-1))
-            eval_logits = torch.cat(eval_logits_parts, dim=0)
-            eval_probs = torch.cat(eval_probs_parts, dim=0)
-            eval_labels_dev = eval_labels.to(device)
-            eval_loss = criterion(eval_logits, eval_labels_dev).item()
-            eval_acc = accuracy(eval_logits, eval_labels_dev)
-            metrics = per_class_metrics(eval_logits, eval_labels_dev, num_classes)
-            per_class_acc = {cls: (eval_probs[:, cls] > 0.5).float().mean().item()
+            val_logits_parts, val_probs_parts = [], []
+            for i in range(0, len(val_ids), EVAL_CHUNK):
+                part_logits = model(val_ids[i:i + EVAL_CHUNK].to(device),
+                                    val_masks[i:i + EVAL_CHUNK].to(device))
+                val_logits_parts.append(part_logits.float())
+                val_probs_parts.append(part_logits.float().softmax(dim=-1))
+            val_logits = torch.cat(val_logits_parts, dim=0)
+            val_probs = torch.cat(val_probs_parts, dim=0)
+            val_labels_dev = val_labels.to(device)
+            val_loss = criterion(val_logits, val_labels_dev).item()
+            val_acc = accuracy(val_logits, val_labels_dev)
+            metrics = per_class_metrics(val_logits, val_labels_dev, num_classes)
+            per_class_acc = {cls: (val_probs[:, cls] > 0.5).float().mean().item()
                              for cls in range(num_classes)}
 
-        improved = eval_acc > best_eval_acc or (eval_acc == best_eval_acc and eval_loss < best_eval_loss)
+        improved = val_acc > best_val_acc or (val_acc == best_val_acc and val_loss < best_val_loss)
         if improved:
-            best_eval_acc = eval_acc
-            best_eval_loss = eval_loss
+            best_val_acc = val_acc
+            best_val_loss = val_loss
             stale_epochs = 0
             save_model(model, tokenizer, LABEL_NAMES, args.model_dir)
             tag = " <-- BEST"
@@ -268,7 +275,7 @@ def main():
         print(
             f"Epoch {epoch:02d}/{args.epochs} | "
             f"train_loss={train_loss:.4f} train_acc={train_acc:.4f} | "
-            f"eval_loss={eval_loss:.4f} eval_acc={eval_acc:.4f}"
+            f"val_loss={val_loss:.4f} val_acc={val_acc:.4f}"
             f" lr={optimizer.param_groups[0]['lr']:.2e}{tag}"
         )
 
@@ -276,8 +283,8 @@ def main():
             "epoch": epoch,
             "train_loss": train_loss,
             "train_acc": train_acc,
-            "eval_loss": eval_loss,
-            "eval_acc": eval_acc,
+            "val_loss": val_loss,
+            "val_acc": val_acc,
             "lr": optimizer.param_groups[0]["lr"],
             "best": bool(improved),
         })
@@ -298,22 +305,25 @@ def main():
             stopped_early = True
             break
 
-    # Post-training calibration on the held-out eval split: fit a temperature
-    # for the probabilities and pick the confidence cutoff that routes
-    # low-confidence predictions to the unsure class. The best checkpoint on
-    # disk is reloaded so calibration matches what inference will actually use.
+    # Post-training calibration on the held-out calibration split: fit a
+    # temperature for the probabilities and pick the confidence cutoff that
+    # routes low-confidence predictions to the unsure class. The calibration
+    # split is disjoint from the validation split used for model selection, so
+    # the fitted temperature and threshold are not biased by selection. The
+    # best checkpoint on disk is reloaded so calibration matches what
+    # inference will actually use.
     calibration_report = None
     if os.path.isfile(os.path.join(args.model_dir, "model.pt")):
         try:
             cal_model, _, _ = load_model(args.model_dir, device=str(device))
             with torch.no_grad():
                 logits_parts = []
-                for i in range(0, len(eval_ids), EVAL_CHUNK):
+                for i in range(0, len(cal_ids), EVAL_CHUNK):
                     logits_parts.append(cal_model(
-                        eval_ids[i:i + EVAL_CHUNK].to(device),
-                        eval_masks[i:i + EVAL_CHUNK].to(device)).float())
+                        cal_ids[i:i + EVAL_CHUNK].to(device),
+                        cal_masks[i:i + EVAL_CHUNK].to(device)).float())
                 cal_logits = torch.cat(logits_parts, dim=0)
-            cal_labels = eval_labels.to(device)
+            cal_labels = cal_labels.to(device)
             temperature = fit_temperature(cal_logits, cal_labels)
             raw_probs = cal_logits.softmax(dim=-1)
             cal_probs = (cal_logits / temperature).softmax(dim=-1)
@@ -323,8 +333,8 @@ def main():
                 min_coverage=DEFAULT_MIN_COVERAGE)
             stats = threshold_stats(cal_probs, cal_labels, threshold)
             metrics = {
-                "n": len(EVAL_DATA),
-                "split": "train.py internal eval",
+                "n": len(CALIBRATION_DATA),
+                "split": "train.py calibration split",
                 "ece_raw": expected_calibration_error(raw_probs, cal_labels),
                 "ece_calibrated": expected_calibration_error(cal_probs, cal_labels),
                 "brier_raw": brier_score(raw_probs, cal_labels),
@@ -340,7 +350,7 @@ def main():
             }
             save_calibration(args.model_dir, temperature, threshold, metrics)
             calibration_report = metrics
-            print(f"\nCalibration (eval n={len(EVAL_DATA)}):")
+            print(f"\nCalibration (calibration n={len(CALIBRATION_DATA)}):")
             print(f"  temperature={temperature:.3f}  "
                   f"min_confidence={threshold:.2f} (acc={threshold_acc:.4f}, "
                   f"coverage={stats['coverage']:.3f}, "
@@ -351,6 +361,39 @@ def main():
             print(f"  Saved: {os.path.join(args.model_dir, 'calibration.json')}")
         except Exception as exc:
             print(f"Calibration skipped: {exc}")
+
+    # Held-out test set: reported only, never used for model selection,
+    # calibration, or early stopping.
+    test_report = None
+    if os.path.isfile(os.path.join(args.model_dir, "model.pt")):
+        try:
+            test_model, _, _ = load_model(args.model_dir, device=str(device))
+            with torch.no_grad():
+                logits_parts = []
+                for i in range(0, len(test_ids), EVAL_CHUNK):
+                    logits_parts.append(test_model(
+                        test_ids[i:i + EVAL_CHUNK].to(device),
+                        test_masks[i:i + EVAL_CHUNK].to(device)).float())
+                test_logits = torch.cat(logits_parts, dim=0)
+            test_labels_dev = test_labels.to(device)
+            test_loss = criterion(test_logits, test_labels_dev).item()
+            test_acc = accuracy(test_logits, test_labels_dev)
+            test_probs = (test_logits / max(calibration_report.get("temperature", 1.0) if calibration_report else 1.0, 1e-3)).softmax(dim=-1) if calibration_report else test_logits.softmax(dim=-1)
+            temperature = (calibration_report or {}).get("temperature", 1.0)
+            test_probs = (test_logits / max(temperature, 1e-3)).softmax(dim=-1)
+            test_report = {
+                "n": len(TEST_DATA),
+                "split": "train.py held-out test",
+                "loss": test_loss,
+                "accuracy": test_acc,
+                "ece": expected_calibration_error(test_probs, test_labels_dev),
+                "brier": brier_score(test_probs, test_labels_dev),
+            }
+            print(f"\nTest (held-out n={len(TEST_DATA)}): "
+                  f"loss={test_loss:.4f} acc={test_acc:.4f} "
+                  f"ECE={test_report['ece']:.4f} Brier={test_report['brier']:.4f}")
+        except Exception as exc:
+            print(f"Test evaluation skipped: {exc}")
 
     # Versioning + reports: every run leaves a version.json next to the
     # artifacts and a JSON/Markdown report under runs/reports/.
@@ -367,7 +410,9 @@ def main():
         "args": vars(args),
         "data": {
             "train": len(TRAIN_DATA),
-            "eval": len(EVAL_DATA),
+            "validation": len(VALIDATION_DATA),
+            "calibration": len(CALIBRATION_DATA),
+            "test": len(TEST_DATA),
             "vocab": len(tokenizer),
             "classes": LABEL_NAMES,
         },
@@ -380,12 +425,13 @@ def main():
             "max_len": args.max_len,
             "pooling": MODEL_CFG["pooling"],
         },
-        "best_eval_acc": best_eval_acc,
-        "best_eval_loss": best_eval_loss,
+        "best_val_acc": best_val_acc,
+        "best_val_loss": best_val_loss,
         "epochs_run": len(epoch_history),
         "stopped_early": stopped_early,
         "history": epoch_history,
         "calibration": calibration_report,
+        "test": test_report,
     }
     try:
         write_version(args.model_dir, version_info)
@@ -411,7 +457,7 @@ def main():
         except OSError as exc:
             print(f"Archive skipped: {exc}")
 
-    print(f"\nBest eval accuracy: {best_eval_acc:.4f}")
+    print(f"\nBest validation accuracy: {best_val_acc:.4f}")
     print(f"Model saved to: {args.model_dir} (version {version})")
 
 

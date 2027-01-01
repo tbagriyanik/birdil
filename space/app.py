@@ -43,9 +43,9 @@ def answer(message: str, history) -> str:
     return f"**{name}**\n\n{dist}"
 
 
-with gr.Blocks(title="Birdil Chat") as demo:
+with gr.Blocks(title="birdil Chat") as demo:
     gr.Markdown(
-        "# Birdil\n"
+        "# birdil\n"
         "Türkçe/İngilizce metinleri **evet / hayır / bilmiyorum** olarak "
         "sınıflandıran küçük Transformer (~576K parametre). "
         "Matematik ve birim soruları önce deterministik çözücüyle yanıtlanır."

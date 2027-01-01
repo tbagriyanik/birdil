@@ -2,9 +2,10 @@
 
 Order of operations (single source of truth):
     pending math continuation -> deterministic math solver -> small LM
-    -> min_confidence gate -> optional forced prediction -> memory update
+    -> conflict check against memory -> min_confidence gate -> optional forced prediction -> memory update
 """
 
+import re
 import threading
 import time
 
@@ -14,9 +15,69 @@ from model.predict import predict_text
 from core.context import ConversationContext
 from core.question_type import detect_question_type
 from core.references import resolve_followup
+from core.responses import get_varied_response
 from core.uncertainty import detect_uncertainty
 
 UNSURE_LABEL_ID = 2
+
+
+def should_show_web_results(result: dict, settings: dict) -> bool:
+    """Single rule for when CLI and web UI show web research results.
+
+    Web research is only useful when the model is genuinely unsure
+    (bilmiyorum). Deterministic math results already have a definite
+    answer, so they never need web search. Certain yes/no answers also
+    do not need web search.
+    """
+    if not settings.get("web_research"):
+        return False
+    # Math results are deterministic calculations; no web research needed.
+    if result.get("math") or result.get("math_result"):
+        return False
+    return (result.get("label_id") == UNSURE_LABEL_ID
+            and result.get("needs_web", True))
+
+# Simple stop words for conflict detection (Turkish/English question particles and common words)
+_STOP_WORDS = {
+    "mi", "mı", "mu", "mü", "mıdır", "midir", "muydu", "muydu", "ya", "ki",
+    "is", "are", "was", "were", "will", "can", "could", "should", "would",
+    "do", "does", "did", "the", "a", "an", "in", "on", "at", "to", "for",
+    "ben", "sen", "o", "biz", "siz", "onlar", "i", "you", "he", "she", "it", "we", "they",
+    "bir", "ve", "veya", "ve", "ya", "ile", "and", "or", "with",
+}
+
+
+def _extract_keywords(text: str) -> set:
+    """Extract meaningful words from text, lowercased, punctuation stripped."""
+    words = re.findall(r"\b\w+\b", text.lower())
+    return {w for w in words if w not in _STOP_WORDS and len(w) > 1}
+
+
+def _check_conflict(query: str, predicted_label_id: int, ctx: ConversationContext) -> tuple[bool, str]:
+    """Check if the predicted yes/no conflicts with memory about the same subject.
+    Returns (conflict_detected, conflict_reason)."""
+    if predicted_label_id == UNSURE_LABEL_ID:
+        return False, ""
+    predicted_label = {0: "evet/yes", 1: "hayır/no"}.get(predicted_label_id, "")
+    if not predicted_label:
+        return False, ""
+    query_keywords = _extract_keywords(query)
+    if not query_keywords:
+        return False, ""
+    for entry in ctx.memory:
+        mem_label = entry.get("label", "")
+        if mem_label not in ("evet/yes", "hayır/no"):
+            continue
+        # Conflict only if labels are opposite
+        if mem_label == predicted_label:
+            continue
+        mem_keywords = _extract_keywords(entry.get("question", ""))
+        # Check for meaningful overlap (at least one shared keyword)
+        overlap = query_keywords & mem_keywords
+        if overlap:
+            # Conflict found
+            return True, f"Önceki cevapla çelişiyor: {entry['question']} → {mem_label}"
+    return False, ""
 
 
 class Predictor:
@@ -123,6 +184,7 @@ class Predictor:
                 result["query"] = query
                 result["reference_resolved"] = query != text
                 result["question_type"] = detect_question_type(query)
+                result["answer"] = get_varied_response(UNSURE_LABEL_ID, text)
                 return result
 
             start = time.perf_counter()
@@ -142,6 +204,14 @@ class Predictor:
                 confidence = float(probs[label_id])
                 forced_prediction = True
 
+            # Conflict check against memory: if the predicted yes/no contradicts
+            # a previous answer about the same subject, override to unsure.
+            conflict_detected, conflict_reason = _check_conflict(query, label_id, ctx)
+            if conflict_detected:
+                label_id = UNSURE_LABEL_ID
+                forced_prediction = False
+                below_threshold = False
+
             result = {
                 "question": text,
                 "query": query,
@@ -160,7 +230,11 @@ class Predictor:
                     for i, p in enumerate(probs)
                 ],
                 "needs_web": label_id == UNSURE_LABEL_ID,
+                "answer": get_varied_response(label_id, text),
             }
+            if conflict_detected:
+                result["conflict_reason"] = conflict_reason
+                result["uncertainty_reason"] = conflict_reason
             ctx.remember(query, result["label"], confidence)
             result["memory_size"] = ctx.memory_size
             result["memory_limit"] = ctx.memory_limit

@@ -14,6 +14,7 @@ import os
 import socket
 import subprocess
 import sys
+import threading
 import time
 import unittest
 import urllib.error
@@ -226,6 +227,44 @@ class WebApiTest(unittest.TestCase):
         _, data = self._req("GET", "/api/memory",
                             headers={"X-Session-Id": "s-reset"})
         self.assertEqual(len(data["memory"]), 0)
+
+    # --- async web research queue ------------------------------------------
+
+    def test_web_research_unknown_job_404(self):
+        status, data = self._req("GET", "/api/web_research?job_id=does-not-exist")
+        self.assertEqual(status, 404)
+        self.assertIn("error", data)
+
+    def test_research_queue_runs_off_the_http_thread(self):
+        # The worker is a dedicated daemon thread; a blocked research call
+        # must not stall job enqueueing or status polling on the HTTP thread.
+        sys.path.insert(0, str(ROOT))
+        import run_web
+        from unittest import mock
+
+        release = threading.Event()
+        entered = threading.Event()
+
+        def slow_research(query):
+            entered.set()
+            release.wait(timeout=5)
+            return [{"title": "Ankara", "url": "", "snippet": "Ankara"}]
+
+        with mock.patch.object(run_web, "web_research", side_effect=slow_research):
+            job_id = run_web._enqueue_research("türkiye başkenti")
+            self.assertTrue(job_id)
+            self.assertTrue(entered.wait(timeout=3))
+            self.assertFalse(run_web._research_job_status(job_id)["done"])
+            release.set()
+            deadline = time.monotonic() + 5
+            job = None
+            while time.monotonic() < deadline:
+                job = run_web._research_job_status(job_id)
+                if job["done"]:
+                    break
+                time.sleep(0.02)
+            self.assertTrue(job["done"])
+            self.assertEqual(job["answer"], "Ankara")
 
     # --- rate limiting -----------------------------------------------------
     # Named test_zz_* so it runs last: it deliberately exhausts the per-IP

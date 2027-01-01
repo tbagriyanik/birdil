@@ -10,8 +10,10 @@ import os
 import sys
 import threading
 import time
+import urllib.parse
 from collections import deque
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from queue import Empty, Full, Queue
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent
@@ -19,9 +21,11 @@ sys.path.insert(0, str(ROOT_DIR))
 
 from core.context import ConversationContext
 from core.memory_store import load_entries, save_entries
-from core.pipeline import Predictor
+from core.pipeline import Predictor, should_show_web_results
+from core.responses import get_varied_response
 from core.settings import default_settings, load_settings, save_settings
-from core.web_research import web_research
+from core.web_research import (cached_web_research, clear_cache,
+                               pick_web_answer, web_research)
 from model.calibration import default_min_confidence
 from model.small_lm import load_model, resolve_device
 from model.versioning import read_version
@@ -64,6 +68,9 @@ STATE_LOCK = threading.RLock()
 SESSION_TTL_SECONDS = 30 * 60
 MAX_SESSIONS = 500
 SESSIONS = {}
+# Per-session settings override the global defaults; missing keys fall back
+# to BASE_DEFAULTS so changes by one user never affect others.
+SESSION_SETTINGS: dict[str, dict] = {}
 
 
 def _valid_session_id(sid) -> str:
@@ -95,10 +102,10 @@ def _get_context(session_id: str, create: bool = True):
                 del SESSIONS[oldest]
             entry = {
                 "context": ConversationContext(
-                    max_memory=SETTINGS["max_memory"]),
+                                max_memory=_get_session_settings(session_id)["max_memory"]),
                 "last_seen": now,
             }
-            if SETTINGS.get("persistent_memory"):
+            if _get_session_settings(session_id).get("persistent_memory"):
                 entry["context"].restore(
                     load_entries(MEMORY_FILE, session_id or "anonymous"))
             SESSIONS[session_id] = entry
@@ -109,6 +116,22 @@ def _get_context(session_id: str, create: bool = True):
 def _memory_size(session_id: str) -> int:
     ctx = _get_context(session_id, create=False)
     return ctx.memory_size if ctx is not None else 0
+
+
+def _get_session_settings(session_id: str) -> dict:
+    """Return per-session settings merged with global defaults.
+
+    Per-session settings take precedence; missing keys fall back to
+    the current global ``SETTINGS`` so that one user's changes never
+    affect another user.
+    """
+    global SESSION_SETTINGS
+    with STATE_LOCK:
+        s = SESSION_SETTINGS.get(session_id, {})
+        # Start with a copy of global defaults, then apply per-session overrides
+        merged = dict(SETTINGS)
+        merged.update(s)
+        return merged
 
 
 # Request limits: bodies are capped before parsing, chat messages have a
@@ -150,6 +173,80 @@ def _rate_limited(ip: str) -> bool:
         hits.append(now)
         return False
 
+# Web research runs in a dedicated worker queue so slow or timing-out network
+# calls never block the single-threaded HTTP/torch inference loop. Completed
+# jobs are kept briefly for clients to poll via GET /api/web_research.
+RESEARCH_QUEUE_MAX = 64
+RESEARCH_JOB_TTL = 120.0
+RESEARCH_JOBS_MAX = 256
+_research_queue = Queue(maxsize=RESEARCH_QUEUE_MAX)
+_research_jobs = {}
+_research_lock = threading.Lock()
+_research_seq = 0
+
+
+def _research_worker():
+    while True:
+        job_id, query = _research_queue.get()
+        try:
+            try:
+                results = web_research(query)
+                answer = pick_web_answer(results, query)
+            except Exception:
+                results, answer = [], ""
+            with _research_lock:
+                _research_jobs[job_id] = {
+                    "done": True,
+                    "created": time.monotonic(),
+                    "results": results,
+                    "answer": answer,
+                }
+                while len(_research_jobs) > RESEARCH_JOBS_MAX:
+                    oldest = min(_research_jobs,
+                                 key=lambda k: _research_jobs[k]["created"])
+                    del _research_jobs[oldest]
+        finally:
+            _research_queue.task_done()
+
+
+def _prune_research_jobs(now: float) -> None:
+    expired = [key for key, job in _research_jobs.items()
+               if now - job["created"] > RESEARCH_JOB_TTL]
+    for key in expired:
+        del _research_jobs[key]
+
+
+def _enqueue_research(query: str) -> str:
+    """Queue a web lookup; return its job id (empty when the queue is full)."""
+    global _research_seq
+    with _research_lock:
+        now = time.monotonic()
+        _prune_research_jobs(now)
+        _research_seq += 1
+        job_id = f"wr{_research_seq}"
+        _research_jobs[job_id] = {
+            "done": False, "created": now, "results": [], "answer": "",
+        }
+    try:
+        _research_queue.put_nowait((job_id, query))
+    except Full:
+        with _research_lock:
+            _research_jobs.pop(job_id, None)
+        return ""
+    return job_id
+
+
+def _research_job_status(job_id: str) -> dict | None:
+    with _research_lock:
+        _prune_research_jobs(time.monotonic())
+        job = _research_jobs.get(job_id)
+        return dict(job) if job is not None else None
+
+
+_research_thread = threading.Thread(
+    target=_research_worker, name="birdil-web-research", daemon=True)
+_research_thread.start()
+
 # Inline static assets keep the project dependency-free and make the web app
 # installable without a separate frontend build step.
 ICON_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
@@ -161,8 +258,8 @@ ICON_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
 <path fill="#22c55e" d="M168 361c36 30 82 47 132 47 31 0 60-6 86-18-31 43-82 71-140 71-62 0-117-31-147-78z" opacity=".9"/>
 </svg>"""
 MANIFEST = """{
-  "name": "Birdil — Soru Asistanı",
-  "short_name": "Birdil",
+  "name": "birdil — Soru Asistanı",
+  "short_name": "birdil",
   "description": "Türkçe ve İngilizce soruları evet, hayır veya bilmiyorum olarak sınıflandırır.",
   "start_url": "/",
   "scope": "/",
@@ -174,7 +271,7 @@ MANIFEST = """{
     {"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}
   ]
 }"""
-SERVICE_WORKER = """const CACHE = "birdil-shell-v5";
+SERVICE_WORKER = """const CACHE = "birdil-shell-v7";
 const ASSETS = ["/", "/offline", "/manifest.webmanifest", "/icon.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -220,19 +317,30 @@ OFFLINE_HTML = """<!DOCTYPE html>
 <title>birdil — Çevrimdışı</title>
 <style>
   body { margin:0; min-height:100vh; display:flex; align-items:center;
-         justify-content:center; background:#fafafa; color:#18181b;
+         justify-content:center; color:#262b38; isolation:isolate;
+         background:#f2f5fa;
          font-family:ui-sans-serif,system-ui,sans-serif; text-align:center; }
+  body::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+    background-image:
+      radial-gradient(circle at 17% 24%, rgba(56,189,248,.32) 0 1.5px, transparent 2px),
+      radial-gradient(circle at 38% 71%, rgba(99,102,241,.28) 0 1px, transparent 1.8px),
+      radial-gradient(circle at 62% 19%, rgba(56,189,248,.28) 0 2px, transparent 2.6px),
+      radial-gradient(circle at 84% 64%, rgba(99,102,241,.30) 0 1.2px, transparent 2px),
+      radial-gradient(circle at 91% 31%, rgba(56,189,248,.26) 0 1.6px, transparent 2.2px),
+      radial-gradient(ellipse 70% 55% at 12% 8%, rgba(56,189,248,.16), transparent 70%),
+      radial-gradient(ellipse 65% 60% at 88% 22%, rgba(129,140,248,.16), transparent 70%),
+      linear-gradient(145deg, rgba(255,255,255,.55), rgba(226,234,248,.35)); }
   .card { max-width:26rem; padding:2rem; }
   h1 { font-size:1.25rem; margin:0 0 .5rem; }
-  p { color:#52525b; margin:0 0 1.25rem; }
+  p { color:#50586a; margin:0 0 1.25rem; }
   button { padding:.6rem 1.25rem; border:0; border-radius:.6rem;
-           background:#18181b; color:#fafafa; font-size:.9rem; cursor:pointer; }
+           background:#2c3548; color:#f5f7fb; font-size:.9rem; cursor:pointer; }
 </style>
 </head>
 <body>
 <div class="card">
   <h1>Çevrimdışısınız</h1>
-  <p>Birdil yanıtları için internet bağlantısı gerekir. Bağlantı gelince tekrar deneyin.</p>
+  <p>birdil yanıtları için internet bağlantısı gerekir. Bağlantı gelince tekrar deneyin.</p>
   <button onclick="location.reload()">Tekrar dene</button>
 </div>
 </body>
@@ -245,23 +353,23 @@ HTML_PAGE = r"""<!DOCTYPE html>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#fafafa" />
-<meta name="description" content="Birdil soru sınıflandırma asistanı" />
+<meta name="description" content="birdil soru sınıflandırma asistanı" />
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="icon" href="/icon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="/icon.svg" />
 <title>birdil</title>
 <style>
   :root {
-    --bg: #fafafa;
-    --surface: #ffffff;
-    --surface-2: #f4f4f5;
-    --border: #e4e4e7;
-    --border-strong: #d4d4d8;
-    --text: #18181b;
-    --text-2: #52525b;
-    --muted: #71717a;
-    --user-bg: #18181b;
-    --user-text: #fafafa;
+    --bg: #f2f5fa;
+    --surface: rgba(255, 255, 255, 0.88);
+    --surface-2: #eef1f7;
+    --border: #dfe4ee;
+    --border-strong: #cbd3e1;
+    --text: #262b38;
+    --text-2: #50586a;
+    --muted: #727b8e;
+    --user-bg: #2c3548;
+    --user-text: #f5f7fb;
     --yes: #15803d;
     --yes-bg: #f0fdf4;
     --yes-bar: #22c55e;
@@ -275,16 +383,16 @@ HTML_PAGE = r"""<!DOCTYPE html>
     --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
   }
   [data-theme="dark"] {
-    --bg: #09090b;
-    --surface: #111114;
-    --surface-2: #18181b;
-    --border: #27272a;
-    --border-strong: #3f3f46;
-    --text: #f4f4f5;
-    --text-2: #a1a1aa;
-    --muted: #71717a;
-    --user-bg: #f4f4f5;
-    --user-text: #09090b;
+    --bg: #1b2030;
+    --surface: rgba(38, 45, 62, 0.86);
+    --surface-2: #2b3346;
+    --border: #3a4358;
+    --border-strong: #525d75;
+    --text: #e6e9f2;
+    --text-2: #aab4c8;
+    --muted: #8893ab;
+    --user-bg: #dfe5f2;
+    --user-text: #1b2030;
     --yes: #4ade80;
     --yes-bg: rgba(34, 197, 94, 0.12);
     --yes-bar: #22c55e;
@@ -299,6 +407,37 @@ HTML_PAGE = r"""<!DOCTYPE html>
   }
 
   * { box-sizing: border-box; }
+
+  /* İnce, tema uyumlu kaydırma çubuğu */
+  :root {
+    --scroll-thumb: rgba(100, 116, 139, 0.42);
+    --scroll-thumb-hover: rgba(71, 85, 105, 0.65);
+    --scroll-track: rgba(148, 163, 184, 0.12);
+  }
+  [data-theme="dark"] {
+    --scroll-thumb: rgba(148, 163, 184, 0.42);
+    --scroll-thumb-hover: rgba(186, 199, 220, 0.68);
+    --scroll-track: rgba(148, 163, 184, 0.10);
+  }
+  @supports (-moz-appearance: none) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+    }
+  }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: var(--scroll-track); }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scroll-thumb);
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background-clip: padding-box;
+    transition: background 140ms ease;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb:active { background: var(--border-strong); background-clip: padding-box; }
+  ::-webkit-scrollbar-corner { background: transparent; }
+
   html, body { height: 100%; }
   body {
     margin: 0;
@@ -309,6 +448,57 @@ HTML_PAGE = r"""<!DOCTYPE html>
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    isolation: isolate;
+  }
+
+  /* Yumuşak gradient dolgu + rasgele dağılmış noktalar */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      radial-gradient(circle at 12% 18%, rgba(56, 189, 248, 0.35) 0 1.5px, transparent 2px),
+      radial-gradient(circle at 27% 62%, rgba(99, 102, 241, 0.30) 0 1px, transparent 1.8px),
+      radial-gradient(circle at 41% 11%, rgba(56, 189, 248, 0.28) 0 2px, transparent 2.6px),
+      radial-gradient(circle at 58% 74%, rgba(99, 102, 241, 0.26) 0 1.2px, transparent 2px),
+      radial-gradient(circle at 73% 28%, rgba(56, 189, 248, 0.32) 0 1.6px, transparent 2.2px),
+      radial-gradient(circle at 86% 59%, rgba(99, 102, 241, 0.28) 0 2px, transparent 2.8px),
+      radial-gradient(circle at 93% 14%, rgba(56, 189, 248, 0.24) 0 1px, transparent 1.8px),
+      radial-gradient(circle at 8% 83%, rgba(99, 102, 241, 0.26) 0 1.4px, transparent 2px),
+      radial-gradient(circle at 34% 89%, rgba(56, 189, 248, 0.24) 0 1px, transparent 1.8px),
+      radial-gradient(circle at 64% 44%, rgba(99, 102, 241, 0.22) 0 1.8px, transparent 2.4px),
+      radial-gradient(circle at 79% 91%, rgba(56, 189, 248, 0.28) 0 1.2px, transparent 2px),
+      radial-gradient(circle at 19% 41%, rgba(99, 102, 241, 0.22) 0 1px, transparent 1.8px),
+      radial-gradient(circle at 48% 33%, rgba(56, 189, 248, 0.20) 0 1.3px, transparent 2px),
+      radial-gradient(circle at 89% 78%, rgba(99, 102, 241, 0.24) 0 1px, transparent 1.8px),
+      radial-gradient(ellipse 70% 55% at 12% 8%, rgba(56, 189, 248, 0.16), transparent 70%),
+      radial-gradient(ellipse 65% 60% at 88% 22%, rgba(129, 140, 248, 0.16), transparent 70%),
+      radial-gradient(ellipse 80% 60% at 50% 100%, rgba(165, 180, 252, 0.14), transparent 70%),
+      linear-gradient(145deg, rgba(255, 255, 255, 0.55), rgba(226, 234, 248, 0.35));
+    background-attachment: fixed;
+  }
+  [data-theme="dark"] body::before {
+    background-image:
+      radial-gradient(circle at 12% 18%, rgba(125, 211, 252, 0.45) 0 1.5px, transparent 2px),
+      radial-gradient(circle at 27% 62%, rgba(165, 180, 252, 0.40) 0 1px, transparent 1.8px),
+      radial-gradient(circle at 41% 11%, rgba(125, 211, 252, 0.40) 0 2px, transparent 2.6px),
+      radial-gradient(circle at 58% 74%, rgba(165, 180, 252, 0.38) 0 1.2px, transparent 2px),
+      radial-gradient(circle at 73% 28%, rgba(125, 211, 252, 0.42) 0 1.6px, transparent 2.2px),
+      radial-gradient(circle at 86% 59%, rgba(165, 180, 252, 0.40) 0 2px, transparent 2.8px),
+      radial-gradient(circle at 93% 14%, rgba(125, 211, 252, 0.34) 0 1px, transparent 1.8px),
+      radial-gradient(circle at 8% 83%, rgba(165, 180, 252, 0.36) 0 1.4px, transparent 2px),
+      radial-gradient(circle at 34% 89%, rgba(125, 211, 252, 0.34) 0 1px, transparent 1.8px),
+      radial-gradient(circle at 64% 44%, rgba(165, 180, 252, 0.32) 0 1.8px, transparent 2.4px),
+      radial-gradient(circle at 79% 91%, rgba(125, 211, 252, 0.38) 0 1.2px, transparent 2px),
+      radial-gradient(circle at 19% 41%, rgba(165, 180, 252, 0.32) 0 1px, transparent 1.8px),
+      radial-gradient(circle at 48% 33%, rgba(125, 211, 252, 0.30) 0 1.3px, transparent 2px),
+      radial-gradient(circle at 89% 78%, rgba(165, 180, 252, 0.34) 0 1px, transparent 1.8px),
+      radial-gradient(ellipse 70% 55% at 12% 8%, rgba(56, 189, 248, 0.14), transparent 70%),
+      radial-gradient(ellipse 65% 60% at 88% 22%, rgba(99, 102, 241, 0.16), transparent 70%),
+      radial-gradient(ellipse 80% 60% at 50% 100%, rgba(79, 70, 229, 0.14), transparent 70%),
+      linear-gradient(145deg, rgba(38, 45, 62, 0.45), rgba(27, 32, 48, 0.55));
   }
 
   /* Header */
@@ -416,6 +606,9 @@ HTML_PAGE = r"""<!DOCTYPE html>
   #messages {
     flex: 1;
     overflow-y: auto;
+    scrollbar-gutter: stable;
+    overscroll-behavior: contain;
+    scroll-behavior: smooth;
     padding: 32px 20px 24px;
   }
   .stream {
@@ -476,6 +669,39 @@ HTML_PAGE = r"""<!DOCTYPE html>
   .msg-row.bot { justify-content: flex-start; }
   .msg-row.user .copy-btn { margin-left: 0; }
 
+  .loading-indicator {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .loading-indicator .spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--border);
+    border-top-color: var(--text-2);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+  .loading-indicator .dots {
+    display: inline-flex;
+    gap: 1px;
+  }
+  .loading-indicator .dots span {
+    animation: blink 1.2s infinite ease-in-out;
+  }
+  .loading-indicator .dots span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-indicator .dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink {
+    0%, 80%, 100% { opacity: 0.2; }
+    40% { opacity: 1; }
+  }
+
   .bubble-user {
     max-width: 78%;
     padding: 9px 14px;
@@ -489,7 +715,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
 
   .answer {
     width: 100%;
-    max-width: 460px;
+    max-width: 540px;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -497,8 +723,52 @@ HTML_PAGE = r"""<!DOCTYPE html>
   .answer-head {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     flex-wrap: wrap;
+  }
+  .answer-main {
+    font-size: 19px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+    color: var(--text);
+  }
+  .answer-main.verdict-text-0 { color: var(--yes); }
+  .answer-main.verdict-text-1 { color: var(--no); }
+  .answer-main.verdict-text-2 { color: var(--unsure); }
+  .answer-note {
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+  .answer-note.warn { color: var(--unsure); }
+  .answer-details {
+    border-top: 1px solid var(--border);
+    padding-top: 7px;
+  }
+  .answer-details > summary {
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--muted);
+    user-select: none;
+    list-style: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .answer-details > summary::-webkit-details-marker { display: none; }
+  .answer-details > summary::before {
+    content: "▸";
+    font-size: 10px;
+    transition: transform 120ms ease;
+  }
+  .answer-details[open] > summary::before { transform: rotate(90deg); }
+  .answer-details > summary:hover { color: var(--text-2); }
+  .answer-details-body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
   }
   .verdict {
     display: inline-flex;
@@ -525,6 +795,12 @@ HTML_PAGE = r"""<!DOCTYPE html>
     font-size: 12px;
     color: var(--muted);
     font-variant-numeric: tabular-nums;
+  }
+  .answer-text {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.45;
   }
   .copy-btn {
     margin-left: auto;
@@ -618,7 +894,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
   .composer-wrap {
     flex-shrink: 0;
     padding: 12px 20px 18px;
-    background: linear-gradient(to top, var(--bg) 70%, transparent);
+    background: linear-gradient(to top, var(--bg) 55%, transparent);
   }
   form#chatForm {
     max-width: 720px;
@@ -649,6 +925,14 @@ HTML_PAGE = r"""<!DOCTYPE html>
   form#chatForm input::placeholder {
     color: var(--muted);
   }
+  .composer-note {
+    max-width: 720px;
+    margin: 8px auto 0;
+    text-align: center;
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
   .send-btn {
     width: 34px;
     height: 34px;
@@ -675,6 +959,8 @@ HTML_PAGE = r"""<!DOCTYPE html>
     display: flex;
     flex-direction: column;
     overflow-y: auto;
+    scrollbar-gutter: stable;
+    overscroll-behavior: contain;
   }
   aside.hidden { display: none; }
   .aside-head {
@@ -839,6 +1125,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
           </button>
         </form>
+        <div class="composer-note" id="composerNote"></div>
       </div>
     </section>
 
@@ -847,15 +1134,6 @@ HTML_PAGE = r"""<!DOCTYPE html>
         <h2 id="settingsTitle">Ayarlar</h2>
       </div>
       <div class="aside-body">
-        <div class="field">
-          <div class="field-row">
-            <label for="showDist" id="lblShowDist">Olasılık dağılımı</label>
-            <label class="switch">
-              <input id="showDist" type="checkbox" />
-              <span class="slider"></span>
-            </label>
-          </div>
-        </div>
         <div class="field">
           <div class="field-row">
             <label for="forcePrediction" id="lblForcePrediction">AI tahminini zorla</label>
@@ -885,6 +1163,15 @@ HTML_PAGE = r"""<!DOCTYPE html>
         </div>
         <div class="field">
           <div class="field-row">
+            <label for="autoCopy" id="lblAutoCopy">Otomatik kopyala</label>
+            <label class="switch">
+              <input id="autoCopy" type="checkbox" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-row">
             <label for="minConf" id="lblMinConf">Min. güven eşiği</label>
             <span class="val-pill" id="minConfVal">0.30</span>
           </div>
@@ -900,6 +1187,21 @@ HTML_PAGE = r"""<!DOCTYPE html>
             <option value="tr">Türkçe</option>
             <option value="en">English</option>
           </select>
+        </div>
+        <div class="field">
+          <label for="deviceSel" id="lblDevice">Cihaz</label>
+          <select id="deviceSel">
+            <option value="auto">auto</option>
+            <option value="cpu">cpu</option>
+            <option value="cuda">cuda</option>
+            <option value="gpu">gpu</option>
+          </select>
+        </div>
+        <div class="field">
+          <div class="field-row">
+            <label id="lblVersion">Sürüm</label>
+            <span class="val-pill" id="versionVal">—</span>
+          </div>
         </div>
       </div>
       <div class="aside-foot">
@@ -928,9 +1230,10 @@ const I18N = {
     memoryEmpty: "Hafıza boş.",
     memoryTitle: "Son konuşmalar:",
     helpTitle: "Komutlar:",
-    statusTitle: "Birdil durumu:",
-    commandHelp: "/help yardımı gösterir; /status model durumunu; /memory son konuşmaları; /reset hafızayı temizler; /settings ayarları açar.",
+    statusTitle: "birdil durumu:",
+    commandHelp: "/help yardımı gösterir; /status model durumunu; /memory son konuşmaları; /reset hafızayı temizler; /settings ayarları açar ve /settings <no> <değer> ayarı değiştirir; /copy answer|question|both panoya kopyalar.",
     statusDevice: "Cihaz",
+    statusVersion: "Sürüm",
     statusModel: "Model",
     statusMemory: "Hafıza",
     statusTokenizer: "Tokenizer uzunluğu",
@@ -940,10 +1243,43 @@ const I18N = {
     forcePrediction: "AI tahminini zorla",
     persistentMemory: "Kalıcı hafıza",
     webResearch: "Web araştırma",
+    autoCopy: "Otomatik kopyala",
+    device: "Cihaz",
     webResults: "Web araştırma sonuçları",
+    webNoResults: "Web araması sonuç bulamadı.",
+    details: "Ayrıntılar",
+    thinking: "Düşünüyor",
+    uncertainty: "Belirsizlik",
+    questionType: "Soru türü",
+    mathAnswer: "Matematik cevabı",
+    resultAnswer: "Yanıt",
+    copyTitle: "Kopyala",
+    copyQuestion: "Soru",
+    copyAnswer: "Cevap",
+    clipboardOk: "Panoya kopyalandı.",
+    clipboardFail: "Pano kullanılamıyor veya kopyalanacak metin yok.",
+    copyUsage: "Kullanım: /copy answer|question|both",
+    invalidSetting: "Geçersiz ayar numarası.",
+    invalidValue: "Geçersiz değer.",
+    invalidLanguage: "Geçersiz dil. Kullan: tr veya en",
+    invalidDevice: "Cihaz auto, cpu, gpu veya cuda olmalı.",
+    confidenceRange: "Güven 0 ile 1 arasında olmalı.",
+    memoryMin: "Hafıza boyutu en az 1 olmalı.",
+    boolError: "Değer true veya false olmalı.",
+    settingShowDist: "Olasılık dağılımı",
+    settingMinConf: "Minimum güven",
+    settingMaxMemory: "Hafıza boyutu",
+    settingLanguage: "Dil",
+    settingDevice: "Cihaz",
+    settingForcePrediction: "Zorunlu AI tahmini",
+    settingWebResearch: "Web araştırma",
+    settingAutoCopy: "Cevabı otomatik kopyala",
+    settingPersistentMemory: "Kalıcı hafıza",
     minConf: "Min. güven eşiği",
     maxMem: "Saklanacak son mesaj sayısı",
     lang: "Dil",
+    version: "Sürüm",
+    disclaimer: "Bilgiler hatalı olabilir; yanıtlar yalnızca tahmin amaçlıdır.",
     save: "Kaydet",
     saved: "Kaydedildi",
     cleared: "Hafıza temizlendi",
@@ -981,9 +1317,10 @@ const I18N = {
     memoryEmpty: "Memory is empty.",
     memoryTitle: "Recent conversations:",
     helpTitle: "Commands:",
-    statusTitle: "Birdil status:",
-    commandHelp: "/help shows commands; /status shows model status; /memory shows recent conversations; /reset clears memory; /settings opens settings.",
+    statusTitle: "birdil status:",
+    commandHelp: "/help shows commands; /status shows model status; /memory shows recent conversations; /reset clears memory; /settings opens settings and /settings <no> <value> changes a setting; /copy answer|question|both copies to clipboard.",
     statusDevice: "Device",
+    statusVersion: "Version",
     statusModel: "Model",
     statusMemory: "Memory",
     statusTokenizer: "Tokenizer length",
@@ -993,10 +1330,43 @@ const I18N = {
     forcePrediction: "Force AI prediction",
     persistentMemory: "Persistent memory",
     webResearch: "Web research (when unsure)",
+    autoCopy: "Auto-copy",
+    device: "Device",
     webResults: "Web research results",
+    webNoResults: "Web search returned no results.",
+    details: "Details",
+    thinking: "Thinking",
+    uncertainty: "Uncertainty",
+    questionType: "Question type",
+    mathAnswer: "Math answer",
+    resultAnswer: "Result",
+    copyTitle: "Copy",
+    copyQuestion: "Question",
+    copyAnswer: "Answer",
+    clipboardOk: "Copied to clipboard.",
+    clipboardFail: "Clipboard unavailable or nothing to copy.",
+    copyUsage: "Usage: /copy answer|question|both",
+    invalidSetting: "Invalid setting number.",
+    invalidValue: "Invalid value.",
+    invalidLanguage: "Invalid language. Use tr or en",
+    invalidDevice: "Device must be auto, cpu, gpu or cuda.",
+    confidenceRange: "Confidence must be between 0 and 1.",
+    memoryMin: "Memory size must be at least 1.",
+    boolError: "Value must be true or false.",
+    settingShowDist: "Show distribution",
+    settingMinConf: "Min confidence",
+    settingMaxMemory: "Memory size",
+    settingLanguage: "Language",
+    settingDevice: "Device",
+    settingForcePrediction: "Forced AI prediction",
+    settingWebResearch: "Web research",
+    settingAutoCopy: "Auto-copy answer",
+    settingPersistentMemory: "Persistent memory",
     minConf: "Min. confidence",
     maxMem: "Number of recent messages to keep",
     lang: "Language",
+    version: "Version",
+    disclaimer: "Information may be incorrect; answers are for estimation only.",
     save: "Save",
     saved: "Saved",
     cleared: "Memory cleared",
@@ -1069,6 +1439,8 @@ async function copyText(text) {
 let questionHistory = [];
 let historyIndex = 0;
 let draftQuestion = "";
+let lastQuestion = "";
+let lastAnswer = "";
 
 const messagesEl = document.getElementById("messages");
 const streamEl = document.getElementById("stream");
@@ -1079,14 +1451,15 @@ const installBtn = document.getElementById("installBtn");
 const themeBtn = document.getElementById("themeBtn");
 const settingsPanel = document.getElementById("settingsPanel");
 const toggleSettingsBtn = document.getElementById("toggleSettingsBtn");
-const showDistEl = document.getElementById("showDist");
 const forcePredictionEl = document.getElementById("forcePrediction");
 const persistentMemoryEl = document.getElementById("persistentMemory");
 const webResearchEl = document.getElementById("webResearch");
+const autoCopyEl = document.getElementById("autoCopy");
 const minConfEl = document.getElementById("minConf");
 const minConfValEl = document.getElementById("minConfVal");
 const maxMemEl = document.getElementById("maxMem");
 const langSelEl = document.getElementById("langSel");
+const deviceSelEl = document.getElementById("deviceSel");
 const statusMsgEl = document.getElementById("statusMsg");
 
 // Theme persistence
@@ -1140,13 +1513,16 @@ function applyLang(lang) {
   document.getElementById("installBtnText").textContent = t.install;
   questionInput.placeholder = t.placeholder;
   document.getElementById("settingsTitle").textContent = t.settings;
-  document.getElementById("lblShowDist").textContent = t.showDist;
   document.getElementById("lblForcePrediction").textContent = t.forcePrediction;
   document.getElementById("lblPersistentMemory").textContent = t.persistentMemory;
   document.getElementById("lblWebResearch").textContent = t.webResearch;
+  document.getElementById("lblAutoCopy").textContent = t.autoCopy;
   document.getElementById("lblMinConf").textContent = t.minConf;
   document.getElementById("lblMaxMem").textContent = t.maxMem;
   document.getElementById("lblLang").textContent = t.lang;
+  document.getElementById("lblDevice").textContent = t.device;
+  document.getElementById("lblVersion").textContent = t.version;
+  document.getElementById("composerNote").textContent = t.disclaimer;
   document.getElementById("saveBtnText").textContent = t.save;
   statusMsgEl.style.color = "";
   if (document.getElementById("emptyHint")) renderEmptyState();
@@ -1185,6 +1561,39 @@ function addUserMessage(text) {
   messagesEl.scrollTop = messagesEl.scrollHeight;
 }
 
+function renderWebResults(card, data) {
+  const t = I18N[currentSettings.language] || I18N.tr;
+  if (!Array.isArray(data.web_results) || !data.web_results.length) return;
+  const box = document.createElement("div");
+  box.className = "web-results";
+  const cap = document.createElement("div");
+  cap.className = "meta";
+  cap.innerHTML = "🔍 " + t.webResults;
+  box.appendChild(cap);
+  data.web_results.forEach((item) => {
+    const link = document.createElement("a");
+    link.className = "wr-title";
+    link.href = item.url || "#";
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = item.title || item.url || "";
+    box.appendChild(link);
+    if (item.snippet) {
+      const snip = document.createElement("div");
+      snip.className = "wr-snippet";
+      snip.textContent = item.snippet;
+      box.appendChild(snip);
+    }
+    if (item.url) {
+      const url = document.createElement("div");
+      url.className = "wr-url";
+      url.textContent = item.url;
+      box.appendChild(url);
+    }
+  });
+  card.appendChild(box);
+}
+
 function addBotMessage(data) {
   const t = I18N[currentSettings.language] || I18N.tr;
   const row = document.createElement("div");
@@ -1198,11 +1607,17 @@ function addBotMessage(data) {
 
   const confidence = Number(data.confidence);
   const tokensPerSec = Number(data.tokens_per_sec);
-  const verdict = document.createElement("span");
-  verdict.className = `verdict verdict-${data.label_id}`;
-  verdict.innerHTML = `<span class="dot"></span>`;
-  verdict.appendChild(document.createTextNode(data.display_label || data.label));
-  head.appendChild(verdict);
+  const labelText = data.display_label || data.label || "";
+  const mainText = data.answer || labelText;
+  const sameLabel = labelText.toLowerCase() === mainText.toLowerCase();
+
+  if (!sameLabel && labelText) {
+    const verdict = document.createElement("span");
+    verdict.className = `verdict verdict-${data.label_id}`;
+    verdict.innerHTML = `<span class="dot"></span>`;
+    verdict.appendChild(document.createTextNode(labelText));
+    head.appendChild(verdict);
+  }
 
   const meta = document.createElement("span");
   meta.className = "meta";
@@ -1216,8 +1631,7 @@ function addBotMessage(data) {
   copyBtn.setAttribute("aria-label", t.copy);
   copyBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
   copyBtn.addEventListener("click", async () => {
-    const text = data.answer || data.display_label || data.label || "";
-    if (await copyText(text)) {
+    if (await copyText(mainText)) {
       copyBtn.classList.add("copied");
       copyBtn.title = t.copied;
       setTimeout(() => {
@@ -1229,27 +1643,38 @@ function addBotMessage(data) {
   head.appendChild(copyBtn);
   card.appendChild(head);
 
-  if (data.answer_is_result) {
-    const answer = document.createElement("div");
-    answer.className = "warn";
-    answer.textContent = `${t.estimate}: ${data.answer}`;
-    card.appendChild(answer);
+  if (mainText) {
+    const main = document.createElement("div");
+    main.className = `answer-main verdict-text-${data.label_id}`;
+    main.textContent = mainText;
+    card.appendChild(main);
   }
-  if (data.yes_no_answer) {
-    const verdictAnswer = document.createElement("div");
-    verdictAnswer.className = "warn";
-    verdictAnswer.textContent = `${t.yesNo}: ${data.yes_no_answer}`;
-    card.appendChild(verdictAnswer);
-  }
+
+  const addNote = (text, cls) => {
+    const note = document.createElement("div");
+    note.className = `answer-note${cls ? " " + cls : ""}`;
+    note.textContent = text;
+    card.appendChild(note);
+  };
+
+  if (data.error) addNote(data.error, "warn");
+  if (data.yes_no_answer) addNote(`${t.yesNo}: ${data.yes_no_answer}`);
+  if (data.below_threshold) addNote(t.lowConf, "warn");
+  if (data.forced_prediction) addNote(t.forced, "warn");
+  if (data.conflict_reason) addNote(data.conflict_reason, "warn");
+
+  const detailNodes = [];
+  const addDetail = (text, cls) => {
+    const el = document.createElement("div");
+    el.className = cls || "meta";
+    el.textContent = text;
+    detailNodes.push(el);
+  };
+
   if (data.math && data.reason && (!data.math_result || data.reason !== data.answer)) {
-    const calculation = document.createElement("div");
-    calculation.className = "meta";
-    calculation.textContent = `${t.calculation}: ${data.reason}`;
-    card.appendChild(calculation);
+    addDetail(`${t.calculation}: ${data.reason}`);
   }
   if (data.details && Object.keys(data.details).length) {
-    const details = document.createElement("div");
-    details.className = "meta";
     const detailParts = [];
     if (data.details.formula) {
       detailParts.push(data.details.formula);
@@ -1269,58 +1694,31 @@ function addBotMessage(data) {
     if (data.details.source_value !== undefined) {
       detailParts.push(`${t.valueDetails}: ${data.details.source_value} ${data.details.source_unit} → ${data.details.converted_value} ${data.details.target_unit}`);
     }
-    if (detailParts.length) {
-      details.textContent = detailParts.join(" · ");
-      card.appendChild(details);
+    if (detailParts.length) addDetail(detailParts.join(" · "));
+  }
+  if (data.text_result && data.details && data.details.word) {
+    const parts = [`${t.wordCount}: ${data.details.word}`];
+    if (data.details.letter_count !== undefined) {
+      parts.push(`${t.letterCount}: ${data.details.letter_count}`);
     }
-  }
-
-  if (data.error) {
-    const error = document.createElement("div");
-    error.className = "warn";
-    error.textContent = data.error;
-    card.appendChild(error);
-  }
-
-  if (data.text_result) {
-    if (data.details && data.details.word) {
-      const wordDetails = document.createElement("div");
-      wordDetails.className = "meta";
-      const parts = [`${t.wordCount}: ${data.details.word}`];
-      if (data.details.letter_count !== undefined) {
-        parts.push(`${t.letterCount}: ${data.details.letter_count}`);
-      }
-      if (data.details.counted_letters) {
-        parts.push(`${t.countedLetters}: ${data.details.counted_letters.join(" ")}`);
-      }
-      if (data.details.count !== undefined && data.details.kind) {
-        parts.push(`${t[data.details.kind] || data.details.kind}: ${data.details.count}`);
-      }
-      if (data.details.requested_index !== undefined) {
-        parts.push(`${t.requestedPosition}: ${data.details.requested_index}`);
-      }
-      wordDetails.textContent = parts.join(" · ");
-      card.appendChild(wordDetails);
+    if (data.details.counted_letters) {
+      parts.push(`${t.countedLetters}: ${data.details.counted_letters.join(" ")}`);
     }
+    if (data.details.count !== undefined && data.details.kind) {
+      parts.push(`${t[data.details.kind] || data.details.kind}: ${data.details.count}`);
+    }
+    if (data.details.requested_index !== undefined) {
+      parts.push(`${t.requestedPosition}: ${data.details.requested_index}`);
+    }
+    addDetail(parts.join(" · "));
   }
+  if (data.uncertainty_reason) addDetail(`${t.uncertainty}: ${data.uncertainty_reason}`);
+  if (data.question_type) addDetail(`${t.questionType}: ${data.question_type}`);
 
-  if (data.below_threshold) {
-    const warn = document.createElement("div");
-    warn.className = "warn";
-    warn.textContent = t.lowConf;
-    card.appendChild(warn);
-  }
-  if (data.forced_prediction) {
-    const forced = document.createElement("div");
-    forced.className = "warn";
-    forced.textContent = t.forced;
-    card.appendChild(forced);
-  }
-
-  if (currentSettings.show_distribution && data.probs) {
+  if (data.probs && data.probs.length) {
     const dist = document.createElement("div");
     dist.className = "dist";
-    data.probs.forEach((p, idx) => {
+    data.probs.forEach((p) => {
       const barRow = document.createElement("div");
       barRow.className = "bar-row";
       const name = document.createElement("span");
@@ -1331,43 +1729,52 @@ function addBotMessage(data) {
       barRow.append(name, pct);
       dist.appendChild(barRow);
     });
-    card.appendChild(dist);
+    detailNodes.push(dist);
   }
 
-  if (Array.isArray(data.web_results) && data.web_results.length) {
-    const box = document.createElement("div");
-    box.className = "web-results";
-    const cap = document.createElement("div");
-    cap.className = "meta";
-    cap.textContent = t.webResults;
-    box.appendChild(cap);
-    data.web_results.forEach((item) => {
-      const link = document.createElement("a");
-      link.className = "wr-title";
-      link.href = item.url || "#";
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.textContent = item.title || item.url || "";
-      box.appendChild(link);
-      if (item.snippet) {
-        const snip = document.createElement("div");
-        snip.className = "wr-snippet";
-        snip.textContent = item.snippet;
-        box.appendChild(snip);
-      }
-      if (item.url) {
-        const url = document.createElement("div");
-        url.className = "wr-url";
-        url.textContent = item.url;
-        box.appendChild(url);
-      }
-    });
-    card.appendChild(box);
+  if (detailNodes.length) {
+    const details = document.createElement("details");
+    details.className = "answer-details";
+    const summary = document.createElement("summary");
+    summary.textContent = t.details;
+    details.appendChild(summary);
+    const body = document.createElement("div");
+    body.className = "answer-details-body";
+    detailNodes.forEach((node) => body.appendChild(node));
+    details.appendChild(body);
+    card.appendChild(details);
   }
+
+  renderWebResults(card, data);
 
   row.appendChild(card);
   streamEl.appendChild(row);
   messagesEl.scrollTop = messagesEl.scrollHeight;
+  return card;
+}
+
+async function pollWebResearch(jobId, card, mainEl, displayLabel) {
+  const t = I18N[currentSettings.language] || I18N.tr;
+  for (let i = 0; i < 30; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    try {
+      const res = await apiFetch("/api/web_research?job_id=" + encodeURIComponent(jobId));
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data.done) continue;
+      renderWebResults(card, { web_results: data.results });
+      if (data.answer && mainEl && displayLabel) {
+        mainEl.textContent = data.answer;
+        lastAnswer = data.answer;
+        if (currentSettings.auto_copy) copyText(data.answer);
+      }
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+      return;
+    } catch (error) {
+      console.error("Web research poll failed:", error);
+      return;
+    }
+  }
 }
 
 function addInfoMessage(title, lines) {
@@ -1412,8 +1819,88 @@ function addInfoMessage(title, lines) {
   messagesEl.scrollTop = messagesEl.scrollHeight;
 }
 
+function parseBoolSetting(value) {
+  const v = String(value).toLowerCase();
+  if (["true", "1", "yes", "evet", "on"].includes(v)) return true;
+  if (["false", "0", "no", "hayır", "off"].includes(v)) return false;
+  return null;
+}
+
+function syncSettingsUI(data) {
+  currentSettings = data;
+  forcePredictionEl.checked = !!data.force_prediction;
+  persistentMemoryEl.checked = !!data.persistent_memory;
+  webResearchEl.checked = !!data.web_research;
+  autoCopyEl.checked = !!data.auto_copy;
+  minConfEl.value = data.min_confidence;
+  minConfValEl.textContent = Number(data.min_confidence).toFixed(2);
+  maxMemEl.value = data.max_memory;
+  langSelEl.value = data.language;
+  deviceSelEl.value = data.device === "gpu" ? "cuda" : (data.device || "auto");
+  applyLang(data.language);
+}
+
+async function applySettingCommand(idxText, rawValue, t) {
+  const idx = parseInt(idxText, 10);
+  const value = String(rawValue);
+  const payload = {};
+  let label = "";
+  if (!Number.isInteger(idx) || idx < 1 || idx > 8) {
+    addInfoMessage(t.settings, [t.invalidSetting]);
+    return;
+  }
+  if (idx === 1) {
+    const val = Number(value);
+    if (!Number.isFinite(val) || val < 0 || val > 1) {
+      addInfoMessage(t.settings, [t.confidenceRange]); return;
+    }
+    payload.min_confidence = val; label = t.settingMinConf;
+  } else if (idx === 2) {
+    const val = parseInt(value, 10);
+    if (!Number.isInteger(val) || val < 1) {
+      addInfoMessage(t.settings, [t.memoryMin]); return;
+    }
+    payload.max_memory = val; label = t.settingMaxMemory;
+  } else if (idx === 3) {
+    const v = value.toLowerCase();
+    if (!["tr", "en", "turkish", "english", "türkçe", "ingilizce"].includes(v)) {
+      addInfoMessage(t.settings, [t.invalidLanguage]); return;
+    }
+    payload.language = (v === "tr" || v === "turkish" || v === "türkçe") ? "tr" : "en";
+    label = t.settingLanguage;
+  } else if (idx === 4) {
+    const v = value.toLowerCase();
+    if (!["auto", "cpu", "cuda", "gpu"].includes(v)) {
+      addInfoMessage(t.settings, [t.invalidDevice]); return;
+    }
+    payload.device = v; label = t.settingDevice;
+  } else {
+    const val = parseBoolSetting(value);
+    if (val === null) { addInfoMessage(t.settings, [t.boolError]); return; }
+    if (idx === 5) { payload.force_prediction = val; label = t.settingForcePrediction; }
+    else if (idx === 6) { payload.web_research = val; label = t.settingWebResearch; }
+    else if (idx === 7) { payload.auto_copy = val; label = t.settingAutoCopy; }
+    else { payload.persistent_memory = val; label = t.settingPersistentMemory; }
+  }
+  const response = await apiFetch("/api/settings", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+  syncSettingsUI(data);
+  const shown = "language" in payload ? data.language
+    : "device" in payload ? data.device
+    : "min_confidence" in payload ? data.min_confidence
+    : "max_memory" in payload ? data.max_memory
+    : Object.values(payload)[0];
+  addInfoMessage(t.settings, [`${label}: ${shown}`]);
+}
+
 async function handleCommand(text) {
-  const [command] = text.toLowerCase().split(/\s+/);
+  const parts = text.trim().split(/\s+/);
+  const command = parts[0].toLowerCase();
   const t = I18N[currentSettings.language] || I18N.tr;
   if (command === "/help") {
     addInfoMessage(t.helpTitle, [t.commandHelp]);
@@ -1423,6 +1910,7 @@ async function handleCommand(text) {
     if (!response.ok) throw new Error(settings.error || `HTTP ${response.status}`);
     addInfoMessage(t.statusTitle, [
       `${t.statusDevice}: ${settings.device}`,
+      `${t.statusVersion}: ${settings.model_version || "-"}`,
       `${t.statusModel}: ${settings.model || "small_lm"}`,
       `${t.statusMemory}: ${settings.memory_size}/${settings.max_memory}`,
       `${t.statusTokenizer}: ${settings.tokenizer_length || "—"}`
@@ -1435,7 +1923,7 @@ async function handleCommand(text) {
       addInfoMessage(t.memoryTitle, [t.memoryEmpty]);
     } else {
       addInfoMessage(t.memoryTitle, data.memory.map((entry, index) =>
-        `${index + 1}. ${entry.question} → ${entry.label} (${Number(entry.confidence).toFixed(2)})`
+        `${index + 1}. ${entry.question} → ${entry.answer || entry.label} (${Number(entry.confidence).toFixed(2)})`
       ));
     }
   } else if (command === "/reset") {
@@ -1443,25 +1931,89 @@ async function handleCommand(text) {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
     renderEmptyState();
+  } else if (command === "/copy") {
+    const which = (parts[1] || "answer").toLowerCase();
+    let payload = "";
+    if (which === "answer" || which === "cevap") {
+      payload = lastAnswer;
+    } else if (which === "question" || which === "soru") {
+      payload = lastQuestion;
+    } else if (which === "both" || which === "ikisi") {
+      if (lastQuestion || lastAnswer) {
+        payload = `${t.copyQuestion}: ${lastQuestion}\n${t.copyAnswer}: ${lastAnswer}`;
+      }
+    } else {
+      addInfoMessage(t.copyTitle, [t.copyUsage]);
+      return;
+    }
+    if (!payload) {
+      addInfoMessage(t.copyTitle, [t.clipboardFail]);
+    } else if (await copyText(payload)) {
+      addInfoMessage(t.copyTitle, [t.clipboardOk]);
+    } else {
+      addInfoMessage(t.copyTitle, [t.clipboardFail]);
+    }
   } else if (command === "/settings" || command === "/set") {
-    settingsPanel.classList.remove("hidden");
+    if (parts.length >= 3) {
+      await applySettingCommand(parts[1], parts.slice(2).join(" "), t);
+    } else {
+      settingsPanel.classList.remove("hidden");
+    }
   } else {
     addInfoMessage(t.helpTitle, [t.commandError]);
   }
 }
 
+let isBusy = false;
+let loadingRow = null;
+
+function showLoading() {
+  if (loadingRow) return;
+  const t = I18N[currentSettings.language] || I18N.tr;
+  const row = document.createElement("div");
+  row.className = "msg-row bot";
+  row.id = "loadingRow";
+  const indicator = document.createElement("div");
+  indicator.className = "loading-indicator";
+  indicator.setAttribute("role", "status");
+  indicator.setAttribute("aria-live", "polite");
+  const spinner = document.createElement("span");
+  spinner.className = "spinner";
+  spinner.setAttribute("aria-hidden", "true");
+  const label = document.createElement("span");
+  label.textContent = t.thinking;
+  const dots = document.createElement("span");
+  dots.className = "dots";
+  dots.setAttribute("aria-hidden", "true");
+  dots.innerHTML = "<span>.</span><span>.</span><span>.</span>";
+  indicator.append(spinner, label, dots);
+  row.appendChild(indicator);
+  streamEl.appendChild(row);
+  loadingRow = row;
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function hideLoading() {
+  if (!loadingRow) return;
+  loadingRow.remove();
+  loadingRow = null;
+}
+
 async function submitQuestion(text) {
   const clean = text.trim();
-  if (!clean) return;
+  if (!clean || isBusy) return;
   if (clean.startsWith("/")) {
+    isBusy = true;
     questionInput.value = "";
     try {
       await handleCommand(clean);
     } catch (error) {
       console.error("Command failed:", error);
       addInfoMessage("Error", [error.message]);
+    } finally {
+      isBusy = false;
+      questionInput.focus();
     }
-    questionInput.focus();
     return;
   }
   if (!questionHistory.length || questionHistory[questionHistory.length - 1] !== clean) {
@@ -1470,8 +2022,10 @@ async function submitQuestion(text) {
   historyIndex = questionHistory.length;
   draftQuestion = "";
   questionInput.value = "";
+  isBusy = true;
   sendBtn.disabled = true;
   addUserMessage(clean);
+  showLoading();
   try {
     const res = await apiFetch("/api/chat", {
       method: "POST",
@@ -1480,9 +2034,21 @@ async function submitQuestion(text) {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-    addBotMessage(data);
+    const answerText = data.answer || data.display_label || data.label || "";
+    lastQuestion = clean;
+    lastAnswer = answerText;
+    if (currentSettings.auto_copy && answerText) {
+      copyText(answerText);
+    }
+    hideLoading();
+    const card = addBotMessage(data);
+    if (data.web_job_id) {
+      const mainEl = card.querySelector(".answer-main");
+      pollWebResearch(data.web_job_id, card, mainEl, data.display_label || data.label);
+    }
   } catch (error) {
     console.error("Failed to get an answer:", error);
+    hideLoading();
     addBotMessage({
       label_id: 1,
       label: currentSettings.language === "en" ? "Request failed" : "İstek başarısız",
@@ -1491,6 +2057,8 @@ async function submitQuestion(text) {
       error: error.message
     });
   } finally {
+    hideLoading();
+    isBusy = false;
     sendBtn.disabled = false;
     questionInput.focus();
   }
@@ -1499,16 +2067,9 @@ async function submitQuestion(text) {
 async function loadSettings() {
   const res = await apiFetch("/api/settings");
   const data = await res.json();
-  currentSettings = data;
-  showDistEl.checked = !!data.show_distribution;
-  forcePredictionEl.checked = !!data.force_prediction;
-  persistentMemoryEl.checked = !!data.persistent_memory;
-  webResearchEl.checked = !!data.web_research;
-  minConfEl.value = data.min_confidence;
-  minConfValEl.textContent = Number(data.min_confidence).toFixed(2);
-  maxMemEl.value = data.max_memory;
-  langSelEl.value = data.language;
-  applyLang(data.language);
+  syncSettingsUI(data);
+  const versionValEl = document.getElementById("versionVal");
+  if (versionValEl) versionValEl.textContent = data.model_version || "—";
   renderEmptyState();
 }
 
@@ -1523,13 +2084,15 @@ async function saveSettings() {
     return saveSettings();
   }
   const payload = {
-    show_distribution: showDistEl.checked,
+    show_distribution: true,
     force_prediction: forcePredictionEl.checked,
     persistent_memory: persistentMemoryEl.checked,
     web_research: webResearchEl.checked,
+    auto_copy: autoCopyEl.checked,
     min_confidence: parseFloat(minConfEl.value),
     max_memory: parseInt(maxMemEl.value, 10) || 10,
-    language: langSelEl.value
+    language: langSelEl.value,
+    device: deviceSelEl.value
   };
   settingsSavePending = true;
   saveButton.disabled = true;
@@ -1542,9 +2105,7 @@ async function saveSettings() {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-    currentSettings = data;
-    applyLang(currentSettings.language);
-    renderEmptyState();
+    syncSettingsUI(data);
   } catch (error) {
     console.error("Failed to save settings:", error);
     statusMsgEl.textContent = error.message;
@@ -1567,16 +2128,17 @@ minConfEl.addEventListener("input", () => {
   minConfValEl.textContent = Number(minConfEl.value).toFixed(2);
   scheduleSettingsSave();
 });
-showDistEl.addEventListener("change", scheduleSettingsSave);
 forcePredictionEl.addEventListener("change", scheduleSettingsSave);
 persistentMemoryEl.addEventListener("change", scheduleSettingsSave);
 webResearchEl.addEventListener("change", scheduleSettingsSave);
+autoCopyEl.addEventListener("change", scheduleSettingsSave);
 minConfEl.addEventListener("change", scheduleSettingsSave);
 maxMemEl.addEventListener("change", scheduleSettingsSave);
 langSelEl.addEventListener("change", () => {
   applyLang(langSelEl.value);
   scheduleSettingsSave();
 });
+deviceSelEl.addEventListener("change", scheduleSettingsSave);
 
 document.getElementById("saveSettingsBtn").addEventListener("click", async () => {
   const hadScheduledSave = settingsSaveTimer !== null;
@@ -1660,15 +2222,31 @@ def predict(text: str, session_id: str = "") -> dict:
     if PREDICTOR is None:
         raise RuntimeError("Model yüklenemedi / Model is not loaded")
     with STATE_LOCK:
-        ctx = _get_context(session_id) or PREDICTOR.context
-        result = PREDICTOR.predict(text, dict(SETTINGS), context=ctx)
-        if SETTINGS.get("persistent_memory") and ctx is not None:
+        if session_id:
+            settings = _get_session_settings(session_id)
+            ctx = _get_context(session_id, create=True)
+        else:
+            # No session ID: use global defaults and a fresh temporary context
+            # so that direct API callers do not share memory across users.
+            settings = SETTINGS
+            ctx = ConversationContext(max_memory=SETTINGS["max_memory"])
+        result = PREDICTOR.predict(text, dict(settings), context=ctx)
+        if settings.get("persistent_memory") and ctx is not None:
             save_entries(MEMORY_FILE, _memory_owner(session_id),
                          ctx.snapshot())
-        if (SETTINGS.get("web_research")
-                and result.get("label_id") == 2
-                and result.get("needs_web")):
-            result["web_results"] = web_research(text)
+        if should_show_web_results(result, settings):
+            result["web_searched"] = True
+            # Serve cached results immediately; otherwise hand the network
+            # request to the dedicated research worker so /api/chat stays fast.
+            cached = cached_web_research(text)
+            if cached is not None:
+                result["web_results"] = cached
+                answer = pick_web_answer(cached, text)
+                if answer and result.get("label_id") == 2:
+                    result["web_answer"] = answer
+                    result["answer"] = answer
+            else:
+                result["web_job_id"] = _enqueue_research(text)
         return result
 
 
@@ -1728,17 +2306,39 @@ class Handler(BaseHTTPRequestHandler):
             })
         elif path == "/api/settings":
             with STATE_LOCK:
+                session = _session_id(self)
                 payload = dict(SETTINGS)
-                payload["memory_size"] = _memory_size(_session_id(self))
+                if session and session in SESSION_SETTINGS:
+                    payload.update(SESSION_SETTINGS[session])
+                payload["memory_size"] = _memory_size(session)
                 payload["model"] = "small_lm" if MODEL is not None else None
                 payload["model_version"] = (read_version(str(MODEL_DIR)).get("version", "")
                                             if MODEL is not None else "")
                 payload["tokenizer_length"] = TOKENIZER.max_len if TOKENIZER else None
                 self._send_json(payload)
+        elif path == "/api/web_research":
+            job_id = urllib.parse.parse_qs(
+                urllib.parse.urlparse(self.path).query).get("job_id", [""])[0]
+            job = _research_job_status(job_id)
+            if job is None:
+                self._send_json({"error": "Unknown research job"}, status=404)
+                return
+            payload = {"done": job["done"], "results": job["results"]}
+            if job["done"]:
+                payload["answer"] = job["answer"]
+            self._send_json(payload)
         elif path == "/api/memory":
             with STATE_LOCK:
                 ctx = _get_context(_session_id(self), create=False)
-                memory = list(ctx.memory) if ctx is not None else []
+                label_ids = {"evet/yes": 0, "hayır/no": 1,
+                             "bilmiyorum/unsure": 2}
+                memory = []
+                for entry in (list(ctx.memory) if ctx is not None else []):
+                    item = dict(entry)
+                    item["answer"] = get_varied_response(
+                        label_ids.get(item.get("label"), 2),
+                        item.get("question", ""))
+                    memory.append(item)
                 self._send_json({"memory": memory})
         else:
             self._send_json({"error": "Not found"}, status=404)
@@ -1776,19 +2376,25 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == "/api/settings":
             try:
                 with STATE_LOCK:
+                    session = _session_id(self)
+                    # Per-session overrides: start from global defaults, apply
+                    # only the fields the client sent.  Missing keys stay at
+                    # the global default so one user's change never leaks to others.
                     updated = dict(SETTINGS)
-                    if "show_distribution" in data:
-                        updated["show_distribution"] = bool(data["show_distribution"])
                     if "force_prediction" in data:
                         updated["force_prediction"] = bool(data["force_prediction"])
                     if "persistent_memory" in data:
                         updated["persistent_memory"] = bool(data["persistent_memory"])
                     if "web_research" in data:
                         updated["web_research"] = bool(data["web_research"])
+                    if "auto_copy" in data:
+                        updated["auto_copy"] = bool(data["auto_copy"])
                     if "min_confidence" in data:
-                        updated["min_confidence"] = max(0.0, min(1.0, float(data["min_confidence"])))
+                        updated["min_confidence"] = max(
+                            0.0, min(1.0, float(data["min_confidence"])))
                     if "max_memory" in data:
-                        updated["max_memory"] = max(1, min(100, int(data["max_memory"])))
+                        updated["max_memory"] = max(
+                            1, min(100, int(data["max_memory"])))
                     if data.get("language") in ("tr", "en"):
                         updated["language"] = data["language"]
                     if data.get("device") in ("auto", "cpu", "cuda", "gpu"):
@@ -1798,19 +2404,35 @@ class Handler(BaseHTTPRequestHandler):
                             new_model, new_tokenizer, new_labels = load_model(
                                 str(MODEL_DIR), device=str(new_device)
                             )
-                            MODEL, TOKENIZER, LABEL_NAMES = new_model, new_tokenizer, new_labels
+                            MODEL, TOKENIZER, LABEL_NAMES = (
+                                new_model, new_tokenizer, new_labels)
                             DEVICE = str(new_device)
                             if PREDICTOR is None:
-                                PREDICTOR = Predictor(MODEL, TOKENIZER, DEVICE, LABEL_NAMES)
+                                PREDICTOR = Predictor(
+                                    MODEL, TOKENIZER, DEVICE, LABEL_NAMES)
                             else:
-                                PREDICTOR.bind(MODEL, TOKENIZER, DEVICE, LABEL_NAMES)
+                                PREDICTOR.bind(
+                                    MODEL, TOKENIZER, DEVICE, LABEL_NAMES)
                         updated["device"] = requested
-                    SETTINGS = updated
-                    for entry in SESSIONS.values():
-                        entry["context"].resize(SETTINGS["max_memory"])
-                    save_settings(SETTINGS_FILE, SETTINGS)
+                    # Store only the fields that differ from global defaults as per-session overrides
+                    overrides = {
+                        k: v for k, v in updated.items()
+                        if v != SETTINGS.get(k)}
+                    if session:
+                        SESSION_SETTINGS[session] = SESSION_SETTINGS.get(session, {}) | overrides
+                        # Resize only this session's context
+                        ctx = _get_context(session, create=True)
+                        if ctx is not None:
+                            ctx.resize(overrides.get(
+                                "max_memory", SETTINGS["max_memory"]))
+                    # Respond with global defaults merged with per-session overrides
                     response = dict(SETTINGS)
-                    response["memory_size"] = _memory_size(_session_id(self))
+                    if session and session in SESSION_SETTINGS:
+                        response.update(SESSION_SETTINGS[session])
+                    response["memory_size"] = _memory_size(session)
+                    response["model_version"] = (
+                        read_version(str(MODEL_DIR)).get("version", "")
+                        if MODEL is not None else "")
                 self._send_json(response)
             except (TypeError, ValueError, OSError, RuntimeError) as exc:
                 self._send_json({"error": f"Invalid settings: {exc}"}, status=400)
@@ -1820,9 +2442,12 @@ class Handler(BaseHTTPRequestHandler):
                 ctx = _get_context(session_id, create=False)
                 if ctx is not None:
                     ctx.clear()
-                    if SETTINGS.get("persistent_memory"):
-                        save_entries(MEMORY_FILE, _memory_owner(session_id), [])
-            self._send_json({"ok": True})
+                # Clear persistent storage for this session even when the
+                # in-memory context is absent (e.g. after a server restart),
+                # so a reset truly starts the session from a clean slate.
+                if _get_session_settings(session_id).get("persistent_memory"):
+                    save_entries(MEMORY_FILE, _memory_owner(session_id), [])
+                self._send_json({"ok": True})
         else:
             self._send_json({"error": "Not found"}, status=404)
 

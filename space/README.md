@@ -1,5 +1,5 @@
 ---
-title: Birdil Chat
+title: birdil Chat
 emoji: 🐦
 colorFrom: blue
 colorTo: green
@@ -11,7 +11,7 @@ license: mit
 short_description: TR/EN yes-no-unsure text classifier demo
 ---
 
-# Birdil Chat
+# birdil Chat
 
 Türkçe ve İngilizce metinleri üç sınıfa ayıran küçük Transformer'ın
 tarayıcıda çalışan demosu: **evet / hayır / bilmiyorum**.

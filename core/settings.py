@@ -32,8 +32,7 @@ def sanitize(settings: dict, defaults: dict) -> dict:
     merged = dict(defaults)
     merged.update(settings)
 
-    merged["show_distribution"] = bool(
-        merged.get("show_distribution", defaults["show_distribution"]))
+    merged["show_distribution"] = True  # dağıtım her zaman gösterilir (kullanıcı kapatılamaz)
     merged["force_prediction"] = bool(
         merged.get("force_prediction", defaults["force_prediction"]))
     merged["web_research"] = bool(

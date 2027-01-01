@@ -2287,7 +2287,8 @@ def _generate_template_examples():
 
 
 def _build_datasets(seed: int = 42):
-    """Assemble deduplicated, conflict-free, balanced TRAIN_DATA and disjoint EVAL_DATA."""
+    """Assemble deduplicated, conflict-free examples and split them stratified
+    into TRAIN / VALIDATION / CALIBRATION / TEST."""
     raw = []
     for t in _TR_YES:
         raw.append((t, 0))
@@ -2363,34 +2364,46 @@ def _build_datasets(seed: int = 42):
     for key in conflicts:
         del by_text[key]
 
-    # Group by class for stratified train/eval split
+    # Group by class for the stratified train / validation / calibration /
+    # test split. Validation drives early stopping and model selection,
+    # calibration fits the temperature and confidence threshold, and the test
+    # set is held out: it is never used for training or tuning.
     by_class = {0: [], 1: [], 2: []}
     for item in by_text.values():
         by_class[item[1]].append(item)
 
     rng = random.Random(seed)
-    # A larger hold-out gives a less noisy estimate of generalization; the
-    # stratified split keeps all three classes represented.
-    eval_per_class = 120
     train_data = []
-    eval_data = []
+    validation_data = []
+    calibration_data = []
+    test_data = []
 
     for cls in (0, 1, 2):
         items = list(by_class[cls])
         rng.shuffle(items)
-        eval_items = items[:eval_per_class]
-        train_items = items[eval_per_class:]
-        eval_data.extend(eval_items)
-        train_data.extend(train_items)
+        n = len(items)
+        # Roughly 70/10/10/10 per class, with a floor so every split keeps
+        # enough examples of each class.
+        n_test = max(50, n // 10)
+        n_calibration = max(50, n // 10)
+        n_validation = max(50, n // 10)
+        test_data.extend(items[:n_test])
+        calibration_data.extend(items[n_test:n_test + n_calibration])
+        validation_data.extend(items[n_test + n_calibration:n_test + n_calibration + n_validation])
+        train_data.extend(items[n_test + n_calibration + n_validation:])
 
     # The no-class ends up roughly twice as large as the others because the
     # curated lists are negation-heavy. A cap experiment (dropping the surplus)
     # made every evaluation set worse, so the surplus stays: the weighted loss
     # already compensates for the imbalance without discarding signal.
 
-    # Apply only to the training side. This keeps evaluation examples unseen
-    # while teaching the character model common user input variations.
-    eval_keys = {_dedup_key(text) for text, _ in eval_data}
+    # Apply only to the training side. This keeps validation, calibration and
+    # test examples unseen while teaching the character model common user
+    # input variations.
+    heldout_keys = {
+        _dedup_key(text)
+        for text, _ in validation_data + calibration_data + test_data
+    }
     augmented = list(train_data)
     for text, label in train_data:
         variants = []
@@ -2402,14 +2415,16 @@ def _build_datasets(seed: int = 42):
         for variant in variants:
             variant = _normalize_text(variant)
             key = _dedup_key(variant)
-            if key and key not in eval_keys and key != _dedup_key(text):
+            if key and key not in heldout_keys and key != _dedup_key(text):
                 augmented.append((variant, label))
 
     # Keep augmentation bounded and deterministic so retraining is reproducible.
     rng.shuffle(augmented)
     train_data = augmented
-    rng.shuffle(eval_data)
-    return train_data, eval_data
+    rng.shuffle(validation_data)
+    rng.shuffle(calibration_data)
+    rng.shuffle(test_data)
+    return train_data, validation_data, calibration_data, test_data
 
 
 def _normalize_text(text: str) -> str:
@@ -2423,21 +2438,27 @@ def _dedup_key(text: str) -> str:
     return _normalize_text(text).casefold()
 
 
-TRAIN_DATA, EVAL_DATA = _build_datasets(seed=42)
+TRAIN_DATA, VALIDATION_DATA, CALIBRATION_DATA, TEST_DATA = _build_datasets(
+    seed=42)
 
 
 if __name__ == "__main__":
     from collections import Counter
 
-    train_c = Counter(label for _, label in TRAIN_DATA)
-    eval_c = Counter(label for _, label in EVAL_DATA)
-    train_keys = {t.lower() for t, _ in TRAIN_DATA}
-    eval_keys = {t.lower() for t, _ in EVAL_DATA}
-    overlap = len(train_keys & eval_keys)
-
-    print(f"Train examples: {len(TRAIN_DATA)}")
-    print(f"Eval examples:  {len(EVAL_DATA)}")
-    print(f"Train distribution: {dict(sorted(train_c.items()))}")
-    print(f"Eval distribution:  {dict(sorted(eval_c.items()))}")
-    print(f"Train/Eval overlap: {overlap}")
+    splits = {
+        "train": TRAIN_DATA,
+        "validation": VALIDATION_DATA,
+        "calibration": CALIBRATION_DATA,
+        "test": TEST_DATA,
+    }
+    for name, data in splits.items():
+        c = Counter(label for _, label in data)
+        print(f"{name.capitalize():12s} examples: {len(data):5d} "
+              f"distribution: {dict(sorted(c.items()))}")
+    keys = {name: {t.lower() for t, _ in data} for name, data in splits.items()}
+    names = list(splits)
+    for i in range(len(names)):
+        for j in range(i + 1, len(names)):
+            overlap = keys[names[i]] & keys[names[j]]
+            print(f"Overlap {names[i]}/{names[j]}: {len(overlap)}")
     print(f"Label names: {LABEL_NAMES}")

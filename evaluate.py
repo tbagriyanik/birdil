@@ -132,7 +132,7 @@ def print_report(results):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Evaluate the Birdil LM")
+    parser = argparse.ArgumentParser(description="Evaluate the birdil LM")
     parser.add_argument("--model", default=os.path.join(ROOT, "runs", "small_lm"))
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--set", dest="selected", action="append",

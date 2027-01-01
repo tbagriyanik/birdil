@@ -38,6 +38,20 @@ _AMBIGUITY_RES = [
     re.compile(r"\b(?:perhaps|maybe)\b[^?]*\?\s*$", re.IGNORECASE),
 ]
 
+# Open factual/WH questions cannot be answered by a yes/no classifier.
+_OPEN_FACTUAL_RE = re.compile(
+    r"\b(neresi|nerede|nedir|kimdir|kim|ne zaman|kaç|hangi|hangisi|nasıl|"
+    r"neden|niçin|ne kadar|kaç tane|kaç yaşında|"
+    r"what|where|who|when|which|how much|how many|how old|why|how)\b",
+    re.IGNORECASE,
+)
+# Short noun-phrase lookups like "türkiye başkenti", "python creator".
+_LOOKUP_RE = re.compile(
+    r"\b(başkent\w*|capital|kurucu\w*|founder|anlamı|meaning|tanımı|"
+    r"definition|merkez\w*|başkanı|president|nüfus\w*|population)\b",
+    re.IGNORECASE,
+)
+
 _LIVE_REASONS = {
     "tr": "Gerçek zamanlı bilgi gerekiyor",
     "en": "Requires real-time information",
@@ -46,11 +60,22 @@ _AMBIGUITY_REASON = {
     "tr": "Soru belirsiz veya varsayımsal",
     "en": "Question is ambiguous or speculative",
 }
+_OPEN_FACTUAL_REASON = {
+    "tr": "Bu soru kısa bir bilgi cevabı gerektiriyor; web araştırması denenebilir",
+    "en": "This question needs a factual answer; web research may help",
+}
 
 
 def detect_live_data(text: str) -> bool:
     """True when the question needs current/external information."""
     return bool(_LIVE_DATA_RE.search(text or ""))
+
+
+_MATHISH_RE = re.compile(
+    r"\d\s*[-+*/×÷^=]|%\s*\d|\d\s*%|\d+\s*:\s*\d+|"
+    r"\b(kaç eder|how much is|what is \d|calculate|solve|evaluate)\b",
+    re.IGNORECASE,
+)
 
 
 def detect_uncertainty(text: str):
@@ -67,4 +92,14 @@ def detect_uncertainty(text: str):
     for pattern in _AMBIGUITY_RES:
         if pattern.search(value):
             return _AMBIGUITY_REASON, False
+    # Math/text-calculation questions are handled by the solver, not web.
+    if _MATHISH_RE.search(value):
+        return None
+    # Open factual questions are outside the yes/no classifier's scope.
+    if _OPEN_FACTUAL_RE.search(value):
+        return _OPEN_FACTUAL_REASON, True
+    # Short factual lookup phrases (e.g. "türkiye başkenti") without a question mark.
+    tokens = value.split()
+    if len(tokens) <= 5 and _LOOKUP_RE.search(value):
+        return _OPEN_FACTUAL_REASON, True
     return None

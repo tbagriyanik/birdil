@@ -9,7 +9,7 @@ same-label training item and reports the worst offenders.
 Run ``python -m data.similarity`` for a full report.
 """
 
-from data.dataset import EVAL_DATA, TRAIN_DATA
+from data.dataset import TEST_DATA, TRAIN_DATA
 from data.eval_sets import get_eval_sets
 
 _N = 4
@@ -85,7 +85,7 @@ def report(rows, train_index, name: str, top: int = 5):
 
 def main():
     index = build_train_index()
-    report([(t, l, "") for t, l in EVAL_DATA], index, "EVAL_DATA", top=5)
+    report([(t, l, "") for t, l in TEST_DATA], index, "TEST_DATA", top=5)
     for name, rows in get_eval_sets().items():
         report(rows, index, name, top=5)
 

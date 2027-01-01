@@ -11,7 +11,7 @@ tags:
 pipeline_tag: text-classification
 ---
 
-# Birdil Small LM
+# birdil Small LM
 
 🤗 Hugging Face: https://huggingface.co/tbagriyanik/birdil-small-lm
 🌐 Live demo: https://birdil.onrender.com
@@ -23,7 +23,7 @@ Turkish and English texts into three classes:
 - `hayır / no`
 - `bilmiyorum / unsure`
 
-Built as a lightweight demo for the Birdil project with a web UI, PWA support,
+Built as a lightweight demo for the birdil project with a web UI, PWA support,
 and a terminal interface. Math expressions, unit
 conversions, and word-count questions are handled by deterministic solvers
 before the model is invoked.

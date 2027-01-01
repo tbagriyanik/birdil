@@ -12,8 +12,10 @@ import argparse
 from prompt_toolkit import prompt
 from prompt_toolkit.completion import Completer, Completion
 from prompt_toolkit.history import FileHistory
+from prompt_toolkit.formatted_text import HTML
+from prompt_toolkit.styles import Style
 
-# Enable ANSI colors on Windows
+# Enable ANSI colors on Windows (Virtual Terminal processing)
 if os.name == "nt":
     os.system("")
 
@@ -23,10 +25,12 @@ COLOR_BOLD = "\033[1m"
 COLOR_CYAN = "\033[36m"      # question
 COLOR_GREEN = "\033[32m"     # evet/yes
 COLOR_RED = "\033[31m"       # hayır/no
-COLOR_YELLOW = "\033[33m"    # bilmiyorum/unsure (alternative)
+COLOR_YELLOW = "\033[33m"    # warnings
 COLOR_ORANGE = "\033[38;5;208m"  # bilmiyorum/unsure (orange)
 COLOR_GRAY = "\033[90m"      # meta info
-COLOR_MAGENTA = "\033[35m"   # commands/settings
+COLOR_MAGENTA = "\033[38;5;208m"  # commands/settings (orange)
+COLOR_BLUE = "\033[34m"      # table border / labels
+COLOR_BRIGHT_WHITE = "\033[97m"
 
 ANSWER_COLORS = {
     0: COLOR_GREEN,   # evet/yes
@@ -34,54 +38,28 @@ ANSWER_COLORS = {
     2: COLOR_ORANGE,  # bilmiyorum/unsure (orange)
 }
 
-# Varied, human-like responses per label, separated by language
-RESPONSE_TEMPLATES = {
-    0: {  # evet / yes
-        "tr": ["Evet", "Olur", "Tamam", "Doğru", "Kesinlikle", "Tabii ki",
-               "Elbette", "Peki", "Tamamdır", "Evet, doğru", "Olabilir"],
-        "en": ["Yes", "Sure", "Okay", "Absolutely", "Certainly", "Of course",
-               "Definitely", "I agree", "I accept", "Yeah", "Yeah, okay"],
-    },
-    1: {  # hayır / no
-        "tr": ["Hayır", "Yok", "Değil", "Olmaz", "Kesinlikle hayır",
-               "Tabii ki değil", "Hayır, yok", "Değil mi?", "Hayır değil",
-               "Hayır, teşekkürler"],
-        "en": ["No", "Nope", "Not really", "I disagree",
-               "I don't think so", "Absolutely not", "Of course not", "No way",
-               "Not at all", "No, thank you"],
-    },
-    2: {  # bilmiyorum / unsure
-        "tr": ["Bilmiyorum", "Emin değilim", "Şüpheleniyorum", "Belki",
-               "Belki de", "Kesin bilmiyorum", "Fikrim yok", "Bilmiyorum, belki",
-               "Eminsem de değilim", "Şüpheliyim", "Biraz emin değilim"],
-        "en": ["I don't know", "Not sure", "Maybe", "Perhaps", "I'm not sure",
-               "I have no idea", "Unsure", "Could be", "I don't know, maybe",
-               "Not really sure", "I am unsure", "I have no clue"],
-    },
-}
-
-# Track last used index per (label, language) to cycle through varied responses
-_last_response_idx = {(0, "tr"): -1, (0, "en"): -1,
-                      (1, "tr"): -1, (1, "en"): -1,
-                      (2, "tr"): -1, (2, "en"): -1}
+# prompt_toolkit style for the input line (same palette as printed output)
+PROMPT_STYLE = Style.from_dict({
+    "prompt-label": "bold #5fd7ff",    # cyan
+    "prompt-command": "bold #ff87d7",  # orange
+    "prompt-input": "#ffffff",
+    "completion-menu.completion": "bg:#222222 #ffffff",
+    "completion-menu.completion.current": "bg:#005f5f #ffffff bold",
+})
 
 
-def is_turkish(text: str) -> bool:
-    """Heuristic: detect Turkish text by Turkish-specific characters."""
-    tr_chars = set("çğıöşüÇĞİÖŞÜ")
-    return any(ch in tr_chars for ch in text)
+def _colored(text: str, color: str, bold: bool = False) -> str:
+    """Wrap text with ANSI color and reset codes."""
+    return f"{COLOR_BOLD if bold else ''}{color}{text}{COLOR_RESET}"
 
 
-def get_varied_response(label_idx: int, text: str = "") -> str:
-    """Return a varied human-like response for the predicted label."""
-    lang = "tr" if is_turkish(text) else "en"
-    options = RESPONSE_TEMPLATES[label_idx][lang]
-    key = (label_idx, lang)
-    idx = _last_response_idx[key]
-    idx = (idx + 1) % len(options)
-    _last_response_idx[key] = idx
-    return options[idx]
-
+def _value_color(value: object) -> str:
+    """Colorize boolean / numeric setting values consistently."""
+    if isinstance(value, bool):
+        return COLOR_GREEN if value else COLOR_RED
+    if isinstance(value, (int, float)):
+        return COLOR_CYAN
+    return COLOR_BRIGHT_WHITE
 
 # Arithmetic statements are handled by model.math_solver.solve_math_text, which is
 # the single source of truth for the CLI and the web UI. A local duplicate here
@@ -92,8 +70,8 @@ class CommandCompleter(Completer):
     """Tab completer for /commands and /settings sub-options."""
 
     COMMANDS = ["/reset", "/help", "/memory", "/settings", "/set",
-                "/status", "/copy"]
-    SETTINGS_OPTS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"]
+                "/status"]
+    SETTINGS_OPTS = ["1", "2", "3", "4", "5", "6", "7", "8"]
     SETTINGS_VAL_1 = ["true", "false", "1", "0", "yes", "no", "evet", "hayır", "on", "off"]
     SETTINGS_VAL_BOOL = SETTINGS_VAL_1
     SETTINGS_VAL_4 = ["tr", "en", "turkish", "english", "türkçe", "ingilizce"]
@@ -127,11 +105,11 @@ class CommandCompleter(Completer):
             try:
                 idx = int(parts[1])
                 values = None
-                if idx in (1, 6, 7, 8, 9):
+                if idx in (5, 6, 7, 8):
                     values = self.SETTINGS_VAL_BOOL
-                elif idx == 4:
+                elif idx == 3:
                     values = self.SETTINGS_VAL_4
-                elif idx == 5:
+                elif idx == 4:
                     values = self.SETTINGS_VAL_5
                 if values is not None:
                     prefix = parts[2]
@@ -155,10 +133,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core.clipboard import copy_to_clipboard
 from core.context import ConversationContext
 from core.memory_store import load_entries, save_entries
-from core.pipeline import Predictor
+from core.pipeline import Predictor, should_show_web_results
+from core.responses import RESPONSE_TEMPLATES, get_varied_response, is_turkish
 from core.settings import (default_settings, load_settings as load_settings_file,
                            save_settings as save_settings_file)
-from core.web_research import web_research
+from core.web_research import pick_web_answer, web_research
 from model.calibration import default_min_confidence
 from model.small_lm import load_model, resolve_device
 from model.versioning import read_version
@@ -205,6 +184,16 @@ def _bool_value(text: str):
     return None
 
 
+def _setting_saved(label: str, value: object) -> None:
+    """Print a confirmed setting change with consistent colors."""
+    print(f"{_colored(label, COLOR_MAGENTA)}: {_colored(str(value), _value_color(value))}")
+
+
+def _setting_error(settings: dict, tr_text: str, en_text: str) -> None:
+    """Print a settings validation error in warning yellow."""
+    print(_colored(t(settings, tr_text, en_text), COLOR_YELLOW))
+
+
 def _copy_message(settings: dict, ok: bool) -> str:
     if ok:
         return t(settings, "Panoya kopyalandı.", "Copied to clipboard.")
@@ -212,31 +201,83 @@ def _copy_message(settings: dict, ok: bool) -> str:
              "Clipboard unavailable or nothing to copy.")
 
 
-def _show_web_research(query: str, settings: dict):
-    """Print DuckDuckGo results; only called for unsure predictions."""
+def _show_web_research(query: str, settings: dict, result: dict = None):
+    """Print web results; only called for unsure predictions.
+
+    Result details (title, snippet and URL) are shown in full so the user
+    can see the open web answer details.
+    """
     results = web_research(query)
     if not results:
         print(f"{COLOR_GRAY}{t(settings, 'Web araştırma sonucu bulunamadı.', 'No web research results found.')}{COLOR_RESET}\n")
-        return
+        return results, ""
+    answer = pick_web_answer(results, query)
+    if answer:
+        print(f"{COLOR_MAGENTA}{t(settings, 'Web cevabı', 'Web answer')}: {COLOR_RESET}{COLOR_BOLD}{answer}{COLOR_RESET}")
     print(f"{COLOR_MAGENTA}{t(settings, 'Web araştırma / Web research:', 'Web araştırma / Web research:')}{COLOR_RESET}")
     for i, item in enumerate(results, 1):
-        snippet = item["snippet"]
-        if len(snippet) > 160:
-            snippet = snippet[:157] + "..."
         print(f"  {COLOR_CYAN}{i}.{COLOR_RESET} {item['title']}")
-        if snippet:
-            print(f"     {COLOR_GRAY}{snippet}{COLOR_RESET}")
-        if item["url"]:
+        if item.get("snippet"):
+            print(f"     {COLOR_GRAY}{item['snippet']}{COLOR_RESET}")
+        if item.get("url"):
             print(f"     {COLOR_GRAY}{item['url']}{COLOR_RESET}")
     print()
+    return results, answer
+
+
+EXAMPLE_QUESTIONS = [
+    ("Hava güzel mi?", 0),
+    ("Kapı açık mı?", 0),
+    ("2-3 = -2 midir?", 1),
+    ("Telefonun yok mu?", 1),
+    ("Hava nasıl?", 2),
+    ("Ne yapıyorsun?", 2),
+    ("Is 2+3 = 5?", 0),
+    ("Is 2+2 = 5?", 1),
+    ("What is the meaning of life?", 2),
+    ("2+2 = 4 midir?", 0),
+    ("2x + 3 = 7", 2),
+    ("x^2 - 5x + 6 = 0", 2),
+    ("3/4 + 1/2 kaç? (5/4)", 2),
+    ("150'nin yüzde 20'si? (30)", 2),
+    ("2 km kaç metre? (2000)", 2),
+    ("yarıçapı 5 dairenin (≈78.54) alanı?", 2),
+    ("12 volt 4 ohm akım? (3 A)", 2),
+    ("What is 20 percent of 150? (30)", 2),
+]
+EXAMPLE_LABELS = ("evet/yes", "hayır/no", "bilmiyorum/unsure")
+
+
+def _print_startup_table(settings: dict, device: str):
+    """Print a compact bordered table with the startup info."""
+    version = read_version(MODEL_DIR).get("version", "")
+    rows = [
+        (t(settings, "Uygulama / App", "Uygulama / App"), "birdil"),
+        (t(settings, "Cihaz / Device", "Cihaz / Device"), str(device)),
+        (t(settings, "Sürüm / Version", "Sürüm / Version"), version or "-"),
+        (t(settings, "Çıkış", "Çıkış"),
+         t(settings, "q veya quit yazın.", "Type 'q' or 'quit' to exit.")),
+        (t(settings, "Komutlar", "Komutlar"),
+         " ".join(CommandCompleter.COMMANDS)),
+    ]
+    label_w = max(len(label) for label, _ in rows)
+    value_w = max(len(value) for _, value in rows)
+    width = label_w + value_w + 7
+    border = _colored("─" * width, COLOR_BLUE)
+    print(f"{COLOR_BLUE}┌{border}{COLOR_BLUE}┐{COLOR_RESET}")
+    for label, value in rows:
+        label_text = _colored(f"{label:<{label_w}}", COLOR_MAGENTA)
+        value_text = _colored(f"{value:<{value_w}}", COLOR_BRIGHT_WHITE)
+        print(f"{COLOR_BLUE}│{COLOR_RESET} {label_text} {COLOR_BLUE}:{COLOR_RESET} {value_text}   {COLOR_BLUE}│{COLOR_RESET}")
+    print(f"{COLOR_BLUE}└{border}{COLOR_BLUE}┘{COLOR_RESET}")
 
 
 def main():
     if not os.path.isdir(MODEL_DIR):
-        print(f"Model not found at {MODEL_DIR}. Run train.py first.")
+        print(_colored(f"Model not found at {MODEL_DIR}. Run train.py first.", COLOR_RED))
         return
 
-    parser = argparse.ArgumentParser(description="Birdil etkileşimli sınıflandırıcı")
+    parser = argparse.ArgumentParser(description="birdil etkileşimli sınıflandırıcı")
     parser.add_argument("--device", choices=("auto", "cpu", "cuda", "gpu"), default=None,
                         help="Çıkarım cihazı; ayarı geçersiz kılar")
     args = parser.parse_args()
@@ -249,10 +290,9 @@ def main():
     try:
         device = resolve_device(requested_device)
     except (ValueError, RuntimeError) as exc:
-        print(f"Cihaz ayarı kullanılamadı: {exc}")
+        print(_colored(f"Cihaz ayarı kullanılamadı / Device setting unavailable: {exc}", COLOR_YELLOW))
         device = resolve_device("cpu")
     model, tokenizer, label_names = load_model(MODEL_DIR, device=str(device))
-    print(f"{COLOR_GRAY}Cihaz / Device: {device}{COLOR_RESET}")
 
     # Conversation memory and pending math state shared with the web UI
     context = ConversationContext(max_memory=settings.get("max_memory", 10))
@@ -264,57 +304,29 @@ def main():
     last_question = ""
     last_answer = ""
 
-    _exit_tr = "Çıkış yapmak için q veya quit yazın."
-    _exit_en = "Type 'q' or 'quit' to exit."
-    print(f"{COLOR_MAGENTA}{t(settings, _exit_tr, _exit_en)}{COLOR_RESET}\n")
-    print(f"{COLOR_MAGENTA}{t(settings, 'Komutlar / Commands:', 'Komutlar / Commands:')}{COLOR_RESET}")
-    print(f"  {COLOR_BOLD}/reset{COLOR_RESET}    - {t(settings, 'Hafızayı temizle', 'Clear memory')}")
-    print(f"  {COLOR_BOLD}/help{COLOR_RESET}     - {t(settings, 'Bu yardım menüsünü göster', 'Show this help')}")
-    print(f"  {COLOR_BOLD}/memory{COLOR_RESET}   - {t(settings, 'Son konuşmaları göster', 'Show recent memory')}")
-    print(f"  {COLOR_BOLD}/settings{COLOR_RESET} - {t(settings, 'Ayarları göster ve değiştir', 'Show and change settings')}\n")
-    print(f"  {COLOR_BOLD}/status{COLOR_RESET}   - {t(settings, 'Model ve cihaz durumunu göster', 'Show model and device status')}\n")
-    print(f"  {COLOR_BOLD}/copy{COLOR_RESET}     - {t(settings, 'Son cevabı/soruyu panoya kopyala (/copy answer|question|both)', 'Copy last answer/question (/copy answer|question|both)')}\n")
-    print(f"{COLOR_MAGENTA}{t(settings, 'Örnek sorular / Example questions:', 'Örnek sorular / Example questions:')}{COLOR_RESET}")
-    print(f"  {COLOR_CYAN}-{COLOR_RESET} Hava güzel mi?          {COLOR_GREEN}(evet/yes){COLOR_RESET}")
-    print(f"  {COLOR_CYAN}-{COLOR_RESET} Kapı açık mı?           {COLOR_GREEN}(evet/yes){COLOR_RESET}")
-    print(f"  {COLOR_CYAN}-{COLOR_RESET} 2-3 = -2 midir?         {COLOR_RED}(hayır/no){COLOR_RESET}")
-    print(f"  {COLOR_CYAN}-{COLOR_RESET} Telefonun yok mu?       {COLOR_RED}(hayır/no){COLOR_RESET}")
-    print(f"  {COLOR_CYAN}-{COLOR_RESET} Hava nasıl?             {COLOR_ORANGE}(bilmiyorum/unsure){COLOR_RESET}")
-    print(f"  {COLOR_CYAN}-{COLOR_RESET} Ne yapıyorsun?          {COLOR_ORANGE}(bilmiyorum/unsure){COLOR_RESET}")
-    print(f"  {COLOR_CYAN}-{COLOR_RESET} Is 2+3 = 5?            {COLOR_GREEN}(evet/yes){COLOR_RESET}")
-    print(f"  {COLOR_CYAN}-{COLOR_RESET} Is 2+2 = 5?            {COLOR_RED}(hayır/no){COLOR_RESET}")
-    print(f"  {COLOR_CYAN}-{COLOR_RESET} What is the meaning     {COLOR_ORANGE}(bilmiyorum/unsure){COLOR_RESET}")
-    print(f"  {COLOR_CYAN}-{COLOR_RESET} of life?{COLOR_RESET}")
-    print(f"{COLOR_MAGENTA}{t(settings, 'Hesap örnekleri / Math examples:', 'Hesap örnekleri / Math examples:')}{COLOR_RESET}")
-    print(f"  {COLOR_CYAN}-{COLOR_RESET} 2+2 = 4 midir?          {COLOR_GREEN}(evet/yes){COLOR_RESET}")
-    print(f"  {COLOR_CYAN}-{COLOR_RESET} 2x + 3 = 7              {COLOR_YELLOW}(x = 2){COLOR_RESET}")
-    print(f"  {COLOR_CYAN}-{COLOR_RESET} x^2 - 5x + 6 = 0        {COLOR_YELLOW}(x₁=2, x₂=3){COLOR_RESET}")
-    print(f"  {COLOR_CYAN}-{COLOR_RESET} 3/4 + 1/2 kaç?          {COLOR_YELLOW}(5/4){COLOR_RESET}")
-    print(f"  {COLOR_CYAN}-{COLOR_RESET} 150'nin yüzde 20'si?    {COLOR_YELLOW}(30){COLOR_RESET}")
-    print(f"  {COLOR_CYAN}-{COLOR_RESET} 2 km kaç metre?         {COLOR_YELLOW}(2000){COLOR_RESET}")
-    print(f"  {COLOR_CYAN}-{COLOR_RESET} yarıçapı 5 dairenin     {COLOR_YELLOW}(≈78.54){COLOR_RESET}")
-    print(f"  {COLOR_CYAN}-{COLOR_RESET} alanı?{COLOR_RESET}")
-    print(f"  {COLOR_CYAN}-{COLOR_RESET} 12 volt 4 ohm akım?      {COLOR_YELLOW}(3 A){COLOR_RESET}")
-    print(f"  {COLOR_CYAN}-{COLOR_RESET} What is 20 percent of 150? {COLOR_YELLOW}(30){COLOR_RESET}\n")
+    _print_startup_table(settings, device)
+    print(f"{COLOR_GRAY}{t(settings, 'Bilgiler hatalı olabilir; yanıtlar yalnızca tahmin amaçlıdır.', 'Information may be incorrect; answers are for estimation only.')}{COLOR_RESET}\n")
 
     while True:
         try:
+            prompt_label = t(settings, "Soru / Question: ", "Question / Soru: ")
             try:
                 text = prompt(
-                    t(settings, "Soru / Question: ", "Question / Soru: "),
+                    HTML(f"<prompt-label>{prompt_label}</prompt-label>"),
                     completer=CommandCompleter(),
                     history=FileHistory(HISTORY_FILE),
+                    style=PROMPT_STYLE,
                 ).strip()
             except Exception:
                 # Fallback for environments without a real console (e.g. piped input)
-                text = input(t(settings, "Soru / Question: ", "Question / Soru: ")).strip()
+                text = input(f"{COLOR_CYAN}{COLOR_BOLD}{prompt_label}{COLOR_RESET}").strip()
         except (EOFError, KeyboardInterrupt):
             print(f"\n{COLOR_MAGENTA}{t(settings, 'Görüşmek üzere! Bye!', 'Goodbye! Bye!')}{COLOR_RESET}")
             break
 
         cmd = text.lower()
         if cmd in ("q", "quit", "çıkış", "exit"):
-            print("Görüşmek üzere! Bye!")
+            print(_colored(t(settings, "Görüşmek üzere! Bye!", "Goodbye! Bye!"), COLOR_MAGENTA))
             break
         if not text:
             continue
@@ -332,11 +344,20 @@ def main():
             print(f"  {COLOR_BOLD}/settings{COLOR_RESET} - {t(settings, 'Ayarları göster ve değiştir', 'Show and change settings')} ({COLOR_BOLD}/set{COLOR_RESET})")
             print(f"  {COLOR_BOLD}/copy{COLOR_RESET}     - {t(settings, 'Panoya kopyala: /copy answer|question|both', 'Copy to clipboard: /copy answer|question|both')}")
             print(f"  {COLOR_BOLD}/status{COLOR_RESET}   - {t(settings, 'Model ve cihaz durumu', 'Model and device status')}")
+            print(f"{COLOR_MAGENTA}{t(settings, 'Örnek sorular / Example questions:', 'Örnek sorular / Example questions:')}{COLOR_RESET}")
+            for ex in EXAMPLE_QUESTIONS:
+                print(f"  {COLOR_CYAN}-{COLOR_RESET} {ex}")
             continue
         if cmd in ("/status",):
             version = read_version(MODEL_DIR).get("version", "")
-            print(f"{COLOR_GRAY}Birdil status:{COLOR_RESET}")
-            print(f"  {t(settings, 'Cihaz', 'Device')}: {device}  |  {t(settings, 'Sürüm', 'Version')}: {version or '-'}  |  {t(settings, 'Hafıza', 'Memory')}: {context.memory_size}/{context.memory_limit}  |  {t(settings, 'Max len', 'Max len')}: {tokenizer.max_len}")
+            print(_colored("birdil status:", COLOR_MAGENTA, bold=True))
+            parts = [
+                f"{_colored(t(settings, 'Cihaz', 'Device'), COLOR_MAGENTA)}: {_colored(str(device), COLOR_CYAN)}",
+                f"{_colored(t(settings, 'Sürüm', 'Version'), COLOR_MAGENTA)}: {_colored(version or '-', COLOR_BRIGHT_WHITE)}",
+                f"{_colored(t(settings, 'Hafıza', 'Memory'), COLOR_MAGENTA)}: {_colored(f'{context.memory_size}/{context.memory_limit}', COLOR_CYAN)}",
+                f"{_colored('Max len', COLOR_MAGENTA)}: {_colored(str(tokenizer.max_len), COLOR_CYAN)}",
+            ]
+            print("  " + f"  {COLOR_BLUE}|{COLOR_RESET}  ".join(parts))
             continue
 
         if cmd in ("/memory",):
@@ -349,20 +370,24 @@ def main():
                     label_color_idx = {"evet/yes": 0, "hayır/no": 1, "bilmiyorum/unsure": 2}.get(a, 0)
                     ac = ANSWER_COLORS.get(label_color_idx, COLOR_RESET)
                     varied = get_varied_response(label_color_idx, q)
-                    print(f"  {COLOR_CYAN}{i}.{COLOR_RESET} {q}  ->  {ac}{varied}{COLOR_RESET}  [{a}  {c:.2f}]")
+                    print(f"  {COLOR_CYAN}{i}.{COLOR_RESET} {q}  ->  {ac}{varied}{COLOR_RESET}  [{_colored(a, ac)}  {COLOR_CYAN}{c:.2f}{COLOR_RESET}]")
             continue
         if cmd in ("/settings", "/set"):
-            print(f"{COLOR_MAGENTA}{t(settings, 'Ayarlar / Settings:', 'Ayarlar / Settings:')}{COLOR_RESET}")
-            print(f"  {COLOR_BOLD}1.{COLOR_RESET} {t(settings, 'Dağılımı göster', 'Show distribution')}: {settings['show_distribution']}")
-            print(f"  {COLOR_BOLD}2.{COLOR_RESET} {t(settings, 'Minimum güven', 'Min confidence')}: {settings['min_confidence']}")
-            print(f"  {COLOR_BOLD}3.{COLOR_RESET} {t(settings, 'Hafıza boyutu', 'Memory size')}: {settings['max_memory']}")
-            print(f"  {COLOR_BOLD}4.{COLOR_RESET} {t(settings, 'Language', 'Language / Dil')}: {lang_display(settings)}")
-            print(f"  {COLOR_BOLD}5.{COLOR_RESET} {t(settings, 'Cihaz', 'Device')}: {settings.get('device', 'auto')}")
-            print(f"  {COLOR_BOLD}6.{COLOR_RESET} {t(settings, 'AI tahminini zorla', 'Force AI prediction')}: {settings.get('force_prediction', False)}")
-            print(f"  {COLOR_BOLD}7.{COLOR_RESET} {t(settings, 'Web araştırma', 'Web research')}: {settings.get('web_research', False)}")
-            print(f"  {COLOR_BOLD}8.{COLOR_RESET} {t(settings, 'Otomatik kopyala', 'Auto-copy')}: {settings.get('auto_copy', False)}")
-            print(f"  {COLOR_BOLD}9.{COLOR_RESET} {t(settings, 'Kalıcı hafıza', 'Persistent memory')}: {settings.get('persistent_memory', False)}")
-            print(f"{COLOR_GRAY}{t(settings, '/settings <no> <değer>  (örn: /settings 2 0.5)', '/settings <no> <value>  (e.g. /settings 2 0.5)')}{COLOR_RESET}")
+            print(_colored(t(settings, 'Ayarlar / Settings:', 'Ayarlar / Settings:'), COLOR_MAGENTA, bold=True))
+            items = [
+                ("1", t(settings, 'Minimum güven', 'Min confidence'), settings['min_confidence']),
+                ("2", t(settings, 'Hafıza boyutu', 'Memory size'), settings['max_memory']),
+                ("3", t(settings, 'Language', 'Language / Dil'), lang_display(settings)),
+                ("4", t(settings, 'Cihaz', 'Device'), settings.get('device', 'auto')),
+                ("5", t(settings, 'AI tahminini zorla', 'Force AI prediction'), settings.get('force_prediction', False)),
+                ("6", t(settings, 'Web araştırma', 'Web research'), settings.get('web_research', False)),
+                ("7", t(settings, 'Otomatik kopyala', 'Auto-copy'), settings.get('auto_copy', False)),
+                ("8", t(settings, 'Kalıcı hafıza', 'Persistent memory'), settings.get('persistent_memory', False)),
+            ]
+            for num, label, value in items:
+                print(f"  {_colored(num + '.', COLOR_CYAN, bold=True)} {label}: {_colored(str(value), _value_color(value))}")
+            print(f"  {_colored(t(settings, 'Sürüm', 'Version'), COLOR_CYAN, bold=True)}: {_colored(read_version(MODEL_DIR).get('version', '') or '-', COLOR_BRIGHT_WHITE)}")
+            print(f"{COLOR_GRAY}{t(settings, '/settings <no> <değer>  (örn: /settings 1 0.5)', '/settings <no> <value>  (e.g. /settings 1 0.5)')}{COLOR_RESET}")
             continue
 
         # /copy [answer|cevap|question|soru|both|ikisi]
@@ -391,61 +416,60 @@ def main():
             try:
                 idx = int(parts[1])
                 if idx == 1:
-                    val = parts[2].lower() in ("true", "1", "yes", "evet", "on")
-                    settings["show_distribution"] = val
-                    save_settings(settings)
-                    print(f"{t(settings, 'Dağılımı göster', 'Show distribution')}: {val}")
-                elif idx == 2:
                     val = float(parts[2])
                     if not 0 <= val <= 1:
-                        print(f"{t(settings, 'Güven 0 ile 1 arasında olmalı.', 'Confidence must be between 0 and 1.')}")
+                        _setting_error(settings, 'Güven 0 ile 1 arasında olmalı.', 'Confidence must be between 0 and 1.')
                     else:
                         settings["min_confidence"] = val
                         save_settings(settings)
-                        print(f"{t(settings, 'Minimum güven', 'Min confidence')}: {val}")
-                elif idx == 3:
+                        _setting_saved(t(settings, 'Minimum güven', 'Min confidence'), val)
+                elif idx == 2:
                     val = int(parts[2])
                     if val < 1:
-                        print(f"{t(settings, 'Hafıza boyutu en az 1 olmalı.', 'Memory size must be at least 1.')}")
+                        _setting_error(settings, 'Hafıza boyutu en az 1 olmalı.', 'Memory size must be at least 1.')
                     else:
                         settings["max_memory"] = val
                         context.resize(val)
                         save_settings(settings)
-                        print(f"{t(settings, 'Hafıza boyutu', 'Memory size')}: {val}")
-                elif idx == 4:
+                        _setting_saved(t(settings, 'Hafıza boyutu', 'Memory size'), val)
+                elif idx == 3:
                     val = parts[2].lower()
                     if val in ("tr", "en", "turkish", "english", "ingilizce", "türkçe"):
                         norm = "tr" if val in ("tr", "turkish", "türkçe") else "en"
                         settings["language"] = norm
                         save_settings(settings)
-                        print(f"{t(settings, 'Language', 'Language / Dil')}: {lang_display(settings)}")
+                        _setting_saved(t(settings, 'Language', 'Language / Dil'), lang_display(settings))
                     else:
-                        print(f"{t(settings, 'Geçersiz dil. Kullan: tr veya en', 'Invalid language. Use tr or en')}")
-                elif idx == 5:
+                        _setting_error(settings, 'Geçersiz dil. Kullan: tr veya en', 'Invalid language. Use tr or en')
+                elif idx == 4:
                     val = parts[2].lower()
                     if val not in ("auto", "cpu", "cuda", "gpu"):
-                        print(f"{t(settings, 'Cihaz auto, cpu, gpu veya cuda olmalı.', 'Device must be auto, cpu, gpu or cuda.')}")
+                        _setting_error(settings, 'Cihaz auto, cpu, gpu veya cuda olmalı.', 'Device must be auto, cpu, gpu or cuda.')
                     else:
                         try:
                             normalized_device = "cuda" if val == "gpu" else val
                             new_device = resolve_device(normalized_device)
                             settings["device"] = normalized_device
                             save_settings(settings)
-                            print(f"{t(settings, 'Cihaz değişikliği için uygulamayı yeniden başlatın.', 'Restart the app to apply the device change.')} ({new_device})")
+                            _setting_saved(
+                                t(settings, 'Cihaz değişikliği için uygulamayı yeniden başlatın.',
+                                  'Restart the app to apply the device change.'),
+                                new_device,
+                            )
                         except RuntimeError as exc:
-                            print(f"{exc}")
-                elif idx in (6, 7, 8, 9):
+                            print(_colored(str(exc), COLOR_YELLOW))
+                elif idx in (5, 6, 7, 8):
                     val = _bool_value(parts[2])
                     if val is None:
-                        print(f"{t(settings, 'Değer true veya false olmalı.', 'Value must be true or false.')}")
+                        _setting_error(settings, 'Değer true veya false olmalı.', 'Value must be true or false.')
                         continue
-                    if idx == 6:
+                    if idx == 5:
                         settings["force_prediction"] = val
                         label = t(settings, 'Zorunlu AI tahmini', 'Forced AI prediction')
-                    elif idx == 7:
+                    elif idx == 6:
                         settings["web_research"] = val
                         label = t(settings, 'Web araştırma', 'Web research')
-                    elif idx == 8:
+                    elif idx == 7:
                         settings["auto_copy"] = val
                         label = t(settings, 'Cevabı otomatik kopyala', 'Auto-copy answer')
                     else:
@@ -454,11 +478,11 @@ def main():
                         if val:
                             context.restore(load_entries(MEMORY_FILE, "cli"))
                     save_settings(settings)
-                    print(f"{label}: {val}")
+                    _setting_saved(label, val)
                 else:
-                    print(f"{t(settings, 'Geçersiz ayar numarası.', 'Invalid setting number.')}")
+                    _setting_error(settings, 'Geçersiz ayar numarası.', 'Invalid setting number.')
             except ValueError:
-                print(f"{t(settings, 'Geçersiz değer.', 'Invalid value.')}")
+                _setting_error(settings, 'Geçersiz değer.', 'Invalid value.')
             continue
 
         result = predictor.predict(text, settings)
@@ -472,12 +496,19 @@ def main():
 
         if result.get("math"):
             math_result = result
-            color = ANSWER_COLORS.get(math_result["label_id"], COLOR_RESET)
+            has_definite_answer = bool(math_result.get("answer_is_result", math_result.get("math_result")))
+            # A definite calculated answer is not "unsure": show it as a
+            # confirmed result rather than the classifier's unsure label.
+            if has_definite_answer:
+                color = COLOR_GREEN
+                display_label = t(settings, "Hesaplanabilir", "Calculable")
+            else:
+                color = ANSWER_COLORS.get(math_result["label_id"], COLOR_RESET)
+                display_label = math_result.get("display_label", math_result["label"])
             print(f"{COLOR_CYAN}{t(settings, 'Soru', 'Question')}:{COLOR_RESET} {text}")
-            math_answer = math_result.get("answer", get_varied_response(math_result["label_id"], text))
-            display_label = math_result.get("display_label", math_result["label"])
             print(f"   {COLOR_BOLD}{t(settings, 'Sınıf', 'Class')}:{COLOR_RESET} {color}{display_label}{COLOR_RESET}")
-            if math_result.get("answer_is_result", math_result.get("math_result")):
+            math_answer = math_result.get("answer", get_varied_response(math_result["label_id"], text))
+            if has_definite_answer:
                 answer_prefix = t(settings, "Hesaplanan sonuç", "Calculated result")
                 print(f"{COLOR_MAGENTA}-> {COLOR_BOLD}{answer_prefix}:{COLOR_RESET} {color}{math_answer}{COLOR_RESET}")
             elif math_result.get("text_result"):
@@ -487,7 +518,7 @@ def main():
                 answer_prefix = t(settings, "Matematik cevabı", "Math answer")
                 print(f"{COLOR_MAGENTA}-> {COLOR_BOLD}{answer_prefix}:{COLOR_RESET} {color}{math_answer}{COLOR_RESET}")
             if math_result.get("yes_no_answer"):
-                print(f"   {COLOR_BOLD}{t(settings, 'Evet / Hayır cevabı', 'Yes / No answer')}:{COLOR_RESET} {math_result['yes_no_answer']}")
+                print(f"   {COLOR_BOLD}{t(settings, 'Evet / Hayır cevabı', 'Yes / No answer')}:{COLOR_RESET} {_colored(str(math_result['yes_no_answer']), color)}")
             print(f"   {COLOR_GRAY}{t(settings, 'Güven / Confidence', 'Confidence')}: {math_result['confidence']:.2f}{COLOR_RESET}")
             if math_result.get("math") and math_result.get("reason") and (
                     not math_result.get("math_result") or math_result["reason"] != math_answer):
@@ -515,7 +546,7 @@ def main():
                 print(f"   {COLOR_GRAY}{t(settings, 'İstenen sıra', 'Requested position')}: {details['requested_index']}{COLOR_RESET}")
             if "source_value" in details:
                 print(f"   {COLOR_GRAY}{t(settings, 'Değerler', 'Values')}: {details['source_value']} {details['source_unit']} -> {details['converted_value']} {details['target_unit']}{COLOR_RESET}")
-            if settings["show_distribution"]:
+            if not has_definite_answer:
                 distribution = " | ".join(
                     f"{item['name']}: {item['prob']:.2f}"
                     for item in math_result["probs"]
@@ -526,11 +557,13 @@ def main():
             last_answer = math_answer
             if settings.get("auto_copy") and copy_to_clipboard(math_answer):
                 print(f"{COLOR_GRAY}{_copy_message(settings, True)}{COLOR_RESET}")
-            if math_result.get("label_id") == 2 and settings.get("web_research"):
-                _show_web_research(text, settings)
+            if should_show_web_results(math_result, settings):
+                results, answer = _show_web_research(text, settings, math_result)
+                if answer and math_result.get("label_id") == 2:
+                    print(f"{COLOR_MAGENTA}-> {COLOR_BOLD}{t(settings, 'Cevap', 'Answer')}:{COLOR_RESET} {COLOR_GREEN}{answer}{COLOR_RESET}\n")
             continue
 
-        label_idx = result["label_id"]
+        label_id = result["label_id"]
         confidence = result["confidence"]
         below_threshold = result["below_threshold"]
         forced_prediction = result["forced_prediction"]
@@ -539,8 +572,8 @@ def main():
         label = result["label"]
 
         # Confidence gate
-        answer_color = ANSWER_COLORS.get(label_idx, COLOR_RESET)
-        varied = get_varied_response(label_idx, text)
+        answer_color = ANSWER_COLORS.get(label_id, COLOR_RESET)
+        varied = result.get("answer") or get_varied_response(label_id, text)
         varied_color = answer_color
 
         if below_threshold:
@@ -548,25 +581,28 @@ def main():
         if forced_prediction:
             print(f"{COLOR_MAGENTA}-> {t(settings, 'AI tahmini zorlandı.', 'AI prediction was forced.')}"
                   f"{COLOR_RESET}")
-            print(f"   {COLOR_BOLD}{t(settings, 'Tahmin', 'Prediction')}:{COLOR_RESET} {varied_color}{varied}{COLOR_RESET}  ({label})  (güven/confidence: {confidence:.2f})")
+            print(f"   {COLOR_BOLD}{t(settings, 'Tahmin', 'Prediction')}:{COLOR_RESET} {varied_color}{varied}{COLOR_RESET}  ({_colored(label, answer_color)})  ({t(settings, 'güven', 'confidence')}: {_colored(f'{confidence:.2f}', COLOR_CYAN)})")
             print(f"   {COLOR_GRAY}{t(settings, 'Token hızı', 'Token speed')}: {tokens_per_sec:.1f} token/s  ({t(settings, 'süre', 'duration')}: {elapsed*1000:.1f} ms){COLOR_RESET}\n")
             last_question = text
             last_answer = varied
             if settings.get("auto_copy") and copy_to_clipboard(varied):
                 print(f"{COLOR_GRAY}{_copy_message(settings, True)}{COLOR_RESET}")
-            if settings.get("web_research") and (
-                    below_threshold or result["raw_label_id"] == 2):
-                _show_web_research(text, settings)
+            if should_show_web_results(result, settings):
+                results, answer = _show_web_research(text, settings, result)
+                if answer:
+                    last_answer = answer
+                    print(f"{COLOR_MAGENTA}-> {COLOR_BOLD}{t(settings, 'Cevap', 'Answer')}:{COLOR_RESET} {COLOR_GREEN}{answer}{COLOR_RESET}\n")
+                    if settings.get("auto_copy") and copy_to_clipboard(answer):
+                        print(f"{COLOR_GRAY}{_copy_message(settings, True)}{COLOR_RESET}")
             continue
 
         print(f"{COLOR_CYAN}{t(settings, 'Soru', 'Question')}:{COLOR_RESET} {COLOR_BOLD}{text}{COLOR_RESET}")
-        print(f"{COLOR_MAGENTA}-> {COLOR_BOLD}{t(settings, 'Cevap', 'Answer')}:{COLOR_RESET} {varied_color}{varied}{COLOR_RESET}  ({label})  (güven/confidence: {confidence:.2f})")
-        if settings["show_distribution"]:
-            dist = " | ".join(
-                f"{item['name']}: {item['prob']:.2f}"
-                for item in result["probs"]
-            )
-            print(f"   {COLOR_GRAY}{dist}{COLOR_RESET}")
+        print(f"{COLOR_MAGENTA}-> {COLOR_BOLD}{t(settings, 'Cevap', 'Answer')}:{COLOR_RESET} {varied_color}{varied}{COLOR_RESET}  ({_colored(label, answer_color)})  ({t(settings, 'güven', 'confidence')}: {_colored(f'{confidence:.2f}', COLOR_CYAN)})")
+        distribution = " | ".join(
+            f"{item['name']}: {item['prob']:.2f}"
+            for item in result["probs"]
+        )
+        print(f"   {COLOR_GRAY}{distribution}{COLOR_RESET}")
         print(f"   {COLOR_GRAY}{t(settings, 'Token hızı', 'Token speed')}: {tokens_per_sec:.1f} token/s  ({t(settings, 'süre', 'duration')}: {elapsed*1000:.1f} ms){COLOR_RESET}\n")
 
         last_question = text
@@ -575,11 +611,17 @@ def main():
             print(f"{COLOR_GRAY}{_copy_message(settings, True)}{COLOR_RESET}")
         if result.get("uncertainty_reason"):
             print(f"   {COLOR_GRAY}{t(settings, 'Belirsizlik', 'Uncertainty')}: {result['uncertainty_reason']}{COLOR_RESET}")
+        if result.get("conflict_reason"):
+            print(f"   {COLOR_GRAY}{t(settings, 'Çelişki', 'Conflict')}: {result['conflict_reason']}{COLOR_RESET}")
         if result.get("question_type"):
             print(f"   {COLOR_GRAY}{t(settings, 'Soru türü', 'Question type')}: {result['question_type']}{COLOR_RESET}")
-        if label_idx == 2 and settings.get("web_research") and result.get(
-                "needs_web", True):
-            _show_web_research(text, settings)
+        if should_show_web_results(result, settings):
+            results, answer = _show_web_research(text, settings, result)
+            if answer and result.get("label_id") == 2:
+                last_answer = answer
+                print(f"{COLOR_MAGENTA}-> {COLOR_BOLD}{t(settings, 'Cevap', 'Answer')}:{COLOR_RESET} {COLOR_GREEN}{answer}{COLOR_RESET}\n")
+                if settings.get("auto_copy") and copy_to_clipboard(answer):
+                    print(f"{COLOR_GRAY}{_copy_message(settings, True)}{COLOR_RESET}")
 
 
 if __name__ == "__main__":

@@ -1,5 +1,7 @@
 """Curated evaluation sets that are disjoint from the training templates."""
 
+import random
+
 LABEL_NAMES = {0: "evet/yes", 1: "hayır/no", 2: "bilmiyorum/unsure"}
 
 
@@ -198,10 +200,140 @@ USER = _items([
 ])
 
 
+# ---------------------------------------------------------------------------
+# Long-text test set for the chunk aggregator.
+#
+# 400 independent examples built from real-ish Turkish and English sentences:
+# a target yes/no/unsure question is embedded in filler sentences at a random
+# position (start / middle / end), so the text spans multiple chunks. Both
+# languages, all three labels, negated and non-negated targets, and a range of
+# chunk counts are represented. Every item is disjoint from TRAIN_DATA.
+# ---------------------------------------------------------------------------
+
+_TR_STATEMENTS = [
+    "Hava bugün çok güzel.",
+    "Dün akşam sinemaya gittik ve eğlendik.",
+    "Bu kitap çok faydalı ve okunabilir.",
+    "Yarın sabah erken bir toplantı var.",
+    "Çocuklar bahçede oynamayı seviyor.",
+    "Kahvaltıyı tamamen unuttum.",
+    "Bu filmi ikinci kez izledim.",
+    "Oda biraz sıcak gibi duruyor.",
+    "Telefonun şarjı düşük.",
+    "Bu yemek çok tuzlu çıktı.",
+    "Yarın hava yağmurlu olabilir.",
+    "Kitabı masanın üzerinde unuttum.",
+    "Bu soru bana oldukça kolay geldi.",
+    "O çok konuşan ve samimi bir insan.",
+    "Bu ay kış giysilerini çıkardık.",
+    "Bu restoranın çorbası çok lezzetli.",
+    "Otobüs biraz geç geldiği için koştum.",
+    "Bu ay yeni bir ders başladık.",
+    "Akşam yemeği hazırlanıyor.",
+]
+
+_TR_TARGETS = [
+    ("Hava güzel mi?", 0, False),
+    ("Toplantı var mı?", 0, False),
+    ("Kitabı okudun mu?", 0, False),
+    ("Telefonun var mı?", 0, False),
+    ("Bu doğru değil mi?", 1, True),
+    ("Kapı açık değil mi?", 1, True),
+    ("Sen gelmedi mi?", 1, True),
+    ("Bu bilgi doğru değil mi?", 1, True),
+    ("Saat kaç?", 2, False),
+    ("Nereye gidiyoruz?", 2, False),
+    ("Ne yapalım?", 2, False),
+    ("Bu nasıl işliyor?", 2, False),
+]
+
+_EN_STATEMENTS = [
+    "The weather is nice today.",
+    "We went to the cinema last night.",
+    "This book is very useful and readable.",
+    "There is an early meeting tomorrow.",
+    "The children love playing in the park.",
+    "I completely forgot breakfast.",
+    "I watched this movie for the second time.",
+    "The room feels a bit warm.",
+    "The phone battery is low.",
+    "This food came out too salty.",
+    "It might rain tomorrow.",
+    "I left the book on the table.",
+    "This question was quite easy for me.",
+    "She is a very talkative and kind person.",
+    "We took out the winter clothes this month.",
+    "The soup at this restaurant is delicious.",
+    "I ran because the bus was a bit late.",
+    "A new class started this month.",
+    "Dinner is being prepared.",
+]
+
+_EN_TARGETS = [
+    ("Is the weather nice?", 0, False),
+    ("Is there a meeting?", 0, False),
+    ("Did you read the book?", 0, False),
+    ("Do you have a phone?", 0, False),
+    ("Is this not correct?", 1, True),
+    ("Is the door not open?", 1, True),
+    ("Did you not come?", 1, True),
+    ("Is this information not correct?", 1, True),
+    ("What time is it?", 2, False),
+    ("Where are we going?", 2, False),
+    ("What should we do?", 2, False),
+    ("How does this work?", 2, False),
+]
+
+_NEGATION_MARKERS = ("değil", "yok", "not", "n't")
+
+
+def _build_long_real_examples(seed: int = 20270101, count: int = 400):
+    """Deterministically build long-text aggregator test examples."""
+    rng = random.Random(seed)
+    pools = {
+        "tr": (_TR_STATEMENTS, _TR_TARGETS),
+        "en": (_EN_STATEMENTS, _EN_TARGETS),
+    }
+    examples = []
+    seen = set()
+    while len(examples) < count:
+        lang = "tr" if len([e for e in examples if e[2].startswith("tr")]) < count // 2 else "en"
+        statements, targets = pools[lang]
+        target_text, label, negated = rng.choice(targets)
+        n_fillers = rng.randrange(2, 6)
+        fillers = [rng.choice(statements) for _ in range(n_fillers)]
+        position = rng.choice(("start", "middle", "end"))
+        parts = list(fillers)
+        if position == "start":
+            parts = [target_text] + parts
+        elif position == "middle":
+            mid = len(parts) // 2
+            parts = parts[:mid] + [target_text] + parts[mid:]
+        else:
+            parts = parts + [target_text]
+        text = " ".join(parts)
+        key = text.casefold()
+        if key in seen:
+            continue
+        seen.add(key)
+        chunk_bucket = "2" if len(text) <= 140 else ("3" if len(text) <= 220 else "4+")
+        note = (
+            f"{lang} long position={position} "
+            f"negation={negated} chunks≈{chunk_bucket} label={label}"
+        )
+        examples.append((text, label, note))
+    rng.shuffle(examples)
+    return examples
+
+
+LONG_REAL = _items(_build_long_real_examples())
+
+
 def get_eval_sets():
     return {
         "realistic": REALISTIC,
         "adversarial": ADVERSARIAL,
         "long": LONG,
+        "long_real": LONG_REAL,
         "user": USER,
     }
