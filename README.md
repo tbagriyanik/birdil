@@ -8,6 +8,8 @@ Türkçe ve İngilizce metinleri üç sınıfa ayıran küçük bir Transformer 
 
 Birdil; tarayıcı arayüzü, PWA kurulumu ve terminal arayüzüyle çalışır. Model dosyaları `runs/small_lm/` klasöründen yüklenir.
 
+![Birdil ekran görüntüsü](ekran.png)
+
 ## Kurulum
 
 ```bash
@@ -56,6 +58,8 @@ PWA kaynakları:
 ```
 
 ## Terminal arayüzü
+
+![Birdil CLI ekran görüntüsü](ekranCLI.png)
 
 ```bash
 python run_cli.py --device auto
