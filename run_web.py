@@ -672,6 +672,46 @@ HTML_PAGE = r"""<!DOCTYPE html>
     justify-content: center;
     gap: 8px;
   }
+  .capabilities {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0 0 18px;
+    text-align: left;
+  }
+  .capability-card {
+    padding: 11px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    transition: border-color 120ms ease, background 120ms ease, transform 120ms ease;
+  }
+  .capability-card:hover {
+    border-color: var(--border-strong);
+    background: var(--surface-2);
+    transform: translateY(-1px);
+  }
+  .capability-card strong {
+    display: block;
+    margin-bottom: 3px;
+    font-size: 12.5px;
+    color: var(--text);
+  }
+  .capability-title {
+    grid-column: 1 / -1;
+    margin-bottom: -2px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-2);
+  }
+  .capability-card span {
+    display: block;
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: var(--muted);
+  }
   .chip {
     border: 1px solid var(--border);
     background: var(--surface);
@@ -1150,6 +1190,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
     }
     .bubble-user { max-width: 88%; }
     .brand-sep, .brand-meta { display: none; }
+    .capabilities { grid-template-columns: 1fr; }
   }
 </style>
 </head>
@@ -1288,6 +1329,13 @@ const I18N = {
     placeholder: "Türkçe veya İngilizce bir soru yazın...",
     emptyTitle: "Nasıl yardımcı olabilirim?",
     emptyDesc: "Evet, hayır veya bilmiyorum olarak sınıflandırmak için bir soru yazın. Ayrıca matematiksel hesaplamalar ve birim dönüşümleri de yapabilirsiniz.",
+    capabilitiesTitle: "AI ile neler yapabilirsin?",
+    capabilities: [
+      ["Mantık ve karar", "Bir soruyu evet, hayır veya belirsiz olarak değerlendirir.", "Yağmur yağıyorsa piknik yapılır mı?"],
+      ["Matematik", "Denklem, yüzde ve temel hesaplamaları adım adım çözer.", "2x + 3 = 7"],
+      ["Karşılaştırma", "İki durumu verilen bilgilere göre karşılaştırır.", "Hangisi daha hızlı: tren mi, bisiklet mi?"],
+      ["Dil ve metin", "Kısa metinleri analiz eder, kelime ve harf bilgilerini bulur.", "Bu cümlede kaç kelime var?"]
+    ],
     chips: [
       "Hava güzel mi?", "Telefonun yok mu?", "2+2 = 4 midir?", "2x + 3 = 7", "What time is it?",
       "x^2 - 5x + 6 = 0", "150'nin yüzde 20'si?", "Is the server still down?", "Saat kaç?", "cos(0) = 0 mi"
@@ -1375,6 +1423,13 @@ const I18N = {
     placeholder: "Ask a Turkish or English question...",
     emptyTitle: "What would you like to ask?",
     emptyDesc: "Enter a question to classify it as yes, no, or unsure. You can also do math calculations and unit conversions.",
+    capabilitiesTitle: "What can AI help you think through?",
+    capabilities: [
+      ["Logic and decisions", "Evaluates a question as yes, no, or unsure.", "If it rains, should we have a picnic?"],
+      ["Math", "Solves equations, percentages, and basic calculations.", "2x + 3 = 7"],
+      ["Comparisons", "Compares two situations using the information provided.", "Which is faster: a train or a bicycle?"],
+      ["Language and text", "Analyzes short text and counts words or letters.", "How many words are in this sentence?"]
+    ],
     chips: [
       "Is the weather nice?", "Do you not have a phone?", "Is 2+2 equal to 4?", "What is 20 percent of 150?", "Saat kaç?",
       "x^2 - 5x + 6 = 0", "2 km kaç metre?", "Is the meeting still on?", "What time is it?", "cos(0) = 0?"
@@ -1558,7 +1613,17 @@ function renderEmptyState() {
   const wrap = document.createElement("div");
   wrap.className = "empty";
   wrap.id = "emptyHint";
-  wrap.innerHTML = `<h2>${t.emptyTitle}</h2><p>${t.emptyDesc}</p><div class="chips"></div>`;
+  wrap.innerHTML = `<h2>${t.emptyTitle}</h2><p>${t.emptyDesc}</p><div class="capabilities"><div class="capability-title">${t.capabilitiesTitle}</div></div><div class="chips"></div>`;
+  const capabilitiesEl = wrap.querySelector(".capabilities");
+  t.capabilities.forEach(([title, description, question]) => {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "capability-card";
+    card.innerHTML = `<strong>${title}</strong><span>${description}</span>`;
+    card.title = question;
+    card.addEventListener("click", () => submitQuestion(question));
+    capabilitiesEl.appendChild(card);
+  });
   const chipsEl = wrap.querySelector(".chips");
   t.chips.forEach((q) => {
     const b = document.createElement("button");

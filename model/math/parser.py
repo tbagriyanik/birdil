@@ -78,6 +78,14 @@ def _invalid_math_result() -> dict:
     }
 
 
+def _division_by_zero_result() -> dict:
+    result = _invalid_math_result()
+    result["reason"] = "Sıfıra bölme yapılamaz"
+    result["answer"] = "Hata: Sıfıra bölme yapılamaz"
+    result["details"] = {"error": "division_by_zero"}
+    return result
+
+
 def _result_text(label_id: int, english: bool) -> str:
     if label_id == 0:
         return "Yes" if english else "Evet"

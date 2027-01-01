@@ -33,7 +33,7 @@ from .physics import _solve_physics, _solve_science_formula
 from .text_analysis import _solve_text_analysis, _solve_word_question
 from .units import _solve_temperature, _solve_unit_conversion
 from .parser import (
-    _invalid_math_result, _decimal, _parse_number, _result_text,
+    _invalid_math_result, _division_by_zero_result, _decimal, _parse_number, _result_text,
     _EQUALITY_RE, _MATH_FUNCTION_RE, _MATH_NO_EQ_RE, _MATH_RESULT_SUFFIX_RE,
 )
 
@@ -81,6 +81,10 @@ def solve_math_text(text: str) -> Optional[dict]:
     raw = str(text).strip().rstrip("?!.")
     normalized = (raw.lower().replace("×", "*").replace("÷", "/")
                   .replace("^", "**"))
+    # x/X and a spaced dot are multiplication symbols; an unspaced dot stays
+    # available for decimal numbers such as 2.5.
+    normalized = re.sub(r"(?<=\d)\s*x\s*(?=\d)", "*", normalized)
+    normalized = re.sub(r"(?<=\d)\s+\.\s+(?=\d)", "*", normalized)
     english = bool(re.search(
         r"\b(what\s+is|how\s+much|how\s+many|is|equals?|in|to)\b",
         normalized,
@@ -145,6 +149,11 @@ def solve_math_text(text: str) -> Optional[dict]:
     if not result_match and re.fullmatch(r"\s*[0-9+\-*/().,\s×÷^]+\s*", normalized):
         if re.search(r"[+\-*/×÷^]", normalized):
             result_match = re.match(r"^(?P<expression>.+)$", normalized)
+    # Mathematical constants are valid in bare expressions too: ``pi``,
+    # ``2*pi`` and ``e^1``.
+    if not result_match and re.fullmatch(r"\s*[0-9a-z_+\-*/().,\s×÷^]+\s*", normalized, re.I):
+        if re.search(r"\b(pi|e)\b", normalized, re.I):
+            result_match = re.match(r"^(?P<expression>.+)$", normalized)
     if not result_match and re.fullmatch(
         r"[a-z0-9_+\-*/().,\s×÷^]+?\s*(?:=|==|equals?\s+-?(?:\d+(?:\.\d+)?|\.\d+))",
         normalized,
@@ -201,7 +210,9 @@ def solve_math_text(text: str) -> Optional[dict]:
                 "tokens_per_sec": 0.0,
                 "is_question": True,
             }
-        except (SyntaxError, ValueError, TypeError, ZeroDivisionError, OverflowError):
+        except ZeroDivisionError:
+            return _division_by_zero_result()
+        except (SyntaxError, ValueError, TypeError, OverflowError):
             if not _MATH_FUNCTION_RE.search(expression):
                 return None
             return _invalid_math_result()
@@ -274,7 +285,9 @@ def solve_math_text(text: str) -> Optional[dict]:
             "tokens_per_sec": 0.0,
             "is_question": True,
         }
-    except (SyntaxError, ValueError, TypeError, ZeroDivisionError, OverflowError):
+    except ZeroDivisionError:
+        return _division_by_zero_result()
+    except (SyntaxError, ValueError, TypeError, OverflowError):
         return _invalid_math_result()
 
 

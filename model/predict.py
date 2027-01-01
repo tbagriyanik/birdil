@@ -16,6 +16,10 @@ CONTEXT_CHARS = 16
 _SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+")
 _CLAUSE_SPLIT = re.compile(
     r"\s+(?:ve|ama|çünkü|because|but|so|therefore)\s+", re.IGNORECASE)
+_QUOTE_SPAN = re.compile(r"(?:\"[^\"]*\"|‘[^’]*’|“[^”]*”|'[^']*')")
+_QUESTION_WORDS = re.compile(
+    r"\b(mi|mı|mu|mü|midir|misin|mısın|musun|müsün|ne|neden|nasıl|kim|nerede|what|who|where|when|why|how|is|are|do|does|did|can|could|will)\b",
+    re.IGNORECASE)
 
 # Long messages usually contain filler plus one actual question. Short
 # multi-question messages should be fed to the model unchanged, so extraction
@@ -37,15 +41,30 @@ def extract_primary_question(text: str, min_chars: int = LONG_QUESTION_MIN_CHARS
         return None
 
     sentences = _split_sentences(normalized)
-    questions = [sentence for sentence in sentences if "?" in sentence]
+    questions = _usable_questions(sentences)
     if len(sentences) >= 2 and questions:
         return questions[-1].strip()
 
     clauses = _CLAUSE_SPLIT.split(normalized)
-    question_clauses = [clause for clause in clauses if "?" in clause]
+    question_clauses = _usable_questions(clauses)
     if question_clauses:
         return question_clauses[-1].strip()
     return None
+
+
+def _usable_questions(parts):
+    """Keep actual question candidates and discard quoted questions.
+
+    A quoted question is normally context (e.g. ``"Hava güzel mi?" diye
+    sordu``), not the user's request. If every candidate is quoted we retain
+    the original candidates so extraction does not unexpectedly disappear.
+    """
+    candidates = [part.strip() for part in parts if "?" in part]
+    unquoted = [part for part in candidates if not _QUOTE_SPAN.search(part)]
+    if unquoted:
+        candidates = unquoted
+    marked = [part for part in candidates if _QUESTION_WORDS.search(part)]
+    return marked or candidates
 
 
 def _split_sentences(text: str):

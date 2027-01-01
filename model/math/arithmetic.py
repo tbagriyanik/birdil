@@ -175,10 +175,8 @@ def _trig_argument_is_degrees(argument: str) -> bool:
                    .replace(",", "."))
     if not _PLAIN_NUMERIC_EXPR_RE.fullmatch(normalized):
         return False
-    # Decimals are treated as radians unless an explicit unit was given; this
-    # keeps sin(1.5708) working while sin(90) is read as 90 degrees.
-    if "." in normalized:
-        return False
+    # Numeric angles entered by the user are degrees, including decimals.
+    # Expressions containing pi/e above remain radians by convention.
     return True
 
 

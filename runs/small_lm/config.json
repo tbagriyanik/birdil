@@ -1,13 +1,13 @@
 {
   "vocab_size": 102,
   "num_classes": 3,
-  "d_model": 128,
+  "d_model": 256,
   "max_len": 64,
   "nhead": 8,
-  "num_layers": 4,
-  "dim_feedforward": 256,
-  "dropout": 0.15,
+  "num_layers": 6,
+  "dim_feedforward": 512,
+  "dropout": 0.1,
   "pooling": "cls+mean",
   "activation": "gelu",
-  "num_params": 576515
+  "num_params": 3321347
 }

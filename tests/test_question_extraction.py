@@ -63,6 +63,18 @@ class PrimaryQuestionExtractionTests(unittest.TestCase):
         self.assertIn("güzel mi?", extracted)
         self.assertIn("sabah kuş sesleriyle", extracted)
 
+    def test_ignores_quoted_question_when_real_question_follows(self):
+        text = ('Bir arkadaşım "Hava güzel mi?" diye sordu ve bunu anlattı. '
+                'Asıl merak ettiğim, yarın yağmur yağacak mı?')
+        self.assertEqual(extract_primary_question(text),
+                         'Asıl merak ettiğim, yarın yağmur yağacak mı?')
+
+    def test_chooses_question_candidate_over_trailing_question_in_context(self):
+        text = ('Toplantının notlarını okudum. Sistem neden kapandı? '
+                'Son paragrafta eski bir soru cümlesi vardı?')
+        extracted = extract_primary_question(text)
+        self.assertIn('Sistem neden kapandı?', extracted)
+
     def test_pipeline_uses_extracted_question_but_keeps_original(self):
         filler_a = "Hava bugün çok güzel."
         filler_b = "Bu kitap çok faydalı ve okunabilir."

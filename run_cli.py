@@ -70,7 +70,7 @@ class CommandCompleter(Completer):
     """Tab completer for /commands and /settings sub-options."""
 
     COMMANDS = ["/reset", "/help", "/memory", "/settings", "/set",
-                "/status"]
+                "/status", "/copy"]
     SETTINGS_OPTS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"]
     SETTINGS_VAL_1 = ["true", "false", "1", "0", "yes", "no", "evet", "hayır", "on", "off"]
     SETTINGS_VAL_BOOL = SETTINGS_VAL_1
@@ -245,6 +245,18 @@ EXAMPLE_QUESTIONS = [
     ("12 volt 4 ohm akım? (3 A)", 2),
     ("What is 20 percent of 150? (30)", 2),
 ]
+
+# Keep the CLI onboarding aligned with the capability cards shown on the web
+# home screen. The third item is a runnable example question.
+CAPABILITY_EXAMPLES = [
+    ("Mantık ve karar", "Soruyu evet, hayır veya belirsiz olarak değerlendirir.",
+     "Yağmur yağıyorsa piknik yapılır mı?"),
+    ("Matematik", "Denklem, yüzde ve temel hesaplamaları çözer.", "2x + 3 = 7"),
+    ("Karşılaştırma", "İki durumu verilen bilgilere göre karşılaştırır.",
+     "Hangisi daha hızlı: tren mi, bisiklet mi?"),
+    ("Dil ve metin", "Kısa metinleri analiz eder, kelime veya harfleri bulur.",
+     "Bu cümlede kaç kelime var?"),
+]
 EXAMPLE_LABELS = ("evet/yes", "hayır/no", "bilmiyorum/unsure")
 
 
@@ -347,6 +359,9 @@ def main():
             print(f"{COLOR_MAGENTA}{t(settings, 'Örnek sorular / Example questions:', 'Örnek sorular / Example questions:')}{COLOR_RESET}")
             for ex in EXAMPLE_QUESTIONS:
                 print(f"  {COLOR_CYAN}-{COLOR_RESET} {ex}")
+            print(f"{COLOR_MAGENTA}{t(settings, 'AI ile neler yapabilirsin?', 'What can AI help you think through?')}{COLOR_RESET}")
+            for title, description, question in CAPABILITY_EXAMPLES:
+                print(f"  {COLOR_BOLD}{title}{COLOR_RESET}: {description}  {COLOR_GRAY}[{question}]{COLOR_RESET}")
             continue
         if cmd in ("/status",):
             version = read_version(MODEL_DIR).get("version", "")

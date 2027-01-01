@@ -53,7 +53,7 @@ class MathSolverTests(unittest.TestCase):
         self.assertEqual(result["label_id"], 0)
         self.assertEqual(result["yes_no_answer"], "Evet")
 
-    def test_trig_degrees_but_radians_for_pi_and_decimals(self):
+    def test_trig_degrees_with_pi_as_radian_expression(self):
         result = solve_math_text("sin(90) = 1 mi")
         self.assertIsNotNone(result)
         self.assertEqual(result["label_id"], 0)
@@ -69,7 +69,9 @@ class MathSolverTests(unittest.TestCase):
 
         result = solve_math_text("sin(1.5708)")
         self.assertIsNotNone(result)
-        self.assertTrue(math.isclose(float(result["answer"]), 1.0, abs_tol=1e-3))
+        self.assertTrue(math.isclose(float(result["answer"]),
+                                     math.sin(math.radians(1.5708)),
+                                     abs_tol=1e-6))
 
         result = solve_math_text("cos(0) = 0 mi")
         self.assertIsNotNone(result)
@@ -229,6 +231,31 @@ class MathSolverTests(unittest.TestCase):
         self.assertEqual(claim["label_id"], 0)
         wrong = solve_math_text("3, 5 ve 7 sayılarının ortalaması 6 midir?")
         self.assertEqual(wrong["label_id"], 1)
+
+    def test_multiplication_accepts_x_and_spaced_dot(self):
+        for expression in ("6 x 7", "6X7", "6 . 7"):
+            with self.subTest(expression=expression):
+                result = solve_math_text(expression)
+                self.assertIsNotNone(result)
+                self.assertEqual(result["answer"], "42")
+
+    def test_division_by_zero_returns_clear_error(self):
+        for expression in ("5 / 0", "0 / 0"):
+            with self.subTest(expression=expression):
+                result = solve_math_text(expression)
+                self.assertEqual(result["details"]["error"], "division_by_zero")
+                self.assertIn("Sıfıra bölme", result["answer"])
+
+    def test_trigonometric_numeric_angles_are_degrees(self):
+        result = solve_math_text("sin(30)")
+        self.assertAlmostEqual(float(result["answer"]), 0.5, places=6)
+
+    def test_math_constants_pi_and_e(self):
+        self.assertAlmostEqual(float(solve_math_text("pi")["answer"]), math.pi, places=5)
+        self.assertAlmostEqual(float(solve_math_text("2*pi")["answer"]), 2 * math.pi, places=5)
+        self.assertAlmostEqual(float(solve_math_text("e^1")["answer"]), math.e, places=5)
+        result = solve_math_text("cos(60.0)")
+        self.assertAlmostEqual(float(result["answer"]), 0.5, places=6)
 
     def test_number_properties(self):
         square = solve_math_text("7'nin karesi kaçtır?")

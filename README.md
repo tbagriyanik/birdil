@@ -136,20 +136,20 @@ Her `train.py` çalışması `runs/small_lm/version.json` içine sürüm kimliğ
 
 ### Son eğitim
 
-`train.py` CUDA ile en son çalıştırması (`v20270101-215643`, 2027-01-01):
+`train.py` CUDA ile en son çalıştırması (`deney-a`, 2027-01-01):
 
 | Alan | Değer |
 |---|---|
 | Cihaz | CUDA — NVIDIA GeForce RTX 3050 |
-| Sürüm | `v20270101-215643` (`runs/small_lm/version.json`) |
+| Sürüm | `deney-a` (`runs/small_lm/version.json`) |
 | Eğitim / validation / calibration / test | 16,614 / 1,189 / 1,189 / 1,189 örnek |
 | Vocab | 102 |
 | Sınıflar | 0 evet/yes, 1 hayır/no, 2 bilmiyorum/unsure |
-| Parametre | 576,515 |
-| Mimari | d_model=128, layers=4, ff=256, heads=8 |
-| En iyi validation acc | 0.8890 (epoch 28) |
-| Ayrı test acc | 0.8663 |
-| Kalibrasyon | temperature=1.086, min_confidence=0.49 |
+| Parametre | 3,321,347 |
+| Mimari | d_model=256, layers=6, ff=512, heads=8 |
+| En iyi validation acc | 0.8873 (epoch 49) |
+| Ayrı test acc | 0.8898 |
+| Kalibrasyon | temperature=1.281, min_confidence=0.00 |
 
 Not: Veri kümesi artık dördüne ayrılmıştır — **validation** erken durdurma ve model seçimi için, **calibration** sıcaklık ve güven eşiği uyarlaması için, **test** ise hiçbir eğitim veya tuning adımında kullanılmayan ayrı bir hold-out setidir. `evaluate.py`nin hold-out setleri (realistic/adversarial/long/user) bu iç splits'den bağımsızdır. Bu çalıştırma negasyon/fiil/argo/yazım-hatası üreticileri eklenmiş ~23K'lık veri kümesiyle yapıldı.
 
@@ -210,7 +210,7 @@ Rapor, sınıf başına precision/recall/F1 ve karışım matrisini de verir. E�
 
 ### Mevcut ölçümler
 
-`runs/small_lm` (`v20270101-215643`, CUDA eğitimi) ile:
+`runs/small_lm` (`deney-a`, CUDA eğitimi) ile:
 
 | Set | N | Accuracy | Macro-F1 | ECE |
 |---|---:|---:|---:|---:|
