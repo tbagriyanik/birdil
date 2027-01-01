@@ -3,6 +3,7 @@ from huggingface_hub import snapshot_download
 
 from model.small_lm import load_model
 from model.predict import predict_text
+from model.calibration import default_min_confidence
 from model.math_solver import solve_math_text
 
 MODEL_DIR = snapshot_download(
@@ -10,7 +11,7 @@ MODEL_DIR = snapshot_download(
 )
 model, tokenizer, label_names = load_model(MODEL_DIR, device="cpu")
 
-MIN_CONFIDENCE = 0.5
+MIN_CONFIDENCE = default_min_confidence(MODEL_DIR)
 UNSURE_ID = 2
 
 EXAMPLES = [

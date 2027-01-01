@@ -42,17 +42,21 @@ before the model is invoked.
 ## Evaluation
 
 Hold-out sets that do not overlap with training templates, plus an adversarial
-set (negation, particles, casing/spacing/typo variants) and a long-input set.
+set (negation, particles, casing/spacing/typo variants), a real-user-style set
+(typos, colloquial, missing punctuation), and a long-input set.
 Metrics use min-confidence thresholding to `unsure`.
 
 | Set | N | Accuracy | Macro-F1 |
 |---|---|---|---|
-| realistic (TR/EN) | 67 | 0.776 | 0.778 |
-| adversarial | 41 | 0.707 | 0.711 |
-| long inputs | — | chunked prediction | — |
+| realistic (TR/EN) | 67 | 0.716 | 0.714 |
+| adversarial | 49 | 0.735 | 0.738 |
+| user (real-style) | 51 | 0.588 | 0.579 |
+| long inputs | 6 | 0.500 | 0.413 |
 
-This is a small demo model — for production use, prefer a larger multilingual
-pretrained model with a bigger, more diverse dataset.
+Trained on ~23K generated examples covering Turkish/English negation,
+question particles, verb negation, typos and colloquial usage
+(v20270101-191951). This is a small demo model — for production use, prefer a
+larger multilingual pretrained model with a bigger, more diverse dataset.
 
 ## Files
 

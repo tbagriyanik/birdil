@@ -43,6 +43,8 @@ http://127.0.0.1:8080
 
 Web arayüzünde Türkçe veya İngilizce soru gönderebilir; olasılık dağılımını, minimum güven eşiğini, konuşma hafızasını, dili ve CPU/GPU cihazını yönetebilirsiniz. Minimum güven eşiğinin altındaki tahminler otomatik olarak `bilmiyorum/unsure` sonucuna çevrilir. Hafıza göstergesi mevcut kayıt/kapasite değerini gösterir.
 
+**Hafıza modeli:** Her tarayıcı sekmesi kendi `X-Session-Id` kimliğini `localStorage`'da tutar; sunucu bu kimliğe özel bir `ConversationContext` bağlar, böylece bir kullanıcının hafızası (ve devam eden matematik işlemi) başka oturumlara sızmaz. Oturumlar 30 dakika hareketsizlikte sona erer ve en fazla 500 oturum saklanır (LRU). Ayarlardaki **Kalıcı hafıza** (`persistent_memory`) açıkken her oturumun son mesajları `runs/small_lm/memory.json` içine oturum kimliğiyle yazılır; kapalıyken her şey yalnızca RAM'dedir. Web sunucusu tek iş parçacıklıdır — istekler sırayla işlenir; bu aynı zamanda bazı CUDA build'lerinde threaded inference'ın segfault vermesini de önler. `BIRDIL_DEVICE` ortam değişkeni kalıcı ayarı geçersiz kılar (test/CI için).
+
 Matematik ifadeleri (`2+3 = 5 midir?`, `sin(pi/2) kaç?`), uzunluk/kütle/zaman/hacim birim dönüşümleri (`2 km kaç metre?`, `5 kg kaç gram?`), temel hız ve yoğunluk hesapları (`100 m / 20 s`, `200 g / 50 ml`) ve kelime soruları (`merhaba kelimesinde kaç harf/sesli harf var?`, `hello 2nd letter`) Transformer’a gönderilmeden güvenli çözücülerle yanıtlanır. Hesaplanan sonuç ve işlem ayrıntıları web ve CLI’da gösterilir. Desteklenmeyen veya geçersiz işlemler için model tahmini/`bilmiyorum` kullanılır.
 
 ### PWA olarak yükleme
@@ -85,6 +87,7 @@ CLI komutları:
 | `/reset` | Konuşma hafızasını temizler |
 | `/settings` | Ayarları gösterir |
 | `/set` | `/settings` kısaltmasıdır |
+| `/copy answer` | Son cevabı panoya kopyalar (`/copy question` soru, `/copy both` ikisi) |
 | `q`, `quit` | Uygulamadan çıkar |
 
 CLI ayarları:
@@ -102,6 +105,12 @@ CLI ayarları:
 | `/settings 5 gpu` | CUDA GPU kullanımı |
 | `/settings 6 true` | Model `bilmiyorum` dediğinde evet/hayır tahminini zorlar |
 | `/settings 6 false` | Zorunlu tahmini kapatır |
+| `/settings 7 true` | Model emin olamadığında DuckDuckGo web araştırma sonuçlarını gösterir |
+| `/settings 7 false` | Web araştırmayı kapatır |
+| `/settings 8 true` | Her cevaptan sonra cevabı otomatik panoya kopyalar |
+| `/settings 8 false` | Otomatik kopyalamayı kapatır |
+| `/settings 9 true` | Son mesajları `runs/small_lm/memory.json` içine kalıcı yazar (CLI için `cli` anahtarı) |
+| `/settings 9 false` | Kalıcı hafızayı kapatır |
 
 ## CPU / GPU eğitimi
 
@@ -119,20 +128,27 @@ python train.py --device cuda --epochs 60 --batch-size 32 --lr 0.001 --patience 
 
 Eğitimde sınıf ağırlıkları, mixed precision, gradient clipping, pin-memory ve early stopping kullanılır.
 
+### Sürümleme ve raporlar
+
+Her `train.py` çalışması `runs/small_lm/version.json` içine sürüm kimliği (varsayılan: zaman damgalı `vYYYYMMDD-HHMMSS`, `--version` ile değiştirilebilir), git SHA'sı, eğitim argümanları, epoch geçmişi, en iyi eval metriği ve kalibrasyon sonuçlarını yazar. Ayrıca `runs/reports/` altına JSON + Markdown eğitim raporu bırakır. `--archive` verilirse artifact'ler (`model.pt`, `tokenizer.json`, `config.json`, `calibration.json`, `aggregator.pt`) ayrıca `runs/versions/<version>/` altına kopyalanır; eski sürümler `evaluate.py --model runs/versions/<version>` ile ölçülebilir. CLI `/status` ve web `/api/settings` yanıtı model sürümünü gösterir.
+
 ### Son eğitim
 
-`train.py` CUDA ile son çalıştırması:
+`train.py` CUDA ile en son çalıştırması (`v20270101-191951`, 2026-01-01):
 
 | Alan | Değer |
 |---|---|
 | Cihaz | CUDA — NVIDIA GeForce RTX 3050 |
-| Eğitim / iç eval | 11,470 / 360 örnek |
+| Sürüm | `v20270101-191951` (`runs/small_lm/version.json`) |
+| Eğitim / iç eval | 23,042 / 360 örnek |
 | Vocab | 102 |
 | Sınıflar | 0 evet/yes, 1 hayır/no, 2 bilmiyorum/unsure |
 | Parametre | 576,515 |
 | Mimari | d_model=128, layers=4, ff=256, heads=8 |
+| En iyi eval acc | 0.8944 (epoch 18, early stopping epoch 26) |
+| Kalibrasyon | temperature=0.993, min_confidence=0.47 |
 
-Not: 360 örnek `train.py` içi eval split'idir; `evaluate.py`nin 114 örneklik seti ayrıdır.
+Not: 360 örnek `train.py` içi eval split'idir; `evaluate.py`nin hold-out setleri ayrıdır. Bu çalıştırma negasyon/fiil/argo/yazım-hatası üreticileri eklenmiş ~23K'lık veri kümesiyle yapıldı.
 
 ## Web API
 
@@ -153,6 +169,8 @@ curl -X POST http://127.0.0.1:8080/api/chat ^
   -d "{\"message\":\"Hava güzel mi?\"}"
 ```
 
+Hafıza oturum kapsamlıdır: `X-Session-Id` başlığı gönderilirse `/api/chat`, `/api/memory`, `/api/reset` ve `/api/settings` yanıtındaki `memory_size` o oturumun özel `ConversationContext`'ini kullanır. Başlık yoksa paylaşılan varsayılan bağlama düşer. `POST /api/chat` gövdesinde `session_id` alanı da kabul edilir.
+
 ## Değerlendirme
 
 `evaluate.py`, eğitim şablonlarıyla çakışmayan iki ayrı set ile uzun girdi setini ölçer; accuracy, macro-F1, kalibrasyon (ECE/Brier) ve hataları raporlar:
@@ -160,27 +178,64 @@ curl -X POST http://127.0.0.1:8080/api/chat ^
 ```bash
 python evaluate.py
 python evaluate.py --json runs/eval_report.json
+python evaluate.py --md runs/eval_report.md
+python evaluate.py --report          # runs/reports/ altına JSON+Markdown
 python evaluate.py --set adversarial --fail-under 0.80
 ```
 
+`--report` çıktısı modelin `version.json` kaydını (varsa) içerir; böylece aynı raporun hangi sürüme ait olduğu takip edilebilir.
+
 - `realistic`: günlük ve olgusal TR/EN soruları.
 - `adversarial`: olumsuzluk, parçacık, case/boşluk/typo ve cümle değil ifade kalıpları.
-- `long`: 64 karakter sınırını aşan girdiler; model girdiyi kelime sınırında bölüp olasılıkları karakter ağırlığıyla ortalar.
+- `long`: 64 karakter sınırını aşan girdiler; model girdiyi cümle sınırlarında böler, her parçaya önceki parçadan kısa bir bağlam öneki ekler ve parça olasılıklarını `aggregator.pt` içindeki öğrenilmiş birleştirme katmanıyla birleştirir (dosya yoksa karakter ağırlıklı ortalamaya düşer).
+- `user`: gerçek kullanıcı tarzı sorular — yazım hataları, eksik noktalama, argo, karışık TR/EN ve matematik içeren günlük girdiler.
 
 Rapor, sınıf başına precision/recall/F1 ve karışım matrisini de verir. Eşik altında kalan tahminler `bilmiyorum/unsure` olarak düzeltilir; `force_prediction` bunu override eder. Değerlendirme LM'yi doğrudan ölçer; matematik çözücü ayrı taraftadır.
 
+### Veri kalitesi denetimi
+
+`data/similarity.py`, her değerlendirme örneğinin aynı etiketli en yakın eğitim komşusuyla karakter 4-gram Jaccard benzerliğini ölçer; `python -m data.similarity` tüm setler için rapor basar. `tests/test_similarity.py` bu skoru guardrail olarak sınırlar (kurgusal setler <0.90, iç eval split <0.95; adversarial "variant" probları kasti olarak eğitim şablonlarının üstünde durduğu için muaftır). Tam eşleşme dışındaki anlamsal sızıntıları yakalamak için bu kontrol her veri kümesi değişikliğinden sonra çalıştırılmalıdır.
+
+### Güven kalibrasyonu
+
+`train.py` eğitim sonunda iç eval split'i üzerinde `runs/small_lm/calibration.json` üretir:
+
+- **Temperature scaling:** Doğrulama logitleri üzerinde NLL'i minimize eden tek bir sıcaklık `T` öğrenilir; çıkarımda olasılıklar `softmax(logits / T)` ile hesaplanır (model dosyasına dokunulmaz). ECE/Brier/NLL önce/sonra metrikleri dosyada saklanır.
+- **Güven eşiği:** `min_confidence` varsayılanı doğrulama setinden seçilir — cevaplanan (eşik üstü) tahminlerin doğruluğu `%85` hedefine ulaşan en düşük eşik, kapsama `%50` altına düşmeyecek şekilde. Eşik altı tahminler çalışma zamanında `bilmiyorum/unsure` sınıfına yönlendirilir.
+- **Varsayılan eşitleme:** CLI, Web UI ve Space aynı `calibration.json` değerini varsayılan olarak kullanır (`model/calibration.py::default_min_confidence`); kullanıcı `settings.json` veya arayüzden ezebilir.
+
 ### Mevcut ölçümler
 
-`runs/small_lm` (en iyi deneme) ile:
+`runs/small_lm` (`v20270101-191951`, genişletilmiş veri kümesiyle eğitim) ile:
 
-| Set | Doğru | Accuracy | Macro-F1 | ECE |
+| Set | N | Accuracy | Macro-F1 | ECE |
 |---|---:|---:|---:|---:|
-| realistic (67) | 56 | 0.836 | 0.837 | 0.116 |
-| adversarial (41) | 24 | 0.585 | 0.575 | 0.329 |
-| long (6) | 2 | 0.333 | 0.300 | 0.530 |
-| **toplam (114)** | **82** | **0.719** | — | — |
+| realistic | 67 | 0.716 | 0.714 | 0.183 |
+| adversarial | 49 | 0.735 | 0.738 | 0.148 |
+| long | 6 | 0.500 | 0.413 | 0.336 |
+| user | 51 | 0.588 | 0.579 | 0.327 |
+| **toplam** | **173** | **0.676** | — | — |
 
-Kurgusal bu set, eğitim şablonlarından ayrı olduğu için iç 360 örneklik değerlendirme kümesinden (≈0.85) daha düşük görünür. Kalan hatalar ağırlıklı olarak olumsuz factual sorular, Dünya bilgisi ve "cümle değil soru" ayrımındadır; uzun girdiler hâlâ zayıftır. Bu nedenle modeli üretken kullanımdan önce bu setlerde iyileştirmek gerekir.
+Kurgusal bu setler, eğitim şablonlarından ayrı olduğu için iç 360 örneklik değerlendirme kümesinden (0.894) daha düşük görünür. Olumsuzluk ve adversarial doğruluk önceki tura göre iyileşti (adversarial 0.633 → 0.735); kalan hatalar ağırlıklı olarak olgusal evet/hayır karışıklığı (model gerçek bilgiye göre değil soru biçimine göre cevap veriyor), tag-question ve `...değil mi` kalıpları, açık uçlu WH sorularının yes/no'ya kayması ve gerçek kullanıcı girdilerindeki (`user` seti) doğal dil varyasyonlarıdır. Uzun girdilerde bağlam korunmasına rağmen tek cümlelik koşuşturmalar hâlâ zorlayıcıdır. Bu nedenle modeli üretken kullanımdan önce bu setlerde iyileştirmek gerekir.
+
+### Uzun girdi birleştirme katmanı
+
+`train.py` ile modeli yeniden eğittiğinizde birleştirme katmanını da tazeleyin:
+
+```bash
+python train_aggregator.py --device auto
+```
+
+Script, `TRAIN_DATA` örneklerini dolgu cümleleri ve çeldirici sorularla sararak sentetik uzun metinler üretir, taban modelin parça olasılıklarını hesaplar ve küçük bir MLP'yi (`model/aggregator.py`) eğitir. Sonuç `runs/small_lm/aggregator.pt` olarak kaydedilir; `load_model` dosyayı otomatik yükler, `predict_text` yoksa karakter ağırlıklı ortalamaya döner.
+
+## Akıllı cevap motoru
+
+Model çağrılmadan önce dört deterministik katman çalışır (`core/pipeline.py`):
+
+0. **Takip sorusu çözümleme** (`core/references.py`): "ya yarın?", "what about tomorrow?", "peki ya o?" gibi bağlamsız devam soruları, oturum hafızasındaki önceki soruya göre tam bir soruya yeniden yazılır; tüm sonraki katmanlar ve model çözümlenmiş sorguyu görür, kullanıcıya özgün metin gösterilir.
+1. **Soru türü tespiti** (`core/question_type.py`): `math`, `unit`, `text`, `live_data`, `yes_no`, `open`, `statement`, `unknown` etiketlerinden birini üretir. CLI cevabın altında gri renkte gösterir.
+2. **Belirsizlik algılama** (`core/uncertainty.py`): Hava, döviz, borsa, altın fiyatı, maç skoru, haber, trafik, deprem gibi gerçek zamanlı bilgi gerektiren sorular ile "olabilir mi?", "acaba", "belki" gibi varsayımsal kalıplar modele hiç sorulmadan `bilmiyorum/unsure` olarak yanıtlanır. Canlı veri soruları `needs_web` işaretlenir; `/settings 7` açıkken bu durumda web araştırma sonuçları da listelenir, salt belirsiz sorularda gösterilmez.
+3. **Matematik ve metin motoru** (`model/math_solver.py`): Sayı listesi işlemleri (ortalama, toplam, fark, çarpım, en küçük/büyük, ortanca), sayı özellikleri (kare, küp, karekök, faktöriyel, yarısı/çeyreği/üçte biri vb., EBOB, EKOK), oran-orantı (`2:3 = 4:x`, "100 TL'yi 2:3 oranında paylaş"), indirim/zam (`%20 indirim`), saat aritmetiği (`14:30'dan 45 dakika sonra`) ve metin analizleri (kelime sayısı, ilk/son harf, harf sıklığı, harf içerme, ters çevirme, palindrom, büyük harf sayısı) desteklenir. `... 25 midir?` biçimindeki doğrulama sorularında hesaplanan değer iddia edilenle karşılaştırılıp evet/hayır döner.
 
 ## Veri kümesi ve model
 
@@ -190,8 +245,10 @@ https://huggingface.co/tbagriyanik/birdil-small-lm (MIT lisansı)
 - Türkçe ve İngilizce örnekler içerir.
 - Noktalama ve boşluk varyasyonlarıyla güçlendirilir.
 - Türkçe soru parçacıklarının `mı`, `mi`, `mu`, `mü`, `mıdır`, `midir`, `mudur`, `müdür`, `mıydı`, `miydi`, `muydu`, `müydü` biçimlerini kapsar.
-- Train/eval metin çakışması kontrol edilir.
-- Eval kümesi sınıf başına dengeli tutulur.
+- Olumsuzluk + soru parçacığı kombinasyonları üreticilerle kapsanır: `değil mi/midir/miydi`, `hiç ... değil mi`, `-ebilir/-amaz` olasılık kalıpları (`olabilir mi` → unsure, `olamaz mı` → hayır), `ya`/`ki` vurgu ekleri ve kişi ekli fiil olumsuzları (`gelmiyor musun`, `bilmiyor muyuz` gibi 6 kişi kalıbı).
+- Yazım hatası ve günlük konuşma çeşitliliği için deterministik augmentasyon vardır: ünlü kaybı (`güzel→guzel`), `ı/i` karışıklığı, bitişik parçacık (`güzelmi?`), BÜYÜK HARF, kesme işareti kaybı (`dont`, `isnt`) ve argo/greeting listeleri (`eyw`, `tmm kanka`, `nbr naber`, `i dunno tbh`, `hard pass`).
+- Train/eval metin çakışması ve anlamsal benzerlik (`data/similarity.py`) kontrol edilir.
+- Eval kümesi sınıf başına dengeli tutulur; `realistic`, `adversarial`, `long` ve gerçek kullanıcı tarzı `user` setleri ayrıdır.
 - Karakter tabanlı tokenizer harici tokenizer gerektirmez.
 - Model 4 katmanlı Transformer encoder ve 3 sınıflı linear head kullanır.
 
@@ -199,14 +256,22 @@ https://huggingface.co/tbagriyanik/birdil-small-lm (MIT lisansı)
 
 ```text
 birdil/
-├── data/dataset.py       # Veri kümesi ve veri üretimi
-├── data/eval_sets.py     # Şablondan bağımsız değerlendirme setleri
+├── core/                 # Ortak pipeline, soru türü, belirsizlik algılama, takip-sorusu çözümleme, konuşma bağlamı, kalıcı hafıza deposu, ayarlar, pano, web araştırma ve rapor yazıcıları
+├── data/dataset.py       # Veri kümesi ve veri üretimi (şablon + olumsuzluk/fiil/argo/yazım-hatası üreticileri)
+├── data/eval_sets.py     # Şablondan bağımsız değerlendirme setleri (realistic/adversarial/long/user)
+├── data/similarity.py    # Train/eval anlamsal benzerlik denetimi
 ├── model/small_lm.py     # Tokenizer, model, kayıt/yükleme ve cihaz seçimi
+├── model/calibration.py  # Temperature scaling ve güven eşiği seçimi
+├── model/versioning.py   # version.json, sürüm arşivi ve git bilgisi
 ├── model/normalize.py    # Ortak metin normalizasyonu
-├── model/predict.py      # Uzun girdi chunking ve tahmin yardımcı programı
+├── model/predict.py      # Uzun girdi chunking, bağlam öneki ve tahmin yardımcı programı
+├── model/aggregator.py   # Öğrenilmiş parça-birleştirme katmanı
 ├── model/math_solver.py  # Matematik/birim/kelime çözücüsü
 ├── runs/small_lm/        # Model, tokenizer ve kalıcı ayarlar
+├── runs/versions/        # --archive ile saklanan sürüm anlık görüntüleri
+├── runs/reports/         # Eğitim ve değerlendirme raporları (üretilir, git'e girmez)
 ├── train.py              # Eğitim
+├── train_aggregator.py   # Uzun-girdi birleştirici eğitimi
 ├── evaluate.py           # Hold-out/ajversarial değerlendirme
 ├── run_cli.py            # Terminal arayüzü
 ├── run_web.py            # Web UI ve PWA sunucusu

@@ -1,5 +1,10 @@
 runs/small_lm/history.txt
+runs/small_lm/memory.json
+runs/reports/
+runs/versions/
 model/__pycache__/
 data/__pycache__/
+core/__pycache__/
+space/model/__pycache__/
 __pycache__/
 .vscode/

@@ -4,5 +4,8 @@
   "max_memory": 100,
   "language": "tr",
   "device": "cuda",
-  "force_prediction": true
+  "force_prediction": true,
+  "web_research": true,
+  "auto_copy": false,
+  "persistent_memory": true
 }

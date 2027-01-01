@@ -1607,6 +1607,411 @@ def _generate_tr_suffix_examples():
     return examples
 
 
+def _tr_particle(word: str) -> str:
+    """Question particle harmonized with the last vowel of ``word``."""
+    last = next((c for c in reversed(word) if c in "aeıioöuü"), "a")
+    return {"a": "mı", "ı": "mı", "e": "mi", "i": "mi",
+            "o": "mu", "u": "mu", "ö": "mü", "ü": "mü"}[last]
+
+
+def _generate_tr_negation_examples():
+    """Negation stacked with question particles.
+
+    ``değil mi``, ``hiç ... değil mi``, ``-ebilir/-amaz`` and the emphatic
+    clitics ``ya``/``ki`` each flip or hedge the expected answer, and a
+    character model has to compose them morpheme by morpheme. Every
+    combination is enumerated so the polarity stays consistent.
+    """
+    examples = []
+    store = {}
+    subjects = ["Hava", "Kapı", "Film", "Yemek", "Telefon", "Bilgisayar",
+                "Toplantı", "Sınav"]
+    positives = [pos for pos, _ in _TR_ADJ_PAIRS]
+    positives += [w for w, label in _ADJ_WORDS["tr"]
+                  if label == 0 and " " not in w]
+    negatives = [neg for _, neg in _TR_ADJ_PAIRS]
+    for subj in subjects:
+        for adj in positives:
+            p = _tr_particle(adj)
+            _add_unique(store, examples, f"{subj} {adj} {p}?", 0)
+            _add_unique(store, examples, f"{subj} {adj} {p} ya?", 0)
+            _add_unique(store, examples, f"{subj} {adj} değil mi?", 1)
+            _add_unique(store, examples, f"{subj} {adj} değil midir?", 1)
+            _add_unique(store, examples, f"{subj} {adj} değil miydi?", 1)
+            _add_unique(store, examples, f"{subj} {adj} değil mi ya?", 1)
+            _add_unique(store, examples, f"{subj} {adj} değil mi ki?", 1)
+            _add_unique(store, examples, f"{subj} hiç {adj} değil mi?", 1)
+            _add_unique(store, examples, f"{subj} {adj} olabilir mi?", 2)
+            _add_unique(store, examples, f"{subj} {adj} olmayabilir mi?", 2)
+            _add_unique(store, examples, f"{subj} {adj} olamaz mı?", 1)
+        for neg in negatives:
+            p = _tr_particle(neg)
+            _add_unique(store, examples, f"{subj} {neg} {p}?", 1)
+            _add_unique(store, examples, f"{subj} {neg} değil mi?", 1)
+    return examples
+
+
+def _generate_en_negation_examples():
+    """English negation and tag-question counterparts.
+
+    ``..., isn't it?`` after a positive statement expects yes, while
+    ``..., is it?`` after a negative statement expects no. Modal hedges
+    (``could/might``) are unsure.
+    """
+    examples = []
+    store = {}
+    subjects = ["The weather", "The door", "The film", "The food",
+                "The meeting", "The test", "The computer", "The water"]
+    for subj in subjects:
+        for pos, neg in _EN_ADJ_PAIRS:
+            _add_unique(store, examples, f"Is it not {pos}?", 1)
+            _add_unique(store, examples, f"Isn't it {pos}?", 1)
+            _add_unique(store, examples, f"Could it not be {pos}?", 1)
+            _add_unique(store, examples, f"{subj} is {pos}, isn't it?", 0)
+            _add_unique(store, examples, f"{subj} is not {pos}, is it?", 1)
+            _add_unique(store, examples, f"{subj} is {neg}, isn't it?", 1)
+            _add_unique(store, examples, f"Could it be {pos}?", 2)
+            _add_unique(store, examples, f"Might it be {pos}?", 2)
+    return examples
+
+
+# Present-continuous verb pairs (positive, negative). Written out explicitly
+# because Turkish stem changes (kaydet->kaydediyor, onayla->onaylıyor) are not
+# safe to derive mechanically.
+_TR_VERB_PAIRS = [
+    ("geliyor", "gelmiyor"), ("yapıyor", "yapmıyor"), ("biliyor", "bilmiyor"),
+    ("anlıyor", "anlamıyor"), ("seviyor", "sevmiyor"), ("istiyor", "istemiyor"),
+    ("konuşuyor", "konuşmuyor"), ("çalışıyor", "çalışmıyor"),
+    ("okuyor", "okumuyor"), ("izliyor", "izlemiyor"), ("uyuyor", "uyumuyor"),
+    ("yiyor", "yemiyor"), ("içiyor", "içmiyor"), ("görüyor", "görmüyor"),
+    ("duyuyor", "duymuyor"), ("beğeniyor", "beğenmiyor"),
+    ("katılıyor", "katılmıyor"), ("bitiriyor", "bitirmiyor"),
+    ("kaydediyor", "kaydetmiyor"), ("gönderiyor", "göndermiyor"),
+    ("onaylıyor", "onaylamıyor"), ("hazırlıyor", "hazırlamıyor"),
+    ("buluşuyor", "buluşmuyor"), ("kazanıyor", "kazanamıyor"),
+    ("kaybediyor", "kaybedemiyor"), ("öğreniyor", "öğrenemiyor"),
+    ("unutuyor", "unutamıyor"), ("hatırlıyor", "hatırlamıyor"),
+    ("başlıyor", "başlayamıyor"), ("bitiyor", "bitmiyor"),
+]
+
+
+def _tr_person_particle(verb: str, person: str) -> str:
+    """Question particle + person suffix, vowel-harmonized."""
+    p = _tr_particle(verb)
+    table = {
+        "sen": {"mı": "mısın", "mi": "misin", "mu": "musun", "mü": "müsün"},
+        "biz": {"mı": "mıyız", "mi": "miyiz", "mu": "muyuz", "mü": "müyüz"},
+        "siz": {"mı": "mısınız", "mi": "misiniz",
+                "mu": "musunuz", "mü": "müsünüz"},
+        "ben": {"mı": "mıyım", "mi": "miyim", "mu": "muyum", "mü": "müyüm"},
+    }
+    if person == "o":
+        return p
+    return table[person][p]
+
+
+def _generate_verb_examples():
+    """Negative/positive present-continuous questions across person frames.
+
+    ``gelmiyor musun`` style negations are the most common real-world way
+    Turkish users phrase no-questions, and each person suffix changes the
+    particle, so all frames are enumerated.
+    """
+    examples = []
+    store = {}
+    frames = [
+        ("Sen {v} {p}?", "sen"),
+        ("O {v} {p}?", "o"),
+        ("Biz {v} {p}?", "biz"),
+        ("Siz {v} {p}?", "siz"),
+        ("Ben {v} {p}?", "ben"),
+        ("{V} {p}?", None),
+    ]
+    adverbs = ["", "gerçekten ", "cidden ", "hala "]
+    for pos, neg in _TR_VERB_PAIRS:
+        for template, person in frames:
+            for verb, label in ((pos, 0), (neg, 1)):
+                if person is None:
+                    particle = _tr_particle(verb)
+                    text = template.format(V=verb.capitalize(), p=particle)
+                else:
+                    particle = _tr_person_particle(verb, person)
+                    text = template.format(v=verb, p=particle)
+                _add_unique(store, examples, text, label)
+        # Negation + adverb keeps the same label but changes the surface form.
+        for adv in adverbs[1:]:
+            _add_unique(store, examples,
+                        f"Sen {adv}{neg} {_tr_person_particle(neg, 'sen')}?", 1)
+            _add_unique(store, examples,
+                        f"O {adv}{neg} {_tr_particle(neg)}?", 1)
+        # "Acaba ... ?" expresses doubt -> unsure regardless of polarity.
+        _add_unique(store, examples,
+                    f"Acaba {neg.capitalize()} {_tr_particle(neg)}?", 2)
+        _add_unique(store, examples,
+                    f"Acaba sen {neg} {_tr_person_particle(neg, 'sen')}?", 2)
+    return examples
+
+
+# Colloquial registers: abbreviations, slang, discourse particles and
+# greetings that real users type instead of the curated formal phrasing.
+_TR_COLLOQUIAL = {
+    0: [
+        "eyw", "eyw be", "tmm", "tmm kanka", "ok", "okey", "harika", "süper",
+        "mükemmel", "aynen", "aynen öyle", "doğru ya", "kesinlikle", "tabii",
+        "tabii ki", "elbette", "olur ya", "tamam kanka", "anlaştık",
+        "anlaştık kanka", "katılıyorum", "bence de", "bence de öyle",
+        "haklısın", "doğru demişsin", "iyi fikir", "fena değil", "kötü değil",
+        "idare eder", "fena sayılmaz", "olabilir", "olabilir bence",
+        "bence olur", "niye olmasın", "niye olmasın ki", "neden olmasın",
+        "tabii ki olur", "kesinlikle olur", "elbette olur", "memnuniyetle",
+        "seve seve", "tabi", "olur canım", "tamam canım", "peki",
+        "peki tamam", "hadi bakalım", "buyur", "buyur abi", "ya olur",
+        "olur ya kanka", "bence güzel", "bence iyi", "bence doğru",
+        "doğru olur", "mantıklı", "mantıklı bence", "fikir güzel",
+        "güzel fikir", "harika fikir", "süper fikir", "ne güzel",
+        "ne güzel olur", "çok iyi", "çok güzel", "çok doğru", "evet ya",
+        "evet be", "evet kanka", "olur be", "tamam be", "peki ya",
+        "tamam ya", "aynen kanka", "aynen abi", "doğru abi", "güzel abi",
+    ],
+    1: [
+        "yok be", "yok ya", "yok artık", "oha yok", "imkansız", "imkansız ya",
+        "asla", "asla olmaz", "olmaz ya", "olmaz be", "hayır ya", "hayır be",
+        "değil ya", "değil be", "öyle değil", "öyle değil ya", "katılmıyorum",
+        "katılmam", "istemiyorum", "istemem", "yapamam", "yapamam ki",
+        "vazgeçtim", "vazgeç", "geçer mi", "geçmez", "fena", "berbat",
+        "kötü", "çok kötü", "rezalet", "rezalet ya", "saçmalık",
+        "saçmalama", "yalan", "yalan söylüyorsun", "inanmam", "inanmıyorum",
+        "şüpheliyim", "kesinlikle hayır", "kesinlikle olmaz", "mümkün değil",
+        "mümkün değil ki", "imkansız bence", "bence olmaz", "bence hayır",
+        "olmaz bence", "yok öyle", "yok öyle bir şey", "böyle bir şey yok",
+        "ne alaka", "ne alaka ya", "alaka yok", "alakası yok", "umurumda değil",
+        "umursamıyorum", "önemsemiyorum", "fark etmez ama hayır",
+        "fark etmez yine de hayır", "hayır kanka", "hayır abi", "yok kanka",
+        "yok abi", "istemem ya", "istemiyorum ya", "olmaz kanka",
+        "olmaz abi", "değil kanka", "değil abi", "asla kanka", "asla abi",
+        "saçma", "saçma soru", "saçma sapan", "anlamsız", "anlamsız soru",
+        "saçmalık ya", "komik mi", "şaka mı bu", "ciddi misin", "ciddi misin ya",
+    ],
+    2: [
+        "bilmiyom", "bilmiyom ki", "bilmiyorum ya", "fikrim yok ya",
+        "fikrim yok be", "valla bilmiyorum", "vallahi bilmiyorum",
+        "emin değilim ya", "emin değilim be", "belki", "belki de",
+        "belki öyledir", "belki değildir", "belki olur belki olmaz",
+        "olabilir de olmayabilir de", "duruma göre", "duruma göre değişir",
+        "değişir", "değişebilir", "belli değil", "belli değil ya",
+        "henüz değil", "henüz bilmiyorum", "sonra bakarım", "sonra bakayım",
+        "araştırmam lazım", "araştırayım", "kontrol edeyim", "bakayım",
+        "bakmam lazım", "söylemek zor", "zor söylenir", "tahmin edemem",
+        "tahmin yok", "hatırlamıyorum", "hatırlamıyorum ki", "aklımda değil",
+        "aklımda yok", "kararsızım", "kararsızım ya", "iki arada",
+        "iki uçta", "nötr", "tarafsızım", "farketmez", "farketmez ya",
+        "her iki taraf da", "ikisi de", "ikisi de değil", "ne evet ne hayır",
+        "evet de hayır da değil", "kısmen", "kısmen doğru",
+        "biraz öyle biraz değil", "orta yol", "orta yol izlerim",
+        "düşüneyim", "bir düşüneyim", "düşünmem lazım", "sonra söylerim",
+        "şu an bilmiyorum", "şu an emin değilim", "valla emin değilim",
+        "kusura bakma bilmiyorum", "afedersin bilmiyorum",
+        # Greetings / small talk are not yes/no questions.
+        "nbr", "nbr naber", "naber", "nabersin", "slm", "selam",
+        "selam naber", "sa", "gunaydin", "günaydın", "iyi aksamlar",
+        "iyi geceler", "tesekkurler", "tşk", "sağol", "eyvallah",
+        "kolay gelsin", "iyi çalışmalar", "iyi tatiller", "görüşürüz",
+        "hoşça kal", "güle güle", "bay bay", "kanka naber", "abi naber",
+        "ya naber", "naber abi", "naber ya", "nbr kanka", "moruk naber",
+        "naber moruk", "selam kanka", "selam abi", "merhaba kanka",
+        "günaydın kanka", "iyi günler", "iyi günler kanka", "nasılsın",
+        "nasılsın kanka", "ne haber", "ne yapıyorsun", "nereye gidiyorsun",
+        "bugün ne var", "bugün program ne", "yarın ne var",
+    ],
+}
+
+_EN_COLLOQUIAL = {
+    0: [
+        "yep", "yup", "yeah", "for sure", "for sure man", "absolutely",
+        "definitely", "totally", "hell yes", "you bet", "no doubt",
+        "no doubt about it", "affirmative", "roger that", "copy that",
+        "say less", "say less fam", "100%", "one hundred percent",
+        "for real", "fr", "bet", "bet on it", "down", "i'm down", "im down",
+        "count me in", "i'm in", "im in", "lets do it", "let's go",
+        "sounds good", "sounds great", "works for me", "cool", "cool cool",
+        "nice", "nice one", "sweet", "awesome", "amazing", "perfect",
+        "great", "good stuff", "ok cool", "ok bet", "alright", "alright bet",
+        "fine by me", "go for it", "do it", "send it", "ship it", "approved",
+        "confirmed", "confirmed yes", "yessir", "yep yep", "uh huh", "mm hmm",
+        "indeed", "exactly", "that's right", "thats right", "you got it",
+        "got it", "roger", "wilco", "aye", "yesss", "yes please",
+        "sure thing", "sure thing man", "why not", "yes why not",
+    ],
+    1: [
+        "nope", "nope nope", "nah", "nah nah", "no way", "no way jose",
+        "heck no", "hell no", "absolutely not", "definitely not",
+        "no thanks", "no thank you", "not really", "i don't think so",
+        "i dont think so", "dont think so", "doubt it", "i doubt it",
+        "hard pass", "pass", "pass on that", "im good", "i'm good",
+        "i'm good thanks", "im out", "i'm out", "count me out", "not for me",
+        "not my thing", "not interested", "not gonna happen",
+        "fat chance", "no chance", "zero chance", "not a chance",
+        "ain't happening", "aint happening", "won't happen", "wont happen",
+        "never gonna happen", "negative", "deny", "denied", "rejected",
+        "hard no", "maybe not", "probably not", "unlikely",
+        "highly unlikely", "no way in hell", "over my dead body",
+        "in your dreams", "dream on", "keep dreaming", "not even close",
+        "nowhere near", "far from it", "anything but", "i'll pass",
+        "ill pass", "nah i'm good", "no can do", "cant do it", "cannot do it",
+        "hell nah", "absolutely not fam", "negative fam", "pass fam",
+        "no shot", "no shot buddy", "out", "im out fam", "count me out fam",
+    ],
+    2: [
+        "i dunno", "i dunno man", "idk", "idk idk", "dunno", "dunno tbh",
+        "not sure", "im not sure", "i'm not sure", "unsure", "unclear",
+        "uncertain", "iffy", "kinda iffy", "bit iffy", "maybe", "maybe maybe",
+        "perhaps", "possibly", "probably maybe", "might be", "could be",
+        "could be could not be", "might not", "could go either way",
+        "it depends", "depends", "depends on the day", "depends really",
+        "hard to say", "hard to tell", "tough call", "tough one",
+        "coin flip", "fifty fifty", "50 50", "split decision", "on the fence",
+        "still deciding", "still thinking", "thinking about it",
+        "let me think", "lemme think", "need to think", "gimme a sec",
+        "give me a sec", "hold on", "wait and see", "see how it goes",
+        "time will tell", "we'll see", "well see", "ask me later",
+        "ask me tomorrow", "not yet sure", "not decided", "undecided",
+        "haven't decided", "havent decided", "cant decide", "can't decide",
+        "no idea", "no clue", "beats me", "you tell me", "you decide",
+        "your call", "whatever you want", "up to you", "both work",
+        "either way", "both are fine", "neither really", "neither option",
+        "no preference", "don't care really", "dont care really",
+        "indifferent", "meh", "meh maybe", "kinda", "sorta", "sort of",
+        "kind of", "somewhat", "partially", "half and half",
+        "mixed feelings", "conflicted", "torn", "i'm torn", "im torn",
+        "still figuring it out", "figuring it out", "research needed",
+        "needs research", "no data", "no info", "unknown", "unclear tbh",
+        "vague memory", "cant recall", "can't recall", "don't remember",
+        "dont remember", "dont recall", "drawing a blank", "memory blank",
+        "ask someone else", "google it", "look it up", "check later",
+        "ill check", "i'll check", "verify first", "need to verify",
+        "fact check first", "source unclear", "unsure tbh", "honestly unsure",
+        "lowkey unsure", "kinda unsure", "bit unsure", "somewhat unsure",
+        "not certain", "not positive", "cant confirm", "can't confirm",
+        "unconfirmed", "unverified", "pending", "tbd", "to be determined",
+        "waiting on info", "info pending", "no answer yet", "answer pending",
+        "still open", "open question", "unresolved", "up in the air",
+        "in limbo", "gray area", "borderline", "edge case",
+        "depends on context", "context matters", "situational",
+        "case by case", "per situation", "varies", "it varies",
+        "varies a lot", "all over the place", "all over", "mixed bag",
+        "hit or miss", "sometimes yes sometimes no", "yes and no",
+        "yes and no at once", "both yes and no", "neither yes nor no",
+        "yes no maybe",
+        # Greetings / small talk.
+        "hi", "hey", "hello", "yo", "sup", "what's up", "whats up",
+        "how are you", "how are you doing", "how's it going",
+        "hows it going", "good morning", "good evening", "good night",
+        "thanks", "thank you", "thx", "ty", "cheers", "appreciate it",
+        "no problem", "np", "bye", "goodbye", "see ya", "see you",
+        "later", "ttyl", "g2g", "gotta go", "talk later", "catch you later",
+        "lol", "lmao", "haha", "hehe", "ok cool thanks", "cool thanks",
+        "nice thanks", "awesome thanks", "great thanks",
+    ],
+}
+
+
+def _generate_colloquial_examples():
+    """Slang, abbreviations and discourse particles in both languages."""
+    examples = []
+    store = {}
+    for label in (0, 1, 2):
+        for text in _TR_COLLOQUIAL[label]:
+            _add_unique(store, examples, text, label)
+        for text in _EN_COLLOQUIAL[label]:
+            _add_unique(store, examples, text, label)
+    return examples
+
+
+# Common Turkish misspellings: dropped diacritics (ğ->g, ü->u, ş->s, ö->o,
+# ç->c), dotless/dotted ı/i confusion, fused question particles
+# ("güzelmi?"), and ALL-CAPS input. These teach the character model that
+# surface noise does not change the label.
+_TR_DIACRITIC_MAP = str.maketrans({"ğ": "g", "ü": "u", "ş": "s", "ö": "o", "ç": "c"})
+_TR_DOTLESS_TO_DOTTED = str.maketrans({"ı": "i"})
+_TR_DOTTED_TO_DOTLESS = str.maketrans({"i": "ı"})
+_TR_PARTICLE_FUSION_RE = re.compile(
+    r"\s+(mıydı|miydi|muydu|müydü|mısınız|misiniz|musunuz|müsünüz|"
+    r"mıyım|miyim|muyum|müyüm|mısın|misin|musun|müsün|mıyız|miyiz|muyuz|müyüz|"
+    r"mıdır|midir|mudur|müdür|mı|mi|mu|mü)(\?)")
+
+_EN_TYPO_SUBS = [
+    ("'", ""),           # don't -> dont, isn't -> isnt
+    ("’", ""),
+]
+
+
+def _generate_typo_examples(rng: random.Random):
+    """Deterministic typo/casing variants of the curated lists.
+
+    Every curated Turkish/English string gets up to two surface-noise
+    variants (diacritic drop, ı/i swap, fused particle, ALL-CAPS for TR,
+    apostrophe drop / lowercase for EN). Labels are preserved: a typo must
+    not change the answer.
+    """
+    examples = []
+    store = {}
+    tr_pool = (_TR_YES + _TR_NO + _TR_UNSURE +
+               _TR_YES_EXTRA + _TR_NO_EXTRA + _TR_UNSURE_EXTRA)
+    en_pool = (_EN_YES + _EN_NO + _EN_UNSURE +
+               _EN_YES_EXTRA + _EN_NO_EXTRA + _EN_UNSURE_EXTRA)
+
+    tr_labels = ([0] * len(_TR_YES) + [1] * len(_TR_NO) + [2] * len(_TR_UNSURE) +
+                 [0] * len(_TR_YES_EXTRA) + [1] * len(_TR_NO_EXTRA) +
+                 [2] * len(_TR_UNSURE_EXTRA))
+    en_labels = ([0] * len(_EN_YES) + [1] * len(_EN_NO) + [2] * len(_EN_UNSURE) +
+                 [0] * len(_EN_YES_EXTRA) + [1] * len(_EN_NO_EXTRA) +
+                 [2] * len(_EN_UNSURE_EXTRA))
+
+    def tr_variants(text: str):
+        out = []
+        no_diacritic = text.translate(_TR_DIACRITIC_MAP)
+        if no_diacritic != text:
+            out.append(no_diacritic)
+        swap = (text.translate(_TR_DOTLESS_TO_DOTTED)
+                if rng.random() < 0.5 else text.translate(_TR_DOTTED_TO_DOTLESS))
+        if swap != text:
+            out.append(swap)
+        fused = _TR_PARTICLE_FUSION_RE.sub(r"\1\2", text)
+        if fused != text:
+            out.append(fused)
+        if any(c in text for c in "çğıöşüÇĞİÖŞÜ") and text.upper() != text:
+            out.append(text.upper())
+        return out
+
+    def en_variants(text: str):
+        out = []
+        for old, new in _EN_TYPO_SUBS:
+            variant = text.replace(old, new)
+            if variant != text:
+                out.append(variant)
+                break
+        lowered = text.lower()
+        if lowered != text and text.isascii():
+            out.append(lowered)
+        return out
+
+    for text, label in zip(tr_pool, tr_labels):
+        if len(text) > 90:
+            continue
+        variants = tr_variants(text)
+        rng.shuffle(variants)
+        for variant in variants[:2]:
+            _add_unique(store, examples, variant, label)
+    for text, label in zip(en_pool, en_labels):
+        if len(text) > 90:
+            continue
+        variants = en_variants(text)
+        rng.shuffle(variants)
+        for variant in variants[:2]:
+            _add_unique(store, examples, variant, label)
+    return examples
+
+
 def _tr_suffix(text: str, suffix: str) -> str:
     """Attach a Turkish question/emphatic suffix to a math statement."""
     return f"{text} {suffix}?"
@@ -1899,6 +2304,11 @@ def _build_datasets(seed: int = 42):
 
     raw.extend(_generate_template_examples())
     raw.extend(_generate_tr_suffix_examples())
+    raw.extend(_generate_tr_negation_examples())
+    raw.extend(_generate_en_negation_examples())
+    raw.extend(_generate_verb_examples())
+    raw.extend(_generate_colloquial_examples())
+    raw.extend(_generate_typo_examples(rng=random.Random(seed + 7)))
     raw.extend(_generate_polarity_examples(rng=random.Random(seed),
                                            target_per_class=200))
     raw.extend(_generate_math_examples(seed=seed, random_rounds=25))

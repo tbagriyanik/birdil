@@ -179,6 +179,8 @@ class SmallLM(nn.Module):
             nn.Linear(d_model, num_classes),
         )
         self._init_weights()
+        # Fitted post-training via model/calibration.py; 1.0 = unscaled.
+        self.temperature = 1.0
 
     def _init_weights(self):
         for module in self.modules():
@@ -221,7 +223,8 @@ class SmallLM(nn.Module):
     def predict(self, input_ids: torch.Tensor,
                 attention_mask: torch.Tensor = None):
         logits = self.forward(input_ids, attention_mask)
-        probs = F.softmax(logits, dim=-1)
+        temperature = getattr(self, "temperature", 1.0) or 1.0
+        probs = F.softmax(logits / max(float(temperature), 1e-3), dim=-1)
         pred = probs.argmax(dim=-1)
         return pred, probs
 
@@ -310,6 +313,25 @@ def load_model(dir_path: str, device: str = "cpu") -> tuple:
     model.load_state_dict(state)
     model.to(device)
     model.eval()
+    calibration_path = os.path.join(dir_path, "calibration.json")
+    if os.path.isfile(calibration_path):
+        try:
+            with open(calibration_path, "r", encoding="utf-8") as f:
+                calibration = json.load(f)
+            temperature = float(calibration.get("temperature", 1.0))
+            if temperature > 0:
+                model.temperature = temperature
+        except (OSError, json.JSONDecodeError, TypeError, ValueError):
+            pass
+    model._aggregator = None
+    aggregator_path = os.path.join(dir_path, "aggregator.pt")
+    if os.path.isfile(aggregator_path):
+        try:
+            from model.aggregator import ChunkAggregator
+            model._aggregator = ChunkAggregator.load(aggregator_path,
+                                                     device=device)
+        except Exception:
+            model._aggregator = None
     return model, tokenizer, label_names
 
 

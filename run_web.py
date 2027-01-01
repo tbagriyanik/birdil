@@ -5,82 +5,150 @@ Run:
 Then open the printed URL in your browser.
 """
 
-from collections import deque
 import json
 import os
 import sys
-import time
 import threading
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import time
+from collections import deque
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT_DIR))
 
-from model.predict import predict_text
+from core.context import ConversationContext
+from core.memory_store import load_entries, save_entries
+from core.pipeline import Predictor
+from core.settings import default_settings, load_settings, save_settings
+from core.web_research import web_research
+from model.calibration import default_min_confidence
 from model.small_lm import load_model, resolve_device
-from model.math_solver import expand_math_continuation, solve_math_text
+from model.versioning import read_version
 
 MODEL_DIR = ROOT_DIR / "runs" / "small_lm"
 SETTINGS_FILE = MODEL_DIR / "settings.json"
+MEMORY_FILE = MODEL_DIR / "memory.json"
 HOST = os.environ.get("HOST", "127.0.0.1")
 PORT = int(os.environ.get("PORT", "8080"))
 
-DEFAULT_SETTINGS = {
-    "show_distribution": True,
-    "min_confidence": 0.3,
-    "max_memory": 10,
-    "language": "tr",
-    "device": "auto",
-    "force_prediction": False,
-}
-
-
-def load_settings() -> dict:
-    settings = dict(DEFAULT_SETTINGS)
-    if SETTINGS_FILE.exists():
-        try:
-            with open(SETTINGS_FILE, "r", encoding="utf-8") as f:
-                saved = json.load(f)
-            if isinstance(saved, dict):
-                settings.update(saved)
-        except (OSError, json.JSONDecodeError):
-            pass
-    settings["show_distribution"] = bool(settings.get("show_distribution", True))
-    settings["force_prediction"] = bool(settings.get("force_prediction", False))
-    try:
-        settings["min_confidence"] = max(0.0, min(1.0, float(settings.get("min_confidence", 0.3))))
-    except (TypeError, ValueError):
-        settings["min_confidence"] = 0.3
-    try:
-        settings["max_memory"] = max(1, min(100, int(settings.get("max_memory", 10))))
-    except (TypeError, ValueError):
-        settings["max_memory"] = 10
-    if settings.get("language") not in ("tr", "en"):
-        settings["language"] = "tr"
-    if settings.get("device") not in ("auto", "cpu", "cuda", "gpu"):
-        settings["device"] = "auto"
-    if settings["device"] == "gpu":
-        settings["device"] = "cuda"
-    return settings
-
-
-def save_settings(settings: dict) -> None:
-    SETTINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
-    with open(SETTINGS_FILE, "w", encoding="utf-8") as f:
-        json.dump(settings, f, indent=2, ensure_ascii=False)
-
-
-SETTINGS = load_settings()
+WEB_DEFAULTS = default_settings(
+    min_confidence=default_min_confidence(str(MODEL_DIR)))
+SETTINGS = load_settings(SETTINGS_FILE, WEB_DEFAULTS)
+MODEL = TOKENIZER = LABEL_NAMES = None
+DEVICE = "unavailable"
+# BIRDIL_DEVICE overrides the persisted device setting (useful for tests/CI).
+_requested_device = os.environ.get("BIRDIL_DEVICE") or SETTINGS["device"]
 try:
-    DEVICE = resolve_device(SETTINGS["device"])
+    DEVICE = resolve_device(_requested_device)
 except (ValueError, RuntimeError):
-    DEVICE = resolve_device("auto")
-MODEL, TOKENIZER, LABEL_NAMES = load_model(str(MODEL_DIR), device=str(DEVICE))
-MEMORY = deque(maxlen=SETTINGS["max_memory"])
-PENDING_MATH = ""
-LAST_MATH_RESULT = ""
+    try:
+        DEVICE = resolve_device("auto")
+    except (ValueError, RuntimeError):
+        DEVICE = "unavailable"
+if DEVICE != "unavailable":
+    try:
+        MODEL, TOKENIZER, LABEL_NAMES = load_model(
+            str(MODEL_DIR), device=str(DEVICE))
+    except Exception as exc:  # keep the server up; /api/chat reports 503
+        print(f"Model yüklenemedi / Model failed to load: {exc}")
+        DEVICE = "unavailable"
+PREDICTOR = (Predictor(MODEL, TOKENIZER, DEVICE, LABEL_NAMES)
+             if MODEL is not None else None)
 STATE_LOCK = threading.RLock()
+
+# Per-session conversation memory. Each browser keeps a session id in
+# localStorage and sends it as ``X-Session-Id``; the server maps it to a
+# private ConversationContext so one user's memory never leaks into
+# another's. Idle sessions expire and the store is LRU-capped.
+SESSION_TTL_SECONDS = 30 * 60
+MAX_SESSIONS = 500
+SESSIONS = {}
+
+
+def _valid_session_id(sid) -> str:
+    sid = str(sid or "").strip()
+    if (not sid or len(sid) > 64
+            or not all(c.isalnum() or c in "-_" for c in sid)):
+        return ""
+    return sid
+
+
+def _session_id(handler) -> str:
+    return _valid_session_id(handler.headers.get("X-Session-Id"))
+
+
+def _get_context(session_id: str, create: bool = True):
+    """Return the ConversationContext bound to ``session_id``."""
+    now = time.monotonic()
+    with STATE_LOCK:
+        stale = [key for key, entry in SESSIONS.items()
+                 if now - entry["last_seen"] > SESSION_TTL_SECONDS]
+        for key in stale:
+            del SESSIONS[key]
+        entry = SESSIONS.get(session_id)
+        if entry is None:
+            if not create or not session_id:
+                return None
+            if len(SESSIONS) >= MAX_SESSIONS:
+                oldest = min(SESSIONS, key=lambda k: SESSIONS[k]["last_seen"])
+                del SESSIONS[oldest]
+            entry = {
+                "context": ConversationContext(
+                    max_memory=SETTINGS["max_memory"]),
+                "last_seen": now,
+            }
+            if SETTINGS.get("persistent_memory"):
+                entry["context"].restore(
+                    load_entries(MEMORY_FILE, session_id or "anonymous"))
+            SESSIONS[session_id] = entry
+        entry["last_seen"] = now
+        return entry["context"]
+
+
+def _memory_size(session_id: str) -> int:
+    ctx = _get_context(session_id, create=False)
+    return ctx.memory_size if ctx is not None else 0
+
+
+# Request limits: bodies are capped before parsing, chat messages have a
+# length limit, and /api/chat is rate-limited per client IP with a sliding
+# window so a single client cannot monopolize the model.
+MAX_BODY_BYTES = 64 * 1024
+MAX_MESSAGE_CHARS = 2000
+CHAT_RATE_LIMIT = 30
+CHAT_RATE_WINDOW = 60.0
+MAX_TRACKED_IPS = 10000
+
+
+class PayloadTooLarge(Exception):
+    pass
+
+
+_rate_lock = threading.Lock()
+_rate_hits = {}
+
+
+def _rate_limited(ip: str) -> bool:
+    """Sliding-window rate limit; returns True when the IP is over budget."""
+    now = time.monotonic()
+    with _rate_lock:
+        hits = _rate_hits.get(ip)
+        if hits is None:
+            if len(_rate_hits) >= MAX_TRACKED_IPS:
+                cutoff = now - CHAT_RATE_WINDOW
+                for key in [k for k, v in _rate_hits.items()
+                            if not v or v[-1] < cutoff]:
+                    del _rate_hits[key]
+                if len(_rate_hits) >= MAX_TRACKED_IPS:
+                    _rate_hits.pop(next(iter(_rate_hits)))
+            hits = _rate_hits[ip] = deque()
+        while hits and now - hits[0] > CHAT_RATE_WINDOW:
+            hits.popleft()
+        if len(hits) >= CHAT_RATE_LIMIT:
+            return True
+        hits.append(now)
+        return False
 
 # Inline static assets keep the project dependency-free and make the web app
 # installable without a separate frontend build step.
@@ -106,19 +174,69 @@ MANIFEST = """{
     {"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}
   ]
 }"""
-SERVICE_WORKER = """const CACHE = "birdil-shell-v4";
-const ASSETS = ["/", "/manifest.webmanifest", "/icon.svg"];
+SERVICE_WORKER = """const CACHE = "birdil-shell-v5";
+const ASSETS = ["/", "/offline", "/manifest.webmanifest", "/icon.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
-self.addEventListener("activate", event => event.waitUntil(self.clients.claim()));
+self.addEventListener("activate", event => {
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
 self.addEventListener("fetch", event => {
   if (event.request.method !== "GET") return;
-  event.respondWith(fetch(event.request).catch(() => {
-    if (event.request.mode === "navigate") return caches.match("/");
-    return caches.match(event.request);
-  }));
+  // Navigations: network first, fall back to the cached shell or offline page.
+  if (event.request.mode === "navigate") {
+    event.respondWith(
+      fetch(event.request).catch(() =>
+        caches.match("/").then(hit => hit || caches.match("/offline")))
+    );
+    return;
+  }
+  // Static assets: stale-while-revalidate.
+  event.respondWith(
+    caches.match(event.request).then(cached => {
+      const fetched = fetch(event.request).then(response => {
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then(cache => cache.put(event.request, copy));
+        }
+        return response;
+      }).catch(() => cached);
+      return cached || fetched;
+    })
+  );
 });
+"""
+
+OFFLINE_HTML = """<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>birdil — Çevrimdışı</title>
+<style>
+  body { margin:0; min-height:100vh; display:flex; align-items:center;
+         justify-content:center; background:#fafafa; color:#18181b;
+         font-family:ui-sans-serif,system-ui,sans-serif; text-align:center; }
+  .card { max-width:26rem; padding:2rem; }
+  h1 { font-size:1.25rem; margin:0 0 .5rem; }
+  p { color:#52525b; margin:0 0 1.25rem; }
+  button { padding:.6rem 1.25rem; border:0; border-radius:.6rem;
+           background:#18181b; color:#fafafa; font-size:.9rem; cursor:pointer; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Çevrimdışısınız</h1>
+  <p>Birdil yanıtları için internet bağlantısı gerekir. Bağlantı gelince tekrar deneyin.</p>
+  <button onclick="location.reload()">Tekrar dene</button>
+</div>
+</body>
+</html>
 """
 
 HTML_PAGE = r"""<!DOCTYPE html>
@@ -208,7 +326,9 @@ HTML_PAGE = r"""<!DOCTYPE html>
     display: flex;
     align-items: center;
     gap: 10px;
+    cursor: pointer;
   }
+  .brand:hover .brand-name { text-decoration: underline; }
   .brand-name {
     font-size: 15px;
     font-weight: 600;
@@ -352,8 +472,9 @@ HTML_PAGE = r"""<!DOCTYPE html>
     display: flex;
     width: 100%;
   }
-  .msg-row.user { justify-content: flex-end; }
+  .msg-row.user { justify-content: flex-end; align-items: center; }
   .msg-row.bot { justify-content: flex-start; }
+  .msg-row.user .copy-btn { margin-left: 0; }
 
   .bubble-user {
     max-width: 78%;
@@ -405,9 +526,55 @@ HTML_PAGE = r"""<!DOCTYPE html>
     color: var(--muted);
     font-variant-numeric: tabular-nums;
   }
+  .copy-btn {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 0;
+    flex-shrink: 0;
+  }
+  .copy-btn:hover { background: var(--surface-2); color: var(--text); }
+  .copy-btn svg { width: 14px; height: 14px; }
+  .copy-btn.copied { color: var(--yes); }
   .warn {
     font-size: 12px;
     color: var(--unsure);
+  }
+
+  .web-results {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .web-results .wr-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text);
+    text-decoration: none;
+    line-height: 1.35;
+  }
+  .web-results .wr-title:hover { text-decoration: underline; }
+  .web-results .wr-snippet {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+  .web-results .wr-url {
+    font-size: 11px;
+    color: var(--muted);
+    word-break: break-all;
   }
 
   .dist {
@@ -637,17 +804,23 @@ HTML_PAGE = r"""<!DOCTYPE html>
 </head>
 <body>
   <header>
-    <div class="brand">
+    <div class="brand" onclick="location.reload()">
       <span class="brand-name">birdil</span>
       <span class="brand-sep">/</span>
       <span class="brand-meta" id="brandSlogan">Küçük ama net bir soru modeli</span>
     </div>
     <div class="header-actions">
-      <button class="btn" id="installBtn" type="button" hidden>Yükle</button>
+      <button class="btn" id="installBtn" type="button" hidden>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span id="installBtnText">Yükle</span>
+      </button>
       <button class="btn btn-ghost btn-icon" id="themeBtn" type="button" title="Tema" aria-label="Tema">
         <svg id="themeIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
       </button>
-      <button class="btn btn-ghost" id="resetBtn" type="button">Temizle</button>
+      <button class="btn btn-ghost" id="resetBtn" type="button">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        <span id="resetBtnText">Temizle</span>
+      </button>
       <button class="btn btn-icon" id="toggleSettingsBtn" type="button" title="Ayarlar" aria-label="Ayarlar">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       </button>
@@ -694,6 +867,24 @@ HTML_PAGE = r"""<!DOCTYPE html>
         </div>
         <div class="field">
           <div class="field-row">
+            <label for="persistentMemory" id="lblPersistentMemory">Kalıcı hafıza</label>
+            <label class="switch">
+              <input id="persistentMemory" type="checkbox" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-row">
+            <label for="webResearch" id="lblWebResearch">Web araştırma</label>
+            <label class="switch">
+              <input id="webResearch" type="checkbox" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-row">
             <label for="minConf" id="lblMinConf">Min. güven eşiği</label>
             <span class="val-pill" id="minConfVal">0.30</span>
           </div>
@@ -712,7 +903,10 @@ HTML_PAGE = r"""<!DOCTYPE html>
         </div>
       </div>
       <div class="aside-foot">
-        <button class="btn btn-primary" id="saveSettingsBtn" type="button">Kaydet</button>
+        <button class="btn btn-primary" id="saveSettingsBtn" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          <span id="saveBtnText">Kaydet</span>
+        </button>
         <div id="statusMsg"></div>
       </div>
     </aside>
@@ -726,8 +920,11 @@ const I18N = {
     reset: "Temizle",
     placeholder: "Türkçe veya İngilizce bir soru yazın...",
     emptyTitle: "Nasıl yardımcı olabilirim?",
-    emptyDesc: "Evet, hayır veya bilmiyorum olarak sınıflandırmak için bir soru yazın.",
-    chips: ["Hava güzel mi?", "Telefonun yok mu?", "2+2 = 4 midir?", "What time is it?"],
+    emptyDesc: "Evet, hayır veya bilmiyorum olarak sınıflandırmak için bir soru yazın. Ayrıca matematiksel hesaplamalar ve birim dönüşümleri de yapabilirsiniz.",
+    chips: [
+      "Hava güzel mi?", "Telefonun yok mu?", "2+2 = 4 midir?", "2x + 3 = 7", "What time is it?",
+      "x^2 - 5x + 6 = 0", "150'nin yüzde 20'si?", "Is the server still down?", "Saat kaç?", "cos(0) = 0 mi"
+    ],
     memoryEmpty: "Hafıza boş.",
     memoryTitle: "Son konuşmalar:",
     helpTitle: "Komutlar:",
@@ -741,6 +938,9 @@ const I18N = {
     settings: "Ayarlar",
     showDist: "Olasılık dağılımı",
     forcePrediction: "AI tahminini zorla",
+    persistentMemory: "Kalıcı hafıza",
+    webResearch: "Web araştırma",
+    webResults: "Web araştırma sonuçları",
     minConf: "Min. güven eşiği",
     maxMem: "Saklanacak son mesaj sayısı",
     lang: "Dil",
@@ -748,6 +948,8 @@ const I18N = {
     saved: "Kaydedildi",
     cleared: "Hafıza temizlendi",
     conf: "güven",
+    copy: "Kopyala",
+    copied: "Kopyalandı",
     wordCount: "Kelime bilgisi",
     lowConf: "Düşük güven (eşik altı)",
     forced: "AI tahmini zorlandı",
@@ -762,7 +964,8 @@ const I18N = {
     consonants: "Ünsüz harf",
     "sesli harf": "Sesli harf",
     "ünsüz harf": "Ünsüz harf",
-    harf: "Harf"
+    harf: "Harf",
+    offline: "Çevrimdışısınız — yanıtlar için bağlantı gerekli."
   },
   en: {
     install: "Install",
@@ -770,8 +973,11 @@ const I18N = {
     reset: "Clear",
     placeholder: "Ask a Turkish or English question...",
     emptyTitle: "What would you like to ask?",
-    emptyDesc: "Enter a question to classify it as yes, no, or unsure.",
-    chips: ["Is the weather nice?", "Do you not have a phone?", "Is 2+2 equal to 4?", "Saat kaç?"],
+    emptyDesc: "Enter a question to classify it as yes, no, or unsure. You can also do math calculations and unit conversions.",
+    chips: [
+      "Is the weather nice?", "Do you not have a phone?", "Is 2+2 equal to 4?", "What is 20 percent of 150?", "Saat kaç?",
+      "x^2 - 5x + 6 = 0", "2 km kaç metre?", "Is the meeting still on?", "What time is it?", "cos(0) = 0?"
+    ],
     memoryEmpty: "Memory is empty.",
     memoryTitle: "Recent conversations:",
     helpTitle: "Commands:",
@@ -785,6 +991,9 @@ const I18N = {
     settings: "Settings",
     showDist: "Show distribution",
     forcePrediction: "Force AI prediction",
+    persistentMemory: "Persistent memory",
+    webResearch: "Web research (when unsure)",
+    webResults: "Web research results",
     minConf: "Min. confidence",
     maxMem: "Number of recent messages to keep",
     lang: "Language",
@@ -792,6 +1001,8 @@ const I18N = {
     saved: "Saved",
     cleared: "Memory cleared",
     conf: "confidence",
+    copy: "Copy",
+    copied: "Copied",
     wordCount: "Word details",
     lowConf: "Low confidence (below threshold)",
     forced: "AI prediction was forced",
@@ -806,12 +1017,55 @@ const I18N = {
     consonants: "Consonants",
     letters: "Letters",
     vowel: "Vowels",
-    consonant: "Consonants"
+    consonant: "Consonants",
+    offline: "You are offline — a connection is required for answers."
   }
 };
 
-let currentSettings = { show_distribution: true, min_confidence: 0.3, max_memory: 10, language: "tr" };
+let currentSettings = { show_distribution: true, min_confidence: 0.5, max_memory: 10, language: "tr" };
 let installPrompt = null;
+
+// Per-browser session id: the server keeps a private conversation memory
+// (and pending math state) per id, so sessions never share memory.
+let SESSION_ID = "";
+try {
+  SESSION_ID = localStorage.getItem("birdil_session_id") || "";
+  if (!SESSION_ID) {
+    SESSION_ID = (crypto.randomUUID ? crypto.randomUUID()
+      : "s" + Date.now().toString(36) + Math.random().toString(36).slice(2));
+    localStorage.setItem("birdil_session_id", SESSION_ID);
+  }
+} catch (e) {
+  SESSION_ID = "s" + Date.now().toString(36) + Math.random().toString(36).slice(2);
+}
+
+function apiFetch(path, options) {
+  options = options || {};
+  options.headers = Object.assign({}, options.headers,
+    { "X-Session-Id": SESSION_ID });
+  return fetch(path, options);
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (e) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e2) {
+      return false;
+    }
+  }
+}
 let questionHistory = [];
 let historyIndex = 0;
 let draftQuestion = "";
@@ -827,6 +1081,8 @@ const settingsPanel = document.getElementById("settingsPanel");
 const toggleSettingsBtn = document.getElementById("toggleSettingsBtn");
 const showDistEl = document.getElementById("showDist");
 const forcePredictionEl = document.getElementById("forcePrediction");
+const persistentMemoryEl = document.getElementById("persistentMemory");
+const webResearchEl = document.getElementById("webResearch");
 const minConfEl = document.getElementById("minConf");
 const minConfValEl = document.getElementById("minConfVal");
 const maxMemEl = document.getElementById("maxMem");
@@ -879,17 +1135,19 @@ function renderEmptyState() {
 
 function applyLang(lang) {
   const t = I18N[lang] || I18N.tr;
-  document.getElementById("resetBtn").textContent = t.reset;
+  document.getElementById("resetBtnText").textContent = t.reset;
   document.getElementById("brandSlogan").textContent = t.slogan;
-  installBtn.textContent = t.install;
+  document.getElementById("installBtnText").textContent = t.install;
   questionInput.placeholder = t.placeholder;
   document.getElementById("settingsTitle").textContent = t.settings;
   document.getElementById("lblShowDist").textContent = t.showDist;
   document.getElementById("lblForcePrediction").textContent = t.forcePrediction;
+  document.getElementById("lblPersistentMemory").textContent = t.persistentMemory;
+  document.getElementById("lblWebResearch").textContent = t.webResearch;
   document.getElementById("lblMinConf").textContent = t.minConf;
   document.getElementById("lblMaxMem").textContent = t.maxMem;
   document.getElementById("lblLang").textContent = t.lang;
-  document.getElementById("saveSettingsBtn").textContent = t.save;
+  document.getElementById("saveBtnText").textContent = t.save;
   statusMsgEl.style.color = "";
   if (document.getElementById("emptyHint")) renderEmptyState();
 }
@@ -897,12 +1155,32 @@ function applyLang(lang) {
 function addUserMessage(text) {
   const empty = document.getElementById("emptyHint");
   if (empty) empty.remove();
+  const t = I18N[currentSettings.language] || I18N.tr;
   const row = document.createElement("div");
   row.className = "msg-row user";
   const bubble = document.createElement("div");
   bubble.className = "bubble-user";
   bubble.textContent = text;
   row.appendChild(bubble);
+
+  const copyBtn = document.createElement("button");
+  copyBtn.type = "button";
+  copyBtn.className = "copy-btn";
+  copyBtn.title = t.copy;
+  copyBtn.setAttribute("aria-label", t.copy);
+  copyBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+  copyBtn.addEventListener("click", async () => {
+    if (await copyText(text)) {
+      copyBtn.classList.add("copied");
+      copyBtn.title = t.copied;
+      setTimeout(() => {
+        copyBtn.classList.remove("copied");
+        copyBtn.title = t.copy;
+      }, 1500);
+    }
+  });
+  row.appendChild(copyBtn);
+
   streamEl.appendChild(row);
   messagesEl.scrollTop = messagesEl.scrollHeight;
 }
@@ -930,6 +1208,25 @@ function addBotMessage(data) {
   meta.className = "meta";
   meta.textContent = `${(Number.isFinite(confidence) ? confidence : 0).toFixed(2)} ${t.conf} · ${(Number.isFinite(tokensPerSec) ? tokensPerSec : 0).toFixed(0)} tok/s`;
   head.appendChild(meta);
+
+  const copyBtn = document.createElement("button");
+  copyBtn.type = "button";
+  copyBtn.className = "copy-btn";
+  copyBtn.title = t.copy;
+  copyBtn.setAttribute("aria-label", t.copy);
+  copyBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+  copyBtn.addEventListener("click", async () => {
+    const text = data.answer || data.display_label || data.label || "";
+    if (await copyText(text)) {
+      copyBtn.classList.add("copied");
+      copyBtn.title = t.copied;
+      setTimeout(() => {
+        copyBtn.classList.remove("copied");
+        copyBtn.title = t.copy;
+      }, 1500);
+    }
+  });
+  head.appendChild(copyBtn);
   card.appendChild(head);
 
   if (data.answer_is_result) {
@@ -1037,6 +1334,37 @@ function addBotMessage(data) {
     card.appendChild(dist);
   }
 
+  if (Array.isArray(data.web_results) && data.web_results.length) {
+    const box = document.createElement("div");
+    box.className = "web-results";
+    const cap = document.createElement("div");
+    cap.className = "meta";
+    cap.textContent = t.webResults;
+    box.appendChild(cap);
+    data.web_results.forEach((item) => {
+      const link = document.createElement("a");
+      link.className = "wr-title";
+      link.href = item.url || "#";
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = item.title || item.url || "";
+      box.appendChild(link);
+      if (item.snippet) {
+        const snip = document.createElement("div");
+        snip.className = "wr-snippet";
+        snip.textContent = item.snippet;
+        box.appendChild(snip);
+      }
+      if (item.url) {
+        const url = document.createElement("div");
+        url.className = "wr-url";
+        url.textContent = item.url;
+        box.appendChild(url);
+      }
+    });
+    card.appendChild(box);
+  }
+
   row.appendChild(card);
   streamEl.appendChild(row);
   messagesEl.scrollTop = messagesEl.scrollHeight;
@@ -1045,13 +1373,35 @@ function addBotMessage(data) {
 function addInfoMessage(title, lines) {
   const empty = document.getElementById("emptyHint");
   if (empty) empty.remove();
+  const t = I18N[currentSettings.language] || I18N.tr;
   const row = document.createElement("div");
   row.className = "msg-row bot";
   const card = document.createElement("div");
   card.className = "answer";
+  const head = document.createElement("div");
+  head.className = "answer-head";
   const heading = document.createElement("strong");
   heading.textContent = title;
-  card.appendChild(heading);
+  head.appendChild(heading);
+  const copyBtn = document.createElement("button");
+  copyBtn.type = "button";
+  copyBtn.className = "copy-btn";
+  copyBtn.title = t.copy;
+  copyBtn.setAttribute("aria-label", t.copy);
+  copyBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+  copyBtn.addEventListener("click", async () => {
+    const text = [title, ...lines].join("\n");
+    if (await copyText(text)) {
+      copyBtn.classList.add("copied");
+      copyBtn.title = t.copied;
+      setTimeout(() => {
+        copyBtn.classList.remove("copied");
+        copyBtn.title = t.copy;
+      }, 1500);
+    }
+  });
+  head.appendChild(copyBtn);
+  card.appendChild(head);
   for (const line of lines) {
     const p = document.createElement("p");
     p.textContent = line;
@@ -1068,7 +1418,7 @@ async function handleCommand(text) {
   if (command === "/help") {
     addInfoMessage(t.helpTitle, [t.commandHelp]);
   } else if (command === "/status") {
-    const response = await fetch("/api/settings");
+    const response = await apiFetch("/api/settings");
     const settings = await response.json();
     if (!response.ok) throw new Error(settings.error || `HTTP ${response.status}`);
     addInfoMessage(t.statusTitle, [
@@ -1078,7 +1428,7 @@ async function handleCommand(text) {
       `${t.statusTokenizer}: ${settings.tokenizer_length || "—"}`
     ]);
   } else if (command === "/memory") {
-    const response = await fetch("/api/memory");
+    const response = await apiFetch("/api/memory");
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
     if (!data.memory.length) {
@@ -1089,7 +1439,7 @@ async function handleCommand(text) {
       ));
     }
   } else if (command === "/reset") {
-    const response = await fetch("/api/reset", { method: "POST" });
+    const response = await apiFetch("/api/reset", { method: "POST" });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
     renderEmptyState();
@@ -1123,7 +1473,7 @@ async function submitQuestion(text) {
   sendBtn.disabled = true;
   addUserMessage(clean);
   try {
-    const res = await fetch("/api/chat", {
+    const res = await apiFetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ message: clean })
@@ -1147,11 +1497,13 @@ async function submitQuestion(text) {
 }
 
 async function loadSettings() {
-  const res = await fetch("/api/settings");
+  const res = await apiFetch("/api/settings");
   const data = await res.json();
   currentSettings = data;
   showDistEl.checked = !!data.show_distribution;
   forcePredictionEl.checked = !!data.force_prediction;
+  persistentMemoryEl.checked = !!data.persistent_memory;
+  webResearchEl.checked = !!data.web_research;
   minConfEl.value = data.min_confidence;
   minConfValEl.textContent = Number(data.min_confidence).toFixed(2);
   maxMemEl.value = data.max_memory;
@@ -1173,6 +1525,8 @@ async function saveSettings() {
   const payload = {
     show_distribution: showDistEl.checked,
     force_prediction: forcePredictionEl.checked,
+    persistent_memory: persistentMemoryEl.checked,
+    web_research: webResearchEl.checked,
     min_confidence: parseFloat(minConfEl.value),
     max_memory: parseInt(maxMemEl.value, 10) || 10,
     language: langSelEl.value
@@ -1181,7 +1535,7 @@ async function saveSettings() {
   saveButton.disabled = true;
   settingsSavePromise = (async () => {
   try {
-    const res = await fetch("/api/settings", {
+    const res = await apiFetch("/api/settings", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
@@ -1215,6 +1569,8 @@ minConfEl.addEventListener("input", () => {
 });
 showDistEl.addEventListener("change", scheduleSettingsSave);
 forcePredictionEl.addEventListener("change", scheduleSettingsSave);
+persistentMemoryEl.addEventListener("change", scheduleSettingsSave);
+webResearchEl.addEventListener("change", scheduleSettingsSave);
 minConfEl.addEventListener("change", scheduleSettingsSave);
 maxMemEl.addEventListener("change", scheduleSettingsSave);
 langSelEl.addEventListener("change", () => {
@@ -1235,7 +1591,7 @@ document.getElementById("saveSettingsBtn").addEventListener("click", async () =>
 });
 
 document.getElementById("resetBtn").addEventListener("click", async () => {
-  await fetch("/api/reset", { method: "POST" });
+  await apiFetch("/api/reset", { method: "POST" });
   renderEmptyState();
   statusMsgEl.textContent = (I18N[currentSettings.language] || I18N.tr).cleared;
   setTimeout(() => { statusMsgEl.textContent = ""; }, 1800);
@@ -1282,6 +1638,12 @@ installBtn.addEventListener("click", async () => {
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js"));
 }
+window.addEventListener("offline", () => {
+  statusMsgEl.textContent = (I18N[currentSettings.language] || I18N.tr).offline;
+});
+window.addEventListener("online", () => {
+  statusMsgEl.textContent = "";
+});
 
 loadSettings();
 </script>
@@ -1290,72 +1652,24 @@ loadSettings();
 """
 
 
-def predict(text: str) -> dict:
-    global PENDING_MATH, LAST_MATH_RESULT
-    math_text, is_pending = expand_math_continuation(text, PENDING_MATH, LAST_MATH_RESULT)
-    if is_pending:
-        PENDING_MATH = math_text
-        return {
-            "label_id": 2,
-            "label": "bilmiyorum/unsure",
-            "confidence": 1.0,
-            "below_threshold": False,
-            "probs": [],
-            "reason": f"İşlem devam ediyor: {PENDING_MATH}",
-            "answer": "İşlem devam ediyor",
-            "answer_is_result": False,
-            "pending_math": True,
-            "math": True,
-            "tokens_per_sec": 0.0,
-        }
-    math_result = solve_math_text(math_text)
-    if math_result is not None:
-        PENDING_MATH = ""
-        if math_result.get("answer_is_result"):
-            LAST_MATH_RESULT = math_result.get("answer", "")
-        with STATE_LOCK:
-            math_result["question"] = text
-            MEMORY.append({"question": text, "label": math_result["label"], "confidence": 1.0})
-            math_result["memory_size"] = len(MEMORY)
-            math_result["memory_limit"] = MEMORY.maxlen
-        return math_result
+def _memory_owner(session_id: str) -> str:
+    return session_id or "anonymous"
 
-    start = time.perf_counter()
-    raw_label_id, probs, num_tokens, _ = predict_text(text, MODEL, TOKENIZER, DEVICE)
-    threshold = float(SETTINGS["min_confidence"])
-    elapsed = max(time.perf_counter() - start, 1e-6)
-    confidence = float(probs[raw_label_id])
-    below_threshold = confidence < threshold
-    # The threshold is an actual decision rule: uncertain predictions become
-    # the explicit unsure class instead of merely displaying a warning.
-    label_id = 2 if below_threshold else raw_label_id
-    forced_prediction = False
-    with STATE_LOCK:
-        force_prediction = bool(SETTINGS.get("force_prediction", False))
-    if force_prediction and (below_threshold or raw_label_id == 2):
-        label_id = 0 if probs[0] >= probs[1] else 1
-        confidence = float(probs[label_id])
-        forced_prediction = True
 
-    result = {
-        "question": text,
-        "label_id": label_id,
-        "label": LABEL_NAMES[label_id],
-        "raw_label_id": raw_label_id,
-        "forced_prediction": forced_prediction,
-        "confidence": confidence,
-        "below_threshold": below_threshold,
-        "tokens_per_sec": num_tokens / elapsed,
-        "probs": [
-            {"id": i, "name": LABEL_NAMES[i], "prob": float(p)}
-            for i, p in enumerate(probs)
-        ],
-    }
+def predict(text: str, session_id: str = "") -> dict:
+    if PREDICTOR is None:
+        raise RuntimeError("Model yüklenemedi / Model is not loaded")
     with STATE_LOCK:
-        MEMORY.append({"question": text, "label": result["label"], "confidence": confidence})
-        result["memory_size"] = len(MEMORY)
-        result["memory_limit"] = MEMORY.maxlen
-    return result
+        ctx = _get_context(session_id) or PREDICTOR.context
+        result = PREDICTOR.predict(text, dict(SETTINGS), context=ctx)
+        if SETTINGS.get("persistent_memory") and ctx is not None:
+            save_entries(MEMORY_FILE, _memory_owner(session_id),
+                         ctx.snapshot())
+        if (SETTINGS.get("web_research")
+                and result.get("label_id") == 2
+                and result.get("needs_web")):
+            result["web_results"] = web_research(text)
+        return result
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -1380,7 +1694,9 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _read_json(self) -> dict:
-        length = int(self.headers.get("Content-Length", "0"))
+        length = int(self.headers.get("Content-Length") or "0")
+        if length > MAX_BODY_BYTES:
+            raise PayloadTooLarge()
         if length <= 0:
             return {}
         raw = self.rfile.read(length)
@@ -1401,33 +1717,62 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/icon.svg":
             self._send_bytes(ICON_SVG.encode("utf-8"), "image/svg+xml",
                              cache_control="public, max-age=86400")
+        elif path == "/offline":
+            self._send_bytes(OFFLINE_HTML.encode("utf-8"), "text/html; charset=utf-8",
+                             cache_control="no-cache")
+        elif path == "/api/health":
+            self._send_json({
+                "ok": PREDICTOR is not None,
+                "device": str(DEVICE),
+                "model": "small_lm" if MODEL is not None else None,
+            })
         elif path == "/api/settings":
             with STATE_LOCK:
                 payload = dict(SETTINGS)
-                payload["memory_size"] = len(MEMORY)
-                payload["model"] = "small_lm"
-                payload["tokenizer_length"] = TOKENIZER.max_len
+                payload["memory_size"] = _memory_size(_session_id(self))
+                payload["model"] = "small_lm" if MODEL is not None else None
+                payload["model_version"] = (read_version(str(MODEL_DIR)).get("version", "")
+                                            if MODEL is not None else "")
+                payload["tokenizer_length"] = TOKENIZER.max_len if TOKENIZER else None
                 self._send_json(payload)
         elif path == "/api/memory":
             with STATE_LOCK:
-                self._send_json({"memory": list(MEMORY)})
+                ctx = _get_context(_session_id(self), create=False)
+                memory = list(ctx.memory) if ctx is not None else []
+                self._send_json({"memory": memory})
         else:
             self._send_json({"error": "Not found"}, status=404)
 
     def do_POST(self):
-        global SETTINGS, MEMORY, MODEL, TOKENIZER, LABEL_NAMES, DEVICE, PENDING_MATH, LAST_MATH_RESULT
+        global SETTINGS, MODEL, TOKENIZER, LABEL_NAMES, DEVICE, PREDICTOR
         try:
             data = self._read_json()
-        except json.JSONDecodeError:
+        except PayloadTooLarge:
+            self._send_json({"error": "Request too large"}, status=413)
+            return
+        except (json.JSONDecodeError, UnicodeDecodeError, ValueError):
             self._send_json({"error": "Invalid JSON"}, status=400)
             return
 
         if self.path == "/api/chat":
+            if _rate_limited(self.client_address[0]):
+                self._send_json({"error": "Rate limit exceeded"}, status=429)
+                return
             msg = str(data.get("message", "")).strip()
             if not msg:
                 self._send_json({"error": "Empty message"}, status=400)
                 return
-            self._send_json(predict(msg))
+            if len(msg) > MAX_MESSAGE_CHARS:
+                self._send_json({"error": "Message too long"}, status=400)
+                return
+            session_id = (_session_id(self)
+                          or _valid_session_id(data.get("session_id")))
+            try:
+                self._send_json(predict(msg, session_id))
+            except RuntimeError as exc:
+                self._send_json({"error": str(exc)}, status=503)
+            except Exception:
+                self._send_json({"error": "Prediction failed"}, status=500)
         elif self.path == "/api/settings":
             try:
                 with STATE_LOCK:
@@ -1436,6 +1781,10 @@ class Handler(BaseHTTPRequestHandler):
                         updated["show_distribution"] = bool(data["show_distribution"])
                     if "force_prediction" in data:
                         updated["force_prediction"] = bool(data["force_prediction"])
+                    if "persistent_memory" in data:
+                        updated["persistent_memory"] = bool(data["persistent_memory"])
+                    if "web_research" in data:
+                        updated["web_research"] = bool(data["web_research"])
                     if "min_confidence" in data:
                         updated["min_confidence"] = max(0.0, min(1.0, float(data["min_confidence"])))
                     if "max_memory" in data:
@@ -1451,31 +1800,42 @@ class Handler(BaseHTTPRequestHandler):
                             )
                             MODEL, TOKENIZER, LABEL_NAMES = new_model, new_tokenizer, new_labels
                             DEVICE = str(new_device)
+                            if PREDICTOR is None:
+                                PREDICTOR = Predictor(MODEL, TOKENIZER, DEVICE, LABEL_NAMES)
+                            else:
+                                PREDICTOR.bind(MODEL, TOKENIZER, DEVICE, LABEL_NAMES)
                         updated["device"] = requested
                     SETTINGS = updated
-                    MEMORY = deque(MEMORY, maxlen=SETTINGS["max_memory"])
-                    save_settings(SETTINGS)
+                    for entry in SESSIONS.values():
+                        entry["context"].resize(SETTINGS["max_memory"])
+                    save_settings(SETTINGS_FILE, SETTINGS)
                     response = dict(SETTINGS)
-                    response["memory_size"] = len(MEMORY)
+                    response["memory_size"] = _memory_size(_session_id(self))
                 self._send_json(response)
-            except (TypeError, ValueError, OSError) as exc:
+            except (TypeError, ValueError, OSError, RuntimeError) as exc:
                 self._send_json({"error": f"Invalid settings: {exc}"}, status=400)
         elif self.path == "/api/reset":
             with STATE_LOCK:
-                MEMORY.clear()
-                PENDING_MATH = ""
-                LAST_MATH_RESULT = ""
+                session_id = _session_id(self)
+                ctx = _get_context(session_id, create=False)
+                if ctx is not None:
+                    ctx.clear()
+                    if SETTINGS.get("persistent_memory"):
+                        save_entries(MEMORY_FILE, _memory_owner(session_id), [])
             self._send_json({"ok": True})
         else:
             self._send_json({"error": "Not found"}, status=404)
 
 
 def main():
+    # Single-threaded server on purpose: torch inference on this build
+    # segfaults in non-main threads, and the model is a single shared
+    # instance anyway, so requests are serialized here.
     server = None
     bound_port = PORT
     for candidate in range(PORT, PORT + 20):
         try:
-            server = ThreadingHTTPServer((HOST, candidate), Handler)
+            server = HTTPServer((HOST, candidate), Handler)
             bound_port = candidate
             break
         except OSError as exc:

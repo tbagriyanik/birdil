@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import sys
+from datetime import datetime, timezone
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
@@ -11,6 +12,11 @@ sys.path.insert(0, ROOT)
 from data.eval_sets import get_eval_sets
 from model.predict import predict_text
 from model.small_lm import load_model
+from model.versioning import git_revision, read_version, reports_dir
+
+from core.reports import eval_report_markdown, write_report
+
+RUNS_DIR = os.path.join(ROOT, "runs")
 
 LABELS = {0: "evet/yes", 1: "hayır/no", 2: "bilmiyorum/unsure"}
 CLASSES = (0, 1, 2)
@@ -132,6 +138,10 @@ def main():
     parser.add_argument("--set", dest="selected", action="append",
                         help="Evaluate one set (repeatable); default all")
     parser.add_argument("--json", dest="json_path", default="")
+    parser.add_argument("--md", dest="md_path", default="",
+                        help="Write a Markdown report to this path")
+    parser.add_argument("--report", action="store_true",
+                        help="Write JSON+Markdown reports to runs/reports/")
     parser.add_argument("--fail-under", type=float, default=0.0)
     args = parser.parse_args()
 
@@ -156,6 +166,25 @@ def main():
             if remaining > 0:
                 print(f"  ... and {remaining} more")
 
+    version_info = read_version(args.model)
+    model_version = version_info.get("version", "")
+    report = {
+        "kind": "eval",
+        "version": model_version,
+        "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "git": git_revision(),
+        "model_dir": os.path.abspath(args.model),
+        "model_version": model_version,
+        "device": args.device,
+        "sets": selected,
+        "results": {
+            name: {key: value for key, value in result.items()
+                   if key != "errors"}
+            for name, result in results.items()
+        },
+        "errors": {name: result["errors"] for name, result in results.items()},
+    }
+
     if args.json_path:
         payload = {
             name: {key: value for key, value in result.items() if key != "errors"}
@@ -167,6 +196,20 @@ def main():
         with open(path, "w", encoding="utf-8") as handle:
             json.dump(payload, handle, ensure_ascii=False, indent=2)
         print(f"\nJSON report: {path}")
+
+    if args.md_path or args.report:
+        markdown = eval_report_markdown(report)
+        if args.md_path:
+            md_path = os.path.abspath(args.md_path)
+            os.makedirs(os.path.dirname(md_path), exist_ok=True)
+            with open(md_path, "w", encoding="utf-8") as handle:
+                handle.write(markdown)
+            print(f"\nMarkdown report: {md_path}")
+        if args.report:
+            json_path, md_path = write_report(
+                reports_dir(RUNS_DIR), "eval", report, markdown)
+            print(f"Eval report: {md_path}")
+            print(f"            {json_path}")
 
     if args.fail_under > 0:
         total = sum(result["n"] for result in results.values())

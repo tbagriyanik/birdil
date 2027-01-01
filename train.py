@@ -5,6 +5,7 @@ import os
 import sys
 import time
 import argparse
+from datetime import datetime, timezone
 
 import torch
 import torch.nn as nn
@@ -14,10 +15,20 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from data.dataset import TRAIN_DATA, EVAL_DATA, LABEL_NAMES
 from model.small_lm import (CharTokenizer, SmallLM, build_attention_mask,
-                            resolve_device, save_model)
+                            load_model, resolve_device, save_model)
+from model.calibration import (DEFAULT_MIN_COVERAGE,
+                               DEFAULT_TARGET_ANSWERED_ACCURACY, brier_score,
+                               choose_threshold, expected_calibration_error,
+                               fit_temperature, nll_score, save_calibration,
+                               threshold_stats)
+from model.versioning import (archive_model, git_revision, new_version,
+                              reports_dir, versions_dir, write_version)
+
+from core.reports import train_report_markdown, write_report
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
-MODEL_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "runs", "small_lm")
+RUNS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "runs")
+MODEL_DIR = os.path.join(RUNS_DIR, "small_lm")
 
 EPOCHS = 30
 BATCH_SIZE = 128
@@ -109,6 +120,10 @@ def main():
     parser.add_argument("--dropout", type=float, default=MODEL_CFG["dropout"])
     parser.add_argument("--model-dir", default=MODEL_DIR,
                         help="Model output directory (default: runs/small_lm)")
+    parser.add_argument("--archive", action="store_true",
+                        help="Snapshot artifacts into runs/versions/<version>/")
+    parser.add_argument("--version", default="",
+                        help="Version id for version.json/reports (default: timestamped)")
     args = parser.parse_args()
     if args.epochs < 1 or args.batch_size < 1 or args.max_len < 8:
         raise ValueError("epochs, batch-size pozitif; max-len en az 8 olmalı.")
@@ -179,6 +194,8 @@ def main():
     best_eval_acc = 0.0
     best_eval_loss = float("inf")
     stale_epochs = 0
+    epoch_history = []
+    stopped_early = False
 
     print(f"Train samples: {len(TRAIN_DATA)} | Eval samples: {len(EVAL_DATA)}")
     print(f"Vocab size: {len(tokenizer)} | Classes: {LABEL_NAMES}")
@@ -255,6 +272,16 @@ def main():
             f" lr={optimizer.param_groups[0]['lr']:.2e}{tag}"
         )
 
+        epoch_history.append({
+            "epoch": epoch,
+            "train_loss": train_loss,
+            "train_acc": train_acc,
+            "eval_loss": eval_loss,
+            "eval_acc": eval_acc,
+            "lr": optimizer.param_groups[0]["lr"],
+            "best": bool(improved),
+        })
+
         if epoch % 5 == 0 or improved:
             print("  Per-class (precision/recall/f1/support):")
             for cls in range(num_classes):
@@ -268,10 +295,124 @@ def main():
 
         if stale_epochs >= args.patience:
             print(f"Early stopping: {args.patience} epoch boyunca iyileşme yok.")
+            stopped_early = True
             break
 
+    # Post-training calibration on the held-out eval split: fit a temperature
+    # for the probabilities and pick the confidence cutoff that routes
+    # low-confidence predictions to the unsure class. The best checkpoint on
+    # disk is reloaded so calibration matches what inference will actually use.
+    calibration_report = None
+    if os.path.isfile(os.path.join(args.model_dir, "model.pt")):
+        try:
+            cal_model, _, _ = load_model(args.model_dir, device=str(device))
+            with torch.no_grad():
+                logits_parts = []
+                for i in range(0, len(eval_ids), EVAL_CHUNK):
+                    logits_parts.append(cal_model(
+                        eval_ids[i:i + EVAL_CHUNK].to(device),
+                        eval_masks[i:i + EVAL_CHUNK].to(device)).float())
+                cal_logits = torch.cat(logits_parts, dim=0)
+            cal_labels = eval_labels.to(device)
+            temperature = fit_temperature(cal_logits, cal_labels)
+            raw_probs = cal_logits.softmax(dim=-1)
+            cal_probs = (cal_logits / temperature).softmax(dim=-1)
+            threshold, threshold_acc = choose_threshold(
+                cal_probs, cal_labels,
+                target_answered_accuracy=DEFAULT_TARGET_ANSWERED_ACCURACY,
+                min_coverage=DEFAULT_MIN_COVERAGE)
+            stats = threshold_stats(cal_probs, cal_labels, threshold)
+            metrics = {
+                "n": len(EVAL_DATA),
+                "split": "train.py internal eval",
+                "ece_raw": expected_calibration_error(raw_probs, cal_labels),
+                "ece_calibrated": expected_calibration_error(cal_probs, cal_labels),
+                "brier_raw": brier_score(raw_probs, cal_labels),
+                "brier_calibrated": brier_score(cal_probs, cal_labels),
+                "nll_raw": nll_score(cal_logits, cal_labels),
+                "nll_calibrated": nll_score(cal_logits, cal_labels, temperature),
+                "threshold_accuracy": threshold_acc,
+                "threshold_coverage": stats["coverage"],
+                "threshold_answered_accuracy": stats["answered_accuracy"],
+                "target_answered_accuracy": DEFAULT_TARGET_ANSWERED_ACCURACY,
+                "temperature": temperature,
+                "min_confidence": threshold,
+            }
+            save_calibration(args.model_dir, temperature, threshold, metrics)
+            calibration_report = metrics
+            print(f"\nCalibration (eval n={len(EVAL_DATA)}):")
+            print(f"  temperature={temperature:.3f}  "
+                  f"min_confidence={threshold:.2f} (acc={threshold_acc:.4f}, "
+                  f"coverage={stats['coverage']:.3f}, "
+                  f"answered_acc={stats['answered_accuracy']:.3f})")
+            print(f"  ECE {metrics['ece_raw']:.4f} -> {metrics['ece_calibrated']:.4f} | "
+                  f"Brier {metrics['brier_raw']:.4f} -> {metrics['brier_calibrated']:.4f} | "
+                  f"NLL {metrics['nll_raw']:.4f} -> {metrics['nll_calibrated']:.4f}")
+            print(f"  Saved: {os.path.join(args.model_dir, 'calibration.json')}")
+        except Exception as exc:
+            print(f"Calibration skipped: {exc}")
+
+    # Versioning + reports: every run leaves a version.json next to the
+    # artifacts and a JSON/Markdown report under runs/reports/.
+    version = args.version or new_version()
+    created_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    version_info = {
+        "version": version,
+        "kind": "small_lm",
+        "created_at": created_at,
+        "git": git_revision(),
+        "device": str(device),
+        "torch": torch.__version__,
+        "python": sys.version.split()[0],
+        "args": vars(args),
+        "data": {
+            "train": len(TRAIN_DATA),
+            "eval": len(EVAL_DATA),
+            "vocab": len(tokenizer),
+            "classes": LABEL_NAMES,
+        },
+        "model": {
+            "num_params": sum(p.numel() for p in model.parameters()),
+            "d_model": args.d_model,
+            "nhead": args.nhead,
+            "num_layers": args.num_layers,
+            "dim_feedforward": args.dim_feedforward,
+            "max_len": args.max_len,
+            "pooling": MODEL_CFG["pooling"],
+        },
+        "best_eval_acc": best_eval_acc,
+        "best_eval_loss": best_eval_loss,
+        "epochs_run": len(epoch_history),
+        "stopped_early": stopped_early,
+        "history": epoch_history,
+        "calibration": calibration_report,
+    }
+    try:
+        write_version(args.model_dir, version_info)
+    except OSError as exc:
+        print(f"Version metadata skipped: {exc}")
+
+    report = dict(version_info)
+    report["report_kind"] = "train"
+    try:
+        json_path, md_path = write_report(
+            reports_dir(RUNS_DIR), "train", report,
+            train_report_markdown(report), file_version="")
+        print(f"Train report: {md_path}")
+        print(f"              {json_path}")
+    except OSError as exc:
+        print(f"Report skipped: {exc}")
+
+    if args.archive:
+        try:
+            target = archive_model(args.model_dir, versions_dir(RUNS_DIR),
+                                   version=version)
+            print(f"Archived to: {target}")
+        except OSError as exc:
+            print(f"Archive skipped: {exc}")
+
     print(f"\nBest eval accuracy: {best_eval_acc:.4f}")
-    print(f"Model saved to: {args.model_dir}")
+    print(f"Model saved to: {args.model_dir} (version {version})")
 
 
 if __name__ == "__main__":
