@@ -14,6 +14,7 @@ pipeline_tag: text-classification
 # Birdil Small LM
 
 🤗 Hugging Face: https://huggingface.co/tbagriyanik/birdil-small-lm
+🌐 Live demo: https://birdil.onrender.com
 
 A small character-level Transformer encoder (~576K parameters) that classifies
 Turkish and English texts into three classes:

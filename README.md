@@ -8,6 +8,8 @@ Türkçe ve İngilizce metinleri üç sınıfa ayıran küçük bir Transformer 
 
 birdil; tarayıcı arayüzü, PWA kurulumu ve terminal arayüzüyle çalışır. Model dosyaları `runs/small_lm/` klasöründen yüklenir.
 
+**Canlı demo:** https://birdil.onrender.com — Render ücretsiz planında çalışır; uzun süre kullanılmazsa uyur ve ilk istekte ~30-60 saniye açılması sürebilir.
+
 ![birdil ekran görüntüsü](ekran.png)
 
 ## Kurulum
