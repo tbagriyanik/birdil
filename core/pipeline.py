@@ -10,13 +10,45 @@ import threading
 import time
 
 from model.math_solver import expand_math_continuation, solve_math_text
-from model.predict import predict_text
+from model.predict import extract_primary_question, predict_text
 
 from core.context import ConversationContext
 from core.question_type import detect_question_type
 from core.references import resolve_followup
 from core.responses import get_varied_response
 from core.uncertainty import detect_uncertainty
+from model.versioning import read_version
+
+_IDENTITY_RE = re.compile(
+    r"\b(adın ne|ismin ne|sen kimsin|model(?:in)? ne|what(?:'s| is) your name|"
+    r"who are you|tell me about yourself|özelliklerin neler|ozelliklerin neler|"
+    r"model özellikleri|model ozellikleri)\b", re.IGNORECASE)
+
+
+def _identity_result(query: str, model) -> dict | None:
+    if not _IDENTITY_RE.search(query or ""):
+        return None
+    metadata = read_version("runs/small_lm")
+    version = metadata.get("version") or "bilinmiyor"
+    answer = (
+        "Ben birdil'im. Türkçe ve İngilizce metinleri evet/yes, hayır/no veya "
+        "bilmiyorum/unsure sınıflarına ayıran küçük bir Transformer modeliyim. "
+        f"Sürümüm {version}; modelim yaklaşık 576 bin parametreli, "
+        "karakter tabanlı tokenizer ve 128 boyutlu, 4 katmanlı Transformer "
+        "kullanıyor. Matematik ve birim dönüşümleri için güvenli bir çözümcü, "
+        "uzun metinler için soru cümlesini odaklayan bir parça işleme katmanı, "
+        "oturum hafızası ve isteğe bağlı web araştırması desteğim var."
+    )
+    return {"label_id": UNSURE_LABEL_ID, "label": "bilmiyorum/unsure",
+            "answer": answer, "question": query, "query": query,
+            "question_type": "identity", "identity": True,
+            "confidence": 1.0, "raw_label_id": UNSURE_LABEL_ID,
+            "below_threshold": False, "forced_prediction": False,
+            "elapsed": 0.0, "tokens_per_sec": 0.0,
+            "probs": [{"name": "evet/yes", "prob": 0.0},
+                      {"name": "hayır/no", "prob": 0.0},
+                      {"name": "bilmiyorum/unsure", "prob": 1.0}],
+            "memory_size": 0, "memory_limit": 0}
 
 UNSURE_LABEL_ID = 2
 
@@ -151,45 +183,72 @@ class Predictor:
             # Follow-ups ("ya yarın?", "what about tomorrow?") are rewritten
             # against the previous question so every stage sees a complete
             # standalone question. The original text stays in ``question``.
-            query = resolve_followup(text, ctx) or text
+            followup_query = resolve_followup(text, ctx) or text
+            reference_resolved = followup_query != text
+            identity = _identity_result(followup_query, self.model)
+            if identity is not None:
+                identity["question"] = text
+                identity["reference_resolved"] = reference_resolved
+                identity["memory_size"] = ctx.memory_size
+                identity["memory_limit"] = ctx.memory_limit
+                return identity
             math_text, is_pending = expand_math_continuation(
-                query, ctx.pending_math, ctx.last_math_result)
+                followup_query, ctx.pending_math, ctx.last_math_result)
             if is_pending:
                 ctx.pending_math = math_text
                 return self._pending_result(math_text)
 
-            math_result = solve_math_text(math_text)
+            # Long messages usually contain filler plus one real question.
+            # Classify that question, but keep the original text for display.
+            # Math is checked on the full text first so expressions spread
+            # across a long message still solve.
+            effective_query = math_text
+            extracted_question = None
+            if solve_math_text(effective_query) is None:
+                extracted_question = extract_primary_question(effective_query)
+                if extracted_question is not None:
+                    effective_query = extracted_question
+
+            math_result = solve_math_text(effective_query)
             if math_result is not None:
                 ctx.pending_math = ""
                 if math_result.get("answer_is_result"):
                     ctx.last_math_result = math_result.get("answer", "")
                 math_result["question"] = text
-                math_result["query"] = query
-                math_result["reference_resolved"] = query != text
-                ctx.remember(query, math_result["label"], math_result["confidence"])
+                math_result["query"] = effective_query
+                math_result["reference_resolved"] = reference_resolved
+                math_result["extracted_question"] = extracted_question
+                math_result["extracted_question_used"] = (
+                    extracted_question is not None)
+                ctx.remember(effective_query,
+                             math_result["label"], math_result["confidence"])
                 math_result["memory_size"] = ctx.memory_size
                 math_result["memory_limit"] = ctx.memory_limit
-                math_result["question_type"] = detect_question_type(query)
+                math_result["question_type"] = detect_question_type(effective_query)
                 return math_result
 
             # Live-data and ambiguous inputs are refused deterministically:
             # the classifier cannot know them, so guessing would be noise.
-            uncertainty = detect_uncertainty(query)
+            uncertainty = detect_uncertainty(effective_query)
             if uncertainty is not None:
                 reason, needs_web = uncertainty
                 lang = settings.get("language", "tr")
                 localized = reason.get(lang) or reason.get("tr", "")
-                result = self._uncertainty_result(query, localized, needs_web, ctx)
+                result = self._uncertainty_result(effective_query, localized,
+                                                  needs_web, ctx)
                 result["question"] = text
-                result["query"] = query
-                result["reference_resolved"] = query != text
-                result["question_type"] = detect_question_type(query)
+                result["query"] = effective_query
+                result["reference_resolved"] = reference_resolved
+                result["extracted_question"] = extracted_question
+                result["extracted_question_used"] = (
+                    extracted_question is not None)
+                result["question_type"] = detect_question_type(effective_query)
                 result["answer"] = get_varied_response(UNSURE_LABEL_ID, text)
                 return result
 
             start = time.perf_counter()
             raw_label_id, probs, num_tokens, _ = predict_text(
-                query, self.model, self.tokenizer, self.device)
+                effective_query, self.model, self.tokenizer, self.device)
             elapsed = max(time.perf_counter() - start, 1e-6)
             threshold = float(settings.get("min_confidence", 0.0))
             confidence = float(probs[raw_label_id])
@@ -206,7 +265,8 @@ class Predictor:
 
             # Conflict check against memory: if the predicted yes/no contradicts
             # a previous answer about the same subject, override to unsure.
-            conflict_detected, conflict_reason = _check_conflict(query, label_id, ctx)
+            conflict_detected, conflict_reason = _check_conflict(
+                effective_query, label_id, ctx)
             if conflict_detected:
                 label_id = UNSURE_LABEL_ID
                 forced_prediction = False
@@ -214,8 +274,10 @@ class Predictor:
 
             result = {
                 "question": text,
-                "query": query,
-                "reference_resolved": query != text,
+                "query": effective_query,
+                "reference_resolved": reference_resolved,
+                "extracted_question": extracted_question,
+                "extracted_question_used": extracted_question is not None,
                 "label_id": label_id,
                 "label": self._name(label_id),
                 "raw_label_id": raw_label_id,
@@ -235,8 +297,8 @@ class Predictor:
             if conflict_detected:
                 result["conflict_reason"] = conflict_reason
                 result["uncertainty_reason"] = conflict_reason
-            ctx.remember(query, result["label"], confidence)
+            ctx.remember(effective_query, result["label"], confidence)
             result["memory_size"] = ctx.memory_size
             result["memory_limit"] = ctx.memory_limit
-            result["question_type"] = detect_question_type(query)
+            result["question_type"] = detect_question_type(effective_query)
             return result

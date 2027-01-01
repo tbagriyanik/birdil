@@ -1,20 +1,20 @@
 {
-  "temperature": 1.0860954523086548,
-  "min_confidence": 0.49,
+  "temperature": 1.1884933710098267,
+  "min_confidence": 0.0,
   "metrics": {
-    "n": 1189,
+    "n": 1195,
     "split": "train.py calibration split",
-    "ece_raw": 0.031186435230646542,
-    "ece_calibrated": 0.04872062230832041,
-    "brier_raw": 0.18783128261566162,
-    "brier_calibrated": 0.18684740364551544,
-    "nll_raw": 0.3650968074798584,
-    "nll_calibrated": 0.3634745180606842,
-    "threshold_accuracy": 0.8730025291442871,
-    "threshold_coverage": 0.9882254004478455,
-    "threshold_answered_accuracy": 0.8799999952316284,
+    "ece_raw": 0.044230634248406314,
+    "ece_calibrated": 0.033464517254210915,
+    "brier_raw": 0.22478313744068146,
+    "brier_calibrated": 0.22187961637973785,
+    "nll_raw": 0.4359424114227295,
+    "nll_calibrated": 0.4262376129627228,
+    "threshold_accuracy": 0.8518828749656677,
+    "threshold_coverage": 1.0,
+    "threshold_answered_accuracy": 0.8518828749656677,
     "target_answered_accuracy": 0.85,
-    "temperature": 1.0860954523086548,
-    "min_confidence": 0.49
+    "temperature": 1.1884933710098267,
+    "min_confidence": 0.0
   }
 }

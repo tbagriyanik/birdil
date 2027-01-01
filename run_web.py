@@ -10,6 +10,7 @@ import os
 import sys
 import threading
 import time
+import uuid
 import urllib.parse
 from collections import deque
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -35,6 +36,8 @@ SETTINGS_FILE = MODEL_DIR / "settings.json"
 MEMORY_FILE = MODEL_DIR / "memory.json"
 HOST = os.environ.get("HOST", "127.0.0.1")
 PORT = int(os.environ.get("PORT", "8080"))
+STRICT_PORT = os.environ.get("BIRDIL_STRICT_PORT") == "1"
+BOUND_PORT = None
 
 WEB_DEFAULTS = default_settings(
     min_confidence=default_min_confidence(str(MODEL_DIR)))
@@ -148,6 +151,21 @@ class PayloadTooLarge(Exception):
     pass
 
 
+def _setting_bool(value):
+    """Parse API booleans without Python's ``bool('false')`` trap."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)) and value in (0, 1):
+        return bool(value)
+    if isinstance(value, str):
+        text = value.strip().casefold()
+        if text in {"true", "1", "yes", "on", "evet"}:
+            return True
+        if text in {"false", "0", "no", "off", "hayır", "hayir"}:
+            return False
+    raise ValueError("Boolean setting must be true or false")
+
+
 _rate_lock = threading.Lock()
 _rate_hits = {}
 
@@ -195,11 +213,13 @@ def _research_worker():
             except Exception:
                 results, answer = [], ""
             with _research_lock:
+                owner = _research_jobs.get(job_id, {}).get("owner", "")
                 _research_jobs[job_id] = {
                     "done": True,
                     "created": time.monotonic(),
                     "results": results,
                     "answer": answer,
+                    "owner": owner,
                 }
                 while len(_research_jobs) > RESEARCH_JOBS_MAX:
                     oldest = min(_research_jobs,
@@ -216,16 +236,19 @@ def _prune_research_jobs(now: float) -> None:
         del _research_jobs[key]
 
 
-def _enqueue_research(query: str) -> str:
+def _enqueue_research(query: str, owner: str = "") -> str:
     """Queue a web lookup; return its job id (empty when the queue is full)."""
     global _research_seq
     with _research_lock:
         now = time.monotonic()
         _prune_research_jobs(now)
         _research_seq += 1
-        job_id = f"wr{_research_seq}"
+        # The sequence is useful for diagnostics, but is not an authorization
+        # token.  A random component prevents job enumeration.
+        job_id = f"wr-{uuid.uuid4().hex}"
         _research_jobs[job_id] = {
             "done": False, "created": now, "results": [], "answer": "",
+            "owner": _valid_session_id(owner),
         }
     try:
         _research_queue.put_nowait((job_id, query))
@@ -236,11 +259,17 @@ def _enqueue_research(query: str) -> str:
     return job_id
 
 
-def _research_job_status(job_id: str) -> dict | None:
+def _research_job_status(job_id: str, owner: str = "") -> dict | None:
     with _research_lock:
         _prune_research_jobs(time.monotonic())
         job = _research_jobs.get(job_id)
-        return dict(job) if job is not None else None
+        if job is None:
+            return None
+        expected = job.get("owner", "")
+        actual = _valid_session_id(owner)
+        if expected and expected != actual:
+            return None
+        return dict(job)
 
 
 _research_thread = threading.Thread(
@@ -1735,6 +1764,9 @@ function addBotMessage(data) {
   if (detailNodes.length) {
     const details = document.createElement("details");
     details.className = "answer-details";
+    // Show response details by default so the explanation/distribution is
+    // immediately visible; users can still collapse it with the summary.
+    details.open = true;
     const summary = document.createElement("summary");
     summary.textContent = t.details;
     details.appendChild(summary);
@@ -2246,7 +2278,7 @@ def predict(text: str, session_id: str = "") -> dict:
                     result["web_answer"] = answer
                     result["answer"] = answer
             else:
-                result["web_job_id"] = _enqueue_research(text)
+                result["web_job_id"] = _enqueue_research(text, session_id)
         return result
 
 
@@ -2301,6 +2333,8 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/health":
             self._send_json({
                 "ok": PREDICTOR is not None,
+                "pid": os.getpid(),
+                "port": BOUND_PORT,
                 "device": str(DEVICE),
                 "model": "small_lm" if MODEL is not None else None,
             })
@@ -2319,7 +2353,7 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/web_research":
             job_id = urllib.parse.parse_qs(
                 urllib.parse.urlparse(self.path).query).get("job_id", [""])[0]
-            job = _research_job_status(job_id)
+            job = _research_job_status(job_id, _session_id(self))
             if job is None:
                 self._send_json({"error": "Unknown research job"}, status=404)
                 return
@@ -2381,14 +2415,10 @@ class Handler(BaseHTTPRequestHandler):
                     # only the fields the client sent.  Missing keys stay at
                     # the global default so one user's change never leaks to others.
                     updated = dict(SETTINGS)
-                    if "force_prediction" in data:
-                        updated["force_prediction"] = bool(data["force_prediction"])
-                    if "persistent_memory" in data:
-                        updated["persistent_memory"] = bool(data["persistent_memory"])
-                    if "web_research" in data:
-                        updated["web_research"] = bool(data["web_research"])
-                    if "auto_copy" in data:
-                        updated["auto_copy"] = bool(data["auto_copy"])
+                    for key in ("force_prediction", "persistent_memory",
+                                "web_research", "auto_copy"):
+                        if key in data:
+                            updated[key] = _setting_bool(data[key])
                     if "min_confidence" in data:
                         updated["min_confidence"] = max(
                             0.0, min(1.0, float(data["min_confidence"])))
@@ -2453,6 +2483,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
+    global BOUND_PORT
     # Single-threaded server on purpose: torch inference on this build
     # segfaults in non-main threads, and the model is a single shared
     # instance anyway, so requests are serialized here.
@@ -2462,11 +2493,17 @@ def main():
         try:
             server = HTTPServer((HOST, candidate), Handler)
             bound_port = candidate
+            if candidate != PORT and STRICT_PORT:
+                server.server_close()
+                raise RuntimeError(
+                    f"Port {PORT} is in use and strict port mode is enabled")
             break
         except OSError as exc:
             if candidate == PORT + 19:
-                raise RuntimeError(f"Could not bind to any port in {PORT}-{candidate}: {exc}") from exc
+                raise RuntimeError(
+                    f"Could not bind to any port in {PORT}-{candidate}: {exc}") from exc
             continue
+    BOUND_PORT = bound_port
 
     print(f"birdil - Web UI running at http://{HOST}:{bound_port} (device: {DEVICE})")
     try:

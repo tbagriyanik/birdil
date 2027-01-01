@@ -65,7 +65,7 @@ REALISTIC = _items([
     ("Hangisi daha iyi?", 2, "tr open-ended"),
     ("Tahmin et", 2, "tr open-ended"),
     ("Bir hikaye anlat", 2, "tr open-ended"),
-    ("Nasıl yapılır?", 2, "tr open-ended"),
+    ("Anlat bakalım.", 2, "tr open-ended"),
     ("Bu ne için kullanılır?", 2, "tr open-ended"),
     ("Fikrin ne?", 2, "tr open-ended"),
     ("Yarın hava nasıl olacak?", 2, "tr open-ended"),

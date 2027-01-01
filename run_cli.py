@@ -71,7 +71,7 @@ class CommandCompleter(Completer):
 
     COMMANDS = ["/reset", "/help", "/memory", "/settings", "/set",
                 "/status"]
-    SETTINGS_OPTS = ["1", "2", "3", "4", "5", "6", "7", "8"]
+    SETTINGS_OPTS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"]
     SETTINGS_VAL_1 = ["true", "false", "1", "0", "yes", "no", "evet", "hayır", "on", "off"]
     SETTINGS_VAL_BOOL = SETTINGS_VAL_1
     SETTINGS_VAL_4 = ["tr", "en", "turkish", "english", "türkçe", "ingilizce"]
@@ -105,7 +105,7 @@ class CommandCompleter(Completer):
             try:
                 idx = int(parts[1])
                 values = None
-                if idx in (5, 6, 7, 8):
+                if idx in (5, 6, 7, 8, 9):
                     values = self.SETTINGS_VAL_BOOL
                 elif idx == 3:
                     values = self.SETTINGS_VAL_4
@@ -383,6 +383,7 @@ def main():
                 ("6", t(settings, 'Web araştırma', 'Web research'), settings.get('web_research', False)),
                 ("7", t(settings, 'Otomatik kopyala', 'Auto-copy'), settings.get('auto_copy', False)),
                 ("8", t(settings, 'Kalıcı hafıza', 'Persistent memory'), settings.get('persistent_memory', False)),
+                ("9", t(settings, 'Kalıcı hafıza (alias)', 'Persistent memory (alias)'), settings.get('persistent_memory', False)),
             ]
             for num, label, value in items:
                 print(f"  {_colored(num + '.', COLOR_CYAN, bold=True)} {label}: {_colored(str(value), _value_color(value))}")
@@ -458,7 +459,7 @@ def main():
                             )
                         except RuntimeError as exc:
                             print(_colored(str(exc), COLOR_YELLOW))
-                elif idx in (5, 6, 7, 8):
+                elif idx in (5, 6, 7, 8, 9):
                     val = _bool_value(parts[2])
                     if val is None:
                         _setting_error(settings, 'Değer true veya false olmalı.', 'Value must be true or false.')
@@ -472,7 +473,7 @@ def main():
                     elif idx == 7:
                         settings["auto_copy"] = val
                         label = t(settings, 'Cevabı otomatik kopyala', 'Auto-copy answer')
-                    else:
+                    elif idx == 8 or idx == 9:
                         settings["persistent_memory"] = val
                         label = t(settings, 'Kalıcı hafıza', 'Persistent memory')
                         if val:

@@ -268,7 +268,8 @@ def expand_math_continuation(text: str, pending: str = "", last_result: str = ""
     Examples: ``56+`` -> pending, then ``+6`` -> ``56+6``; after that,
     ``+9`` uses the previous result automatically.
     """
-    value = str(text).strip().rstrip("?!.")
+    raw = str(text)
+    value = raw.strip().rstrip("?!.")
     incomplete = _INCOMPLETE_RE.fullmatch(value)
     if incomplete:
         return incomplete.group("expression").strip() + incomplete.group("operator"), True
@@ -278,5 +279,10 @@ def expand_math_continuation(text: str, pending: str = "", last_result: str = ""
         base = pending or last_result
         if base:
             number = continuation.group("number").replace(",", ".")
-            return f"{base}{continuation.group('operator')}{number}", False
-    return value, False
+            operator = continuation.group("operator")
+            # The pending expression already ends with the operator; avoid
+            # producing "56++6" when the user repeats it ("+6").
+            if base.endswith(operator):
+                return f"{base}{number}", False
+            return f"{base}{operator}{number}", False
+    return raw, False

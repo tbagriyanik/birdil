@@ -60,6 +60,13 @@ class UncertaintyTests(unittest.TestCase):
         self.assertIsNone(detect_uncertainty("2+2 kaç eder?"))
         self.assertIsNone(detect_uncertainty(""))
 
+    def test_ascii_turkish_and_open_prompts_are_uncertain(self):
+        for text in ("ne yapalim?", "tahmin et", "fikrim yok",
+                     "bilmiyorum", "emin degilim", "nasil yapilir?"):
+            result = detect_uncertainty(text)
+            self.assertIsNotNone(result, text)
+            self.assertFalse(result[1], text)
+
 
 if __name__ == "__main__":
     unittest.main()

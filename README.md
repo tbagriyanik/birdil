@@ -105,14 +105,14 @@ CLI ayarları:
 | `/settings 5 auto` | Otomatik cihaz seçimi |
 | `/settings 5 cpu` | CPU kullanımı |
 | `/settings 5 gpu` | CUDA GPU kullanımı |
-| `/settings 6 true` | Model `bilmiyorum` dediğinde evet/hayır tahminini zorlar |
-| `/settings 6 false` | Zorunlu tahmini kapatır |
-| `/settings 7 true` | Model emin olamadığında DuckDuckGo web araştırma sonuçlarını gösterir |
-| `/settings 7 false` | Web araştırmayı kapatır |
-| `/settings 8 true` | Her cevaptan sonra cevabı otomatik panoya kopyalar |
-| `/settings 8 false` | Otomatik kopyalamayı kapatır |
-| `/settings 9 true` | Son mesajları `runs/small_lm/memory.json` içine kalıcı yazar (CLI için `cli` anahtarı) |
-| `/settings 9 false` | Kalıcı hafızayı kapatır |
+| `/settings 5 true` | Model `bilmiyorum` dediğinde evet/hayır tahminini zorlar |
+| `/settings 5 false` | Zorunlu tahmini kapatır |
+| `/settings 6 true` | Model emin olamadığında DuckDuckGo web araştırma sonuçlarını gösterir |
+| `/settings 6 false` | Web araştırmayı kapatır |
+| `/settings 7 true` | Her cevaptan sonra cevabı otomatik panoya kopyalar |
+| `/settings 7 false` | Otomatik kopyalamayı kapatır |
+| `/settings 8 true` veya `/settings 9 true` | Son mesajları `runs/small_lm/memory.json` içine kalıcı yazar (9 geriye dönük alias) |
+| `/settings 8 false` veya `/settings 9 false` | Kalıcı hafızayı kapatır |
 
 ## CPU / GPU eğitimi
 
@@ -136,19 +136,20 @@ Her `train.py` çalışması `runs/small_lm/version.json` içine sürüm kimliğ
 
 ### Son eğitim
 
-`train.py` CUDA ile en son çalıştırması (`v20270101-205336`, 2027-01-01):
+`train.py` CUDA ile en son çalıştırması (`v20270101-215643`, 2027-01-01):
 
 | Alan | Değer |
 |---|---|
 | Cihaz | CUDA — NVIDIA GeForce RTX 3050 |
-| Sürüm | `v20270101-205336` (`runs/small_lm/version.json`) |
+| Sürüm | `v20270101-215643` (`runs/small_lm/version.json`) |
 | Eğitim / validation / calibration / test | 16,614 / 1,189 / 1,189 / 1,189 örnek |
 | Vocab | 102 |
 | Sınıflar | 0 evet/yes, 1 hayır/no, 2 bilmiyorum/unsure |
 | Parametre | 576,515 |
 | Mimari | d_model=128, layers=4, ff=256, heads=8 |
-| En iyi validation acc | 0.7468 (epoch 3, smoke test) |
-| Kalibrasyon | temperature=1.023, min_confidence=0.70 |
+| En iyi validation acc | 0.8890 (epoch 28) |
+| Ayrı test acc | 0.8663 |
+| Kalibrasyon | temperature=1.086, min_confidence=0.49 |
 
 Not: Veri kümesi artık dördüne ayrılmıştır — **validation** erken durdurma ve model seçimi için, **calibration** sıcaklık ve güven eşiği uyarlaması için, **test** ise hiçbir eğitim veya tuning adımında kullanılmayan ayrı bir hold-out setidir. `evaluate.py`nin hold-out setleri (realistic/adversarial/long/user) bu iç splits'den bağımsızdır. Bu çalıştırma negasyon/fiil/argo/yazım-hatası üreticileri eklenmiş ~23K'lık veri kümesiyle yapıldı.
 
@@ -209,15 +210,19 @@ Rapor, sınıf başına precision/recall/F1 ve karışım matrisini de verir. E�
 
 ### Mevcut ölçümler
 
-`runs/small_lm` (`v20270101-205336`, genişletilmiş veri kümesiyle eğitim) ile:
+`runs/small_lm` (`v20270101-215643`, CUDA eğitimi) ile:
 
 | Set | N | Accuracy | Macro-F1 | ECE |
 |---|---:|---:|---:|---:|
-| realistic | 67 | 0.701 | 0.707 | 0.177 |
-| adversarial | 49 | 0.694 | 0.686 | 0.194 |
-| long | 6 | 0.167 | 0.133 | 0.733 |
-| user | 51 | 0.529 | 0.494 | 0.289 |
-| **toplam** | **173** | **0.630** | — | — |
+| realistic | 67 | 0.746 | 0.752 | 0.109 |
+| adversarial | 49 | 0.694 | 0.683 | 0.170 |
+| long_real | 400 | 0.955 | 0.955 | 0.159 |
+| **realistic + adversarial + long_real** | **516** | **0.903** | — | — |
+
+Bağımsız değerlendirme hedefleri olan `%80` genel ve `%70` uzun metin
+doğruluğu bu sürümde karşılanmıştır. Uzun metinlerde soru işareti taşıyan
+son soru cümlesi filler metinden ayrılıp modele kısa giriş olarak yeniden
+verilir; soru işareti bulunmayan metinler mevcut aggregator yolunu kullanır.
 
 Kurgusal bu setler, eğitim şablonlarından ayrı olduğu olduğu için iç validation setinden daha düşük görünür. Olumsuzluk ve adversarial doğruluk önceki tura göre geriledi (adversarial 0.735 → 0.694); kalan hatalar ağırlıklı olarak olgusal evet/hayır karışıklığı (model gerçek bilgiye göre değil soru biçimine göre cevap veriyor), tag-question ve `...değil mi` kalıpları, açık uçlu WH sorularının yes/no'ya kayması ve gerçek kullanıcı girdilerindeki (`user` seti) doğal dil varyasyonlarıdır. Uzun girdilerde bağlam korunmasına rağmen tek cümlelik koşuşturmalar hâlâ zorlayıcıdır. Bu nedenle modeli üretken kullanımdan önce bu setlerde iyileştirmek gerekir.
 

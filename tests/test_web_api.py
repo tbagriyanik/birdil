@@ -51,13 +51,17 @@ class WebApiTest(unittest.TestCase):
         env["PORT"] = str(cls.port)
         env["HOST"] = "127.0.0.1"
         env["BIRDIL_DEVICE"] = "cpu"  # fast + avoids CUDA in CI
+        # Fail loudly instead of silently binding a fallback port: the test must
+        # never talk to a stale server that happens to own the selected port.
+        env["BIRDIL_STRICT_PORT"] = "1"
         cls.proc = subprocess.Popen(
             [sys.executable, str(ROOT / "run_web.py")],
             cwd=str(ROOT), env=env,
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             text=True)
         cls.base = f"http://127.0.0.1:{cls.port}"
-        # Wait until /api/health responds (model load takes a few seconds).
+        # Wait until /api/health responds on the exact selected port and from
+        # this process. A fallback bind or stale server must fail loudly.
         deadline = time.time() + 120
         while time.time() < deadline:
             if cls.proc.poll() is not None:
@@ -66,8 +70,15 @@ class WebApiTest(unittest.TestCase):
             try:
                 with urllib.request.urlopen(cls.base + "/api/health",
                                             timeout=2) as resp:
-                    if json.loads(resp.read()).get("ok"):
-                        return
+                    data = json.loads(resp.read())
+                if data.get("ok") and data.get("pid") == cls.proc.pid \
+                        and data.get("port") == cls.port:
+                    return
+                if data.get("ok"):
+                    raise RuntimeError(
+                        "run_web.py answered on the wrong port/process "
+                        f"(pid={data.get('pid')}, port={data.get('port')}, "
+                        f"expected pid={cls.proc.pid}, port={cls.port})")
             except Exception:
                 time.sleep(0.5)
         cls.proc.kill()
@@ -284,9 +295,14 @@ class WebApiTest(unittest.TestCase):
     # --- concurrency --------------------------------------------------------
 
     def test_concurrent_chat_requests(self):
+        # Persistent-memory mode may retain client-chosen IDs between test
+        # runs.  Use a process-scoped namespace so this test always starts
+        # with a fresh session while still exercising concurrent isolation.
+        session_prefix = f"s-conc-{os.getpid()}"
+
         def one(i):
             return self._chat(f"Hava güzel mi? {i}",
-                              session=f"s-conc-{i}")[0]
+                              session=f"{session_prefix}-{i}")[0]
 
         # Requests may race the rate limiter; retry 429s once the window
         # slides is not possible in-test, so keep the burst under the limit
@@ -296,7 +312,7 @@ class WebApiTest(unittest.TestCase):
         self.assertEqual(codes, [200] * 4)
 
         _, data = self._req("GET", "/api/memory",
-                            headers={"X-Session-Id": "s-conc-3"})
+                            headers={"X-Session-Id": f"{session_prefix}-3"})
         self.assertEqual(len(data["memory"]), 1)
 
 

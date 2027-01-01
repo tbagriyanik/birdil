@@ -36,12 +36,16 @@ _AMBIGUITY_RES = [
     re.compile(r"\b\w*abilir\s+m[ıiuü]\w*\b", re.IGNORECASE),
     re.compile(r"\bacaba\b", re.IGNORECASE),
     re.compile(r"\b(?:perhaps|maybe)\b[^?]*\?\s*$", re.IGNORECASE),
+    # Common ASCII-only Turkish spellings and open-ended prompts.
+    re.compile(r"\b(?:olabilir|olabilir mi|olmayabilir|acaba|nasil|neden|"
+               r"ne yapalim|tahmin et|fikrim yok|bilmiyorum|emin degilim)\b",
+               re.IGNORECASE),
 ]
 
 # Open factual/WH questions cannot be answered by a yes/no classifier.
 _OPEN_FACTUAL_RE = re.compile(
     r"\b(neresi|nerede|nedir|kimdir|kim|ne zaman|kaç|hangi|hangisi|nasıl|"
-    r"neden|niçin|ne kadar|kaç tane|kaç yaşında|"
+    r"neden|niçin|ne kadar|kaç tane|kaç yaşında|ne yapalım|ne yapalim|"
     r"what|where|who|when|which|how much|how many|how old|why|how)\b",
     re.IGNORECASE,
 )
@@ -100,6 +104,9 @@ def detect_uncertainty(text: str):
         return _OPEN_FACTUAL_REASON, True
     # Short factual lookup phrases (e.g. "türkiye başkenti") without a question mark.
     tokens = value.split()
-    if len(tokens) <= 5 and _LOOKUP_RE.search(value):
+    # A lookup phrase without punctuation ("türkiye başkenti") is open
+    # factual.  A complete yes/no question ("Türkiye'nin başkenti Ankara mı?")
+    # must still reach the classifier.
+    if "?" not in value and len(tokens) <= 5 and _LOOKUP_RE.search(value):
         return _OPEN_FACTUAL_REASON, True
     return None

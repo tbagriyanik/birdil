@@ -1,5 +1,7 @@
 """Shared varied response templates for CLI and web UI."""
 
+import re
+
 RESPONSE_TEMPLATES = {
     0: {  # evet / yes
         "tr": ["Evet", "Olur", "Tamam", "Doğru", "Kesinlikle", "Tabii ki",
@@ -32,9 +34,24 @@ _last_response_idx = {(0, "tr"): -1, (0, "en"): -1,
 
 
 def is_turkish(text: str) -> bool:
-    """Heuristic: detect Turkish text by Turkish-specific characters."""
+    """Detect Turkish, including ASCII-only keyboard spellings.
+
+    Turkish users often omit diacritics (``nasıl`` -> ``nasil``).  A small
+    stop-word/suffix vocabulary is safer here than treating every ASCII word
+    as Turkish, which would misclassify English responses.
+    """
     tr_chars = set("çğıöşüÇĞİÖŞÜ")
-    return any(ch in tr_chars for ch in text)
+    if any(ch in tr_chars for ch in text):
+        return True
+    value = (text or "").casefold()
+    ascii_words = {
+        "mi", "mı", "mu", "mü", "nasil", "neden", "ne", "nerede",
+        "hangi", "hangisi", "kac", "kim", "var", "yok", "degil",
+        "evet", "hayir", "bilmiyorum", "emin", "acaba", "bugun",
+        "yarin", "simdi", "saat", "turkiye", "ankara", "istanbul",
+    }
+    words = set(re.findall(r"[a-zçğıöşü]+", value))
+    return bool(words & ascii_words)
 
 
 def get_varied_response(label_idx: int, text: str = "") -> str:

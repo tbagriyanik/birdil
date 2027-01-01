@@ -14,6 +14,38 @@ from model.small_lm import build_attention_mask
 CONTEXT_CHARS = 16
 
 _SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+")
+_CLAUSE_SPLIT = re.compile(
+    r"\s+(?:ve|ama|çünkü|because|but|so|therefore)\s+", re.IGNORECASE)
+
+# Long messages usually contain filler plus one actual question. Short
+# multi-question messages should be fed to the model unchanged, so extraction
+# only kicks in above this character threshold.
+LONG_QUESTION_MIN_CHARS = 60
+
+
+def extract_primary_question(text: str, min_chars: int = LONG_QUESTION_MIN_CHARS):
+    """Return the question clause to classify for a long message.
+
+    Sentence boundaries win when present: the final question is the user's
+    actual ask, while earlier sentences are usually context. For a single
+    run-on sentence (common in pasted text), fall back to the last clause that
+    contains a question mark. Returns ``None`` for short or question-free
+    input so normal behavior is preserved.
+    """
+    normalized = normalize_text(text)
+    if len(normalized) < min_chars:
+        return None
+
+    sentences = _split_sentences(normalized)
+    questions = [sentence for sentence in sentences if "?" in sentence]
+    if len(sentences) >= 2 and questions:
+        return questions[-1].strip()
+
+    clauses = _CLAUSE_SPLIT.split(normalized)
+    question_clauses = [clause for clause in clauses if "?" in clause]
+    if question_clauses:
+        return question_clauses[-1].strip()
+    return None
 
 
 def _split_sentences(text: str):
@@ -144,6 +176,31 @@ def predict_text(text, model, tokenizer, device="cpu", context_chars=CONTEXT_CHA
         token_count += int(mask.sum().item())
 
     if is_chunked:
+        # Long inputs commonly contain several neutral filler chunks and one
+        # question-bearing chunk.  Do not let filler votes drown that signal.
+        # Keep the learned aggregator as a fallback for text without an
+        # explicit question mark.
+        question_infos = [info for info, pair in zip(chunk_infos, pairs)
+                          if "?" in pair[0]]
+        if question_infos:
+            # The final explicit question is usually the user's actual ask;
+            # earlier question marks are often quoted or distractors.
+            selected_index = max(i for i, pair in enumerate(pairs)
+                                 if "?" in pair[0])
+            selected_text = pairs[selected_index][0]
+            # Re-score the final question sentence without surrounding filler.
+            question_parts = re.findall(r"[^.!?]*\?", selected_text)
+            focused = question_parts[-1].strip() if question_parts else selected_text
+            ids = torch.tensor([tokenizer.encode(focused)], dtype=torch.long,
+                               device=device)
+            mask = build_attention_mask(ids, tokenizer.pad_id)
+            with torch.inference_mode():
+                _, focused_probs = model.predict(ids, mask)
+            probabilities = focused_probs[0].tolist()
+            token_count += int(mask.sum().item())
+            label = int(max(range(len(probabilities)),
+                            key=lambda i: probabilities[i]))
+            return label, probabilities, token_count, is_chunked
         aggregator = getattr(model, "_aggregator", None)
         if isinstance(aggregator, ChunkAggregator):
             probabilities = aggregator.combine(
