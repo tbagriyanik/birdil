@@ -17,7 +17,9 @@ Türkçe ve İngilizce metinleri üç sınıfa ayıran küçük Transformer'ın
 tarayıcıda çalışan demosu: **evet / hayır / bilmiyorum**.
 
 Model ağırlıkları: [tbagriyanik/birdil-small-lm](https://huggingface.co/tbagriyanik/birdil-small-lm)
-(~576K parametre, karakter tokenizer, MIT lisansı)
+(~3,3M parametre, karakter tokenizer, MIT lisansı)
+
+Canlı demo: https://birdil.onrender.com
 
 Matematik ifadeleri, birim dönüşümleri ve kelime soruları modelden önce
 deterministik çözücülerle yanıtlanır. Güven eşiği altındaki tahminler

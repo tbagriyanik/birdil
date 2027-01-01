@@ -258,7 +258,7 @@ https://huggingface.co/tbagriyanik/birdil-small-lm (MIT lisansı)
 - Train/eval metin çakışması ve anlamsal benzerlik (`data/similarity.py`) kontrol edilir.
 - Eval kümesi sınıf başına dengeli tutulur; `realistic`, `adversarial`, `long` ve gerçek kullanıcı tarzı `user` setleri ayrıdır.
 - Karakter tabanlı tokenizer harici tokenizer gerektirmez.
-- Model 4 katmanlı Transformer encoder ve 3 sınıflı linear head kullanır.
+- Model 6 katmanlı Transformer encoder ve 3 sınıflı linear head kullanır.
 
 ## Dosya yapısı
 

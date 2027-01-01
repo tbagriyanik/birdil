@@ -47,7 +47,7 @@ with gr.Blocks(title="birdil Chat") as demo:
     gr.Markdown(
         "# birdil\n"
         "Türkçe/İngilizce metinleri **evet / hayır / bilmiyorum** olarak "
-        "sınıflandıran küçük Transformer (~576K parametre). "
+        "sınıflandıran küçük Transformer (~3,3M parametre). "
         "Matematik ve birim soruları önce deterministik çözücüyle yanıtlanır."
     )
     chat = gr.ChatInterface(
