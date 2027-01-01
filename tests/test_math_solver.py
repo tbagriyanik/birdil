@@ -53,6 +53,47 @@ class MathSolverTests(unittest.TestCase):
         self.assertEqual(result["label_id"], 0)
         self.assertEqual(result["yes_no_answer"], "Evet")
 
+    def test_trig_degrees_but_radians_for_pi_and_decimals(self):
+        result = solve_math_text("sin(90) = 1 mi")
+        self.assertIsNotNone(result)
+        self.assertEqual(result["label_id"], 0)
+        self.assertEqual(result["reason"], "1 = 1")
+
+        result = solve_math_text("sin(90 derece) = 1")
+        self.assertIsNotNone(result)
+        self.assertEqual(result["label_id"], 0)
+
+        result = solve_math_text("sin(pi / 2) kaç")
+        self.assertIsNotNone(result)
+        self.assertTrue(math.isclose(float(result["answer"]), 1.0))
+
+        result = solve_math_text("sin(1.5708)")
+        self.assertIsNotNone(result)
+        self.assertTrue(math.isclose(float(result["answer"]), 1.0, abs_tol=1e-3))
+
+        result = solve_math_text("cos(0) = 0 mi")
+        self.assertIsNotNone(result)
+        self.assertEqual(result["label_id"], 1)
+        self.assertEqual(result["reason"], "1 ≠ 0")
+
+    def test_claim_suffix_flips_negated_statements(self):
+        cases = [
+            ("2+2=4 dogru mu", 0, False),
+            ("2+2=4 doğru", 0, False),
+            ("5*5=25 degil mi", 1, True),
+            ("5*5=25 değil mi", 1, True),
+            ("2+2=5 dogru mu", 1, False),
+            ("5*5=26 degil mi", 0, True),
+            ("2+2=4 degil mi", 1, True),
+        ]
+        for text, expected_label, expected_negated in cases:
+            with self.subTest(text=text):
+                result = solve_math_text(text)
+                self.assertIsNotNone(result)
+                self.assertEqual(result["label_id"], expected_label)
+                self.assertEqual(result["details"]["claim_negated"],
+                                 expected_negated)
+
     def test_random_returns_a_value_in_the_requested_range(self):
         result = solve_math_text("random(2, 5) kaç")
         self.assertIsNotNone(result)

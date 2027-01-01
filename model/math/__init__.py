@@ -22,8 +22,8 @@ from typing import Optional
 from .parser import expand_math_continuation
 
 from .arithmetic import (
-    _safe_eval, _solve_number_list, _solve_number_properties,
-    _solve_ratio_discount_time,
+    _apply_trig_degrees, _safe_eval, _solve_number_list,
+    _solve_number_properties, _solve_ratio_discount_time,
 )
 from .equations import _solve_equation
 from .fractions import _solve_fraction
@@ -40,6 +40,37 @@ from .parser import (
 import ast
 import math
 import re
+
+_CLAIM_PARTICLE = r"(?:\s+(?:mi|mı|mu|mü))?"
+_NEGATED_CLAIM_RE = re.compile(
+    r"\s+(?:"
+    r"(?:doğru|dogru)\s+(?:değil|degil)" + _CLAIM_PARTICLE +
+    r"|(?:değil|degil)" + _CLAIM_PARTICLE +
+    r"|(?:yanlış|yanlis)" + _CLAIM_PARTICLE +
+    r"|not\s+true|false"
+    r"|incorrect" + _CLAIM_PARTICLE +
+    r")\s*\??$",
+    re.IGNORECASE,
+)
+_POSITIVE_CLAIM_RE = re.compile(
+    r"\s+(?:doğru|dogru|correct|true)" + _CLAIM_PARTICLE + r"\s*\??$",
+    re.IGNORECASE,
+)
+
+
+def _split_claim_suffix(text: str) -> tuple:
+    """Strip a trailing 'doğru mu / değil mi / false' claim suffix.
+
+    Returns ``(core_text, negated)``. The equality solver evaluates the
+    underlying statement and flips the yes/no answer for negated claims.
+    """
+    match = _NEGATED_CLAIM_RE.search(text)
+    if match:
+        return text[:match.start()].rstrip(), True
+    match = _POSITIVE_CLAIM_RE.search(text)
+    if match:
+        return text[:match.start()].rstrip(), False
+    return text, False
 
 
 def solve_math_text(text: str) -> Optional[dict]:
@@ -124,7 +155,9 @@ def solve_math_text(text: str) -> Optional[dict]:
     if result_match:
         expression = result_match.group("expression").strip()
         try:
-            calculated = _safe_eval(ast.parse(expression, mode="eval").body)
+            eval_expression = _apply_trig_degrees(expression)
+            calculated = _safe_eval(
+                ast.parse(eval_expression, mode="eval").body)
             comparison_match = re.fullmatch(
                 r"\s*(?:equals?\s+|=)\s*(-?(?:\d+(?:\.\d+)?|\.\d+))\s*",
                 normalized[len(expression):],
@@ -182,20 +215,21 @@ def solve_math_text(text: str) -> Optional[dict]:
     formula_result = _solve_science_formula(normalized, english)
     if formula_result is not None:
         return formula_result
-    normalized = re.sub(
+    claim_core, negated = _split_claim_suffix(normalized)
+    claim_core = re.sub(
         r"\b(is|mi|mı|mu|mü|midir|mıdır|mudur|müdür|m|mid|mıd|mud|müd)\b",
-        " ", normalized,
+        " ", claim_core,
     )
-    normalized = re.sub(r"\s+", " ", normalized).strip()
-    match = _EQUALITY_RE.match(normalized)
-    if not match and _MATH_FUNCTION_RE.search(normalized):
+    claim_core = re.sub(r"\s+", " ", claim_core).strip()
+    match = _EQUALITY_RE.match(claim_core)
+    if not match and _MATH_FUNCTION_RE.search(claim_core):
         match = re.match(
             r"^(?P<left>.+?)\s*(?:=|==)\s*(?P<right>-?(?:\d+(?:\.\d+)?|\.\d+))$",
-            normalized,
+            claim_core,
         )
     if not match:
         # Try the "a op b c" pattern without equals sign
-        match = _MATH_NO_EQ_RE.match(normalized)
+        match = _MATH_NO_EQ_RE.match(claim_core)
         if not match:
             return None
 
@@ -203,31 +237,36 @@ def solve_math_text(text: str) -> Optional[dict]:
     right_text = match.group("right").strip()
     probs = [0.0, 0.0, 0.0]
     try:
-        tree = ast.parse(left_text, mode="eval")
-        calculated = _safe_eval(tree.body)
+        left_eval = _apply_trig_degrees(left_text)
+        calculated = _safe_eval(
+            ast.parse(left_eval, mode="eval").body)
         expected = _parse_number(right_text)
         correct = math.isclose(calculated, expected, rel_tol=1e-9, abs_tol=1e-9)
-        label_id = 0 if correct else 1
+        label_id = 0 if correct != negated else 1
         probs[label_id] = 1.0
         answer = _result_text(label_id, english)
+        reason = (f"{calculated:g} {'=' if correct else '≠'} {expected:g}")
+        if negated:
+            reason = (f"ifade {calculated:g} {'=' if correct else '≠'} {expected:g}; "
+                      f"'değil mi' sorusu "
+                      f"{'evet' if not correct else 'hayır'}")
         return {
             "label_id": label_id,
-            "label": "evet/yes" if correct else "hayır/no",
-            "display_label": ("Evet" if correct else "Hayır") if not english else (
-                "Yes" if correct else "No"
-            ),
+            "label": "evet/yes" if label_id == 0 else "hayır/no",
+            "display_label": ("Evet" if label_id == 0 else "Hayır")
+            if not english else ("Yes" if label_id == 0 else "No"),
             "confidence": 1.0,
             "below_threshold": False,
             "raw_label_id": label_id,
             "forced_prediction": False,
             "probs": [{"id": i, "name": n, "prob": probs[i]}
                       for i, n in enumerate(("evet/yes", "hayır/no", "bilmiyorum/unsure"))],
-            "reason": f"{calculated:g} = {expected:g}" if correct else f"{calculated:g} ≠ {expected:g}",
+            "reason": reason,
             "answer": answer,
             "answer_is_result": False,
             "answer_type": "text",
             "text_result": False,
-            "details": {},
+            "details": {"claim_negated": negated},
             "yes_no_answer": answer,
             "math": True,
             "math_result": False,

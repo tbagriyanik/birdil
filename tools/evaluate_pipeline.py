@@ -347,8 +347,9 @@ def main(argv=None):
             json_path = os.path.abspath(args.json)
             md_path = os.path.splitext(json_path)[0] + ".md"
         else:
-            json_path, md_path = report_paths(args.report_dir, "pipeline_eval",
-                                             version, time.strftime("%Y%m%d-%H%M%S"))
+            json_path, md_path = report_paths(
+                args.report_dir, "pipeline_eval", version,
+                f"{time.strftime('%Y%m%d-%H%M%S')}-{args.threshold:g}")
         os.makedirs(os.path.dirname(json_path), exist_ok=True)
         with open(json_path, "w", encoding="utf-8") as f:
             json.dump(report, f, ensure_ascii=False, indent=2)

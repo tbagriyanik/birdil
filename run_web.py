@@ -765,6 +765,9 @@ HTML_PAGE = r"""<!DOCTYPE html>
   .answer-main.verdict-text-0 { color: var(--yes); }
   .answer-main.verdict-text-1 { color: var(--no); }
   .answer-main.verdict-text-2 { color: var(--unsure); }
+  .answer-copyable { cursor: copy; }
+  .answer-copyable:hover { text-decoration: underline; text-decoration-style: dotted; }
+  .answer-copyable.copied { color: var(--yes) !important; }
   .answer-note {
     font-size: 12px;
     line-height: 1.4;
@@ -858,10 +861,32 @@ HTML_PAGE = r"""<!DOCTYPE html>
     display: flex;
     flex-direction: column;
     gap: 6px;
-    padding: 8px 10px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
+    border-top: 1px solid var(--border);
+    padding-top: 7px;
+  }
+  .web-results > summary {
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--muted);
+    user-select: none;
+    list-style: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .web-results > summary::-webkit-details-marker { display: none; }
+  .web-results > summary::before {
+    content: "▸";
+    font-size: 10px;
+    transition: transform 120ms ease;
+  }
+  .web-results[open] > summary::before { transform: rotate(90deg); }
+  .web-results > summary:hover { color: var(--text-2); }
+  .web-results-body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
   }
   .web-results .wr-title {
     font-size: 12.5px;
@@ -991,7 +1016,18 @@ HTML_PAGE = r"""<!DOCTYPE html>
     scrollbar-gutter: stable;
     overscroll-behavior: contain;
   }
-  aside.hidden { display: none; }
+  aside.hidden {
+    display: none;
+  }
+  aside {
+    transition: opacity 180ms ease, transform 180ms ease, visibility 180ms;
+  }
+  .msg-row, .web-results, .answer-details {
+    animation: fade-in 220ms ease both;
+  }
+  .loading-row.fade-out { animation: fade-out 180ms ease forwards; }
+  @keyframes fade-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fade-out { to { opacity: 0; transform: translateY(-4px); } }
   .aside-head {
     padding: 16px 18px 12px;
     border-bottom: 1px solid var(--border);
@@ -1564,7 +1600,14 @@ function addUserMessage(text) {
   const row = document.createElement("div");
   row.className = "msg-row user";
   const bubble = document.createElement("div");
-  bubble.className = "bubble-user";
+  bubble.className = "bubble-user answer-copyable";
+  bubble.title = t.copy;
+  bubble.addEventListener("click", async () => {
+    if (await copyText(text)) {
+      bubble.classList.add("copied");
+      setTimeout(() => bubble.classList.remove("copied"), 1500);
+    }
+  });
   bubble.textContent = text;
   row.appendChild(bubble);
 
@@ -1584,7 +1627,7 @@ function addUserMessage(text) {
       }, 1500);
     }
   });
-  row.appendChild(copyBtn);
+  // The message bubble itself is the copy target.
 
   streamEl.appendChild(row);
   messagesEl.scrollTop = messagesEl.scrollHeight;
@@ -1593,12 +1636,17 @@ function addUserMessage(text) {
 function renderWebResults(card, data) {
   const t = I18N[currentSettings.language] || I18N.tr;
   if (!Array.isArray(data.web_results) || !data.web_results.length) return;
-  const box = document.createElement("div");
+  const box = document.createElement("details");
   box.className = "web-results";
-  const cap = document.createElement("div");
+  box.open = persistentPanelOpen("web", false);
+  rememberPanelState("web", box);
+  const cap = document.createElement("summary");
   cap.className = "meta";
-  cap.innerHTML = "🔍 " + t.webResults;
+  cap.textContent = "🔍 " + t.webResults;
   box.appendChild(cap);
+  const body = document.createElement("div");
+  body.className = "web-results-body";
+  box.appendChild(body);
   data.web_results.forEach((item) => {
     const link = document.createElement("a");
     link.className = "wr-title";
@@ -1606,18 +1654,18 @@ function renderWebResults(card, data) {
     link.target = "_blank";
     link.rel = "noopener noreferrer";
     link.textContent = item.title || item.url || "";
-    box.appendChild(link);
+    body.appendChild(link);
     if (item.snippet) {
       const snip = document.createElement("div");
       snip.className = "wr-snippet";
       snip.textContent = item.snippet;
-      box.appendChild(snip);
+      body.appendChild(snip);
     }
     if (item.url) {
       const url = document.createElement("div");
       url.className = "wr-url";
       url.textContent = item.url;
-      box.appendChild(url);
+      body.appendChild(url);
     }
   });
   card.appendChild(box);
@@ -1636,7 +1684,9 @@ function addBotMessage(data) {
 
   const confidence = Number(data.confidence);
   const tokensPerSec = Number(data.tokens_per_sec);
-  const labelText = data.display_label || data.label || "";
+  // A solved math expression is a calculated result, not an unsure class.
+  // Do not show the classifier's fallback label ("Bilmiyorum") beside it.
+  const labelText = data.answer_is_result ? "" : (data.display_label || data.label || "");
   const mainText = data.answer || labelText;
   const sameLabel = labelText.toLowerCase() === mainText.toLowerCase();
 
@@ -1669,13 +1719,28 @@ function addBotMessage(data) {
       }, 1500);
     }
   });
-  head.appendChild(copyBtn);
   card.appendChild(head);
 
   if (mainText) {
     const main = document.createElement("div");
-    main.className = `answer-main verdict-text-${data.label_id}`;
+    main.className = `answer-main verdict-text-${data.label_id} answer-copyable`;
     main.textContent = mainText;
+    main.title = t.copy;
+    main.setAttribute("role", "button");
+    main.setAttribute("tabindex", "0");
+    const copyAnswer = async () => {
+      if (await copyText(mainText)) {
+        main.classList.add("copied");
+        setTimeout(() => main.classList.remove("copied"), 1500);
+      }
+    };
+    main.addEventListener("click", copyAnswer);
+    main.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        copyAnswer();
+      }
+    });
     card.appendChild(main);
   }
 
@@ -1766,7 +1831,8 @@ function addBotMessage(data) {
     details.className = "answer-details";
     // Show response details by default so the explanation/distribution is
     // immediately visible; users can still collapse it with the summary.
-    details.open = true;
+    details.open = persistentPanelOpen("details", true);
+    rememberPanelState("details", details);
     const summary = document.createElement("summary");
     summary.textContent = t.details;
     details.appendChild(summary);
@@ -1856,6 +1922,20 @@ function parseBoolSetting(value) {
   if (["true", "1", "yes", "evet", "on"].includes(v)) return true;
   if (["false", "0", "no", "hayır", "off"].includes(v)) return false;
   return null;
+}
+
+function persistentPanelOpen(key, fallback) {
+  try {
+    const value = localStorage.getItem(`birdil_panel_${key}`);
+    return value === null ? fallback : value === "1";
+  } catch (_) { return fallback; }
+}
+
+function rememberPanelState(key, element) {
+  element.addEventListener("toggle", () => {
+    try { localStorage.setItem(`birdil_panel_${key}`, element.open ? "1" : "0"); }
+    catch (_) {}
+  });
 }
 
 function syncSettingsUI(data) {
@@ -2005,6 +2085,7 @@ function showLoading() {
   const row = document.createElement("div");
   row.className = "msg-row bot";
   row.id = "loadingRow";
+  row.className = "msg-row bot loading-row";
   const indicator = document.createElement("div");
   indicator.className = "loading-indicator";
   indicator.setAttribute("role", "status");
@@ -2027,8 +2108,10 @@ function showLoading() {
 
 function hideLoading() {
   if (!loadingRow) return;
-  loadingRow.remove();
+  const row = loadingRow;
   loadingRow = null;
+  row.classList.add("fade-out");
+  setTimeout(() => row.remove(), 180);
 }
 
 async function submitQuestion(text) {
@@ -2449,7 +2532,18 @@ class Handler(BaseHTTPRequestHandler):
                         k: v for k, v in updated.items()
                         if v != SETTINGS.get(k)}
                     if session:
-                        SESSION_SETTINGS[session] = SESSION_SETTINGS.get(session, {}) | overrides
+                        # Remove cleared overrides; otherwise switching a
+                        # setting back to the global value would leave the old
+                        # per-session value shadowing it on the next request.
+                        session_overrides = dict(SESSION_SETTINGS.get(session, {}))
+                        for key in list(session_overrides):
+                            if key not in overrides:
+                                session_overrides.pop(key, None)
+                        session_overrides.update(overrides)
+                        if session_overrides:
+                            SESSION_SETTINGS[session] = session_overrides
+                        else:
+                            SESSION_SETTINGS.pop(session, None)
                         # Resize only this session's context
                         ctx = _get_context(session, create=True)
                         if ctx is not None:

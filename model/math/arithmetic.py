@@ -152,6 +152,57 @@ def _safe_eval(node: ast.AST) -> float:
     raise ValueError("unsupported expression")
 
 
+_TRIG_CALL_RE = re.compile(r"\b(sin|cos|tan)\s*\(([^()]*)\)", re.IGNORECASE)
+_DEGREE_UNIT_RE = re.compile(r"(derece|degrees?|deg\b|°)", re.IGNORECASE)
+_PLAIN_NUMERIC_EXPR_RE = re.compile(
+    r"^[\d\s+\-*/().,×÷]+$")
+
+
+def _strip_degree_units(argument: str) -> str:
+    cleaned = re.sub(r"\s*(?:derece|degrees?|deg)\b\.?", "", argument,
+                     flags=re.IGNORECASE)
+    cleaned = cleaned.replace("°", "").strip()
+    return re.sub(r"\s+", " ", cleaned)
+
+
+def _trig_argument_is_degrees(argument: str) -> bool:
+    if _DEGREE_UNIT_RE.search(argument):
+        return True
+    # pi/e expressions are radians by convention (e.g. sin(pi / 2)).
+    if re.search(r"\b(pi|π|e)\b", argument, re.IGNORECASE):
+        return False
+    normalized = (argument.replace("×", "*").replace("÷", "/")
+                   .replace(",", "."))
+    if not _PLAIN_NUMERIC_EXPR_RE.fullmatch(normalized):
+        return False
+    # Decimals are treated as radians unless an explicit unit was given; this
+    # keeps sin(1.5708) working while sin(90) is read as 90 degrees.
+    if "." in normalized:
+        return False
+    return True
+
+
+def _apply_trig_degrees(expression: str) -> str:
+    """Convert plain-number sin/cos/tan arguments from degrees to radians.
+
+    The app receives "sin(90) = 1" from users who mean degrees, while
+    "sin(pi / 2)" and decimal radian values stay in radians.
+    """
+
+    def replace(match: re.Match) -> str:
+        name, argument = match.group(1), match.group(2)
+        if _trig_argument_is_degrees(argument):
+            argument = _strip_degree_units(argument)
+            argument = f"({argument} * pi / 180)"
+        return f"{name}({argument})"
+
+    previous = None
+    while previous != expression:
+        previous = expression
+        expression = _TRIG_CALL_RE.sub(replace, expression)
+    return expression
+
+
 def _list_value(kind: str, numbers: list) -> float:
     if kind == "average":
         return sum(numbers) / len(numbers)
