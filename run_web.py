@@ -14,13 +14,12 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import torch
-
 ROOT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT_DIR))
 
-from model.small_lm import build_attention_mask, load_model, resolve_device
-from model.math_solver import solve_math_text
+from model.predict import predict_text
+from model.small_lm import load_model, resolve_device
+from model.math_solver import expand_math_continuation, solve_math_text
 
 MODEL_DIR = ROOT_DIR / "runs" / "small_lm"
 SETTINGS_FILE = MODEL_DIR / "settings.json"
@@ -33,6 +32,7 @@ DEFAULT_SETTINGS = {
     "max_memory": 10,
     "language": "tr",
     "device": "auto",
+    "force_prediction": False,
 }
 
 
@@ -47,6 +47,7 @@ def load_settings() -> dict:
         except (OSError, json.JSONDecodeError):
             pass
     settings["show_distribution"] = bool(settings.get("show_distribution", True))
+    settings["force_prediction"] = bool(settings.get("force_prediction", False))
     try:
         settings["min_confidence"] = max(0.0, min(1.0, float(settings.get("min_confidence", 0.3))))
     except (TypeError, ValueError):
@@ -77,6 +78,8 @@ except (ValueError, RuntimeError):
     DEVICE = resolve_device("auto")
 MODEL, TOKENIZER, LABEL_NAMES = load_model(str(MODEL_DIR), device=str(DEVICE))
 MEMORY = deque(maxlen=SETTINGS["max_memory"])
+PENDING_MATH = ""
+LAST_MATH_RESULT = ""
 STATE_LOCK = threading.RLock()
 
 # Inline static assets keep the project dependency-free and make the web app
@@ -103,7 +106,7 @@ MANIFEST = """{
     {"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}
   ]
 }"""
-SERVICE_WORKER = """const CACHE = "birdil-shell-v2";
+SERVICE_WORKER = """const CACHE = "birdil-shell-v4";
 const ASSETS = ["/", "/manifest.webmanifest", "/icon.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -409,26 +412,26 @@ HTML_PAGE = r"""<!DOCTYPE html>
 
   .dist {
     display: flex;
-    flex-direction: column;
-    gap: 5px;
-    padding: 8px 12px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    padding: 6px 10px;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 8px;
   }
   .bar-row {
-    display: grid;
-    grid-template-columns: 118px 1fr 38px;
+    display: inline-flex;
     align-items: center;
-    gap: 10px;
-    font-size: 11.5px;
+    gap: 4px;
+    font-size: 11px;
     color: var(--text-2);
     font-variant-numeric: tabular-nums;
   }
-  .bar-row .pct {
-    text-align: right;
-    color: var(--muted);
-  }
+  .bar-row .pct { color: var(--muted); }
+  .bar-row::after { content: "·"; color: var(--border-strong); margin-left: 8px; }
+  .bar-row:last-child::after { content: ""; margin-left: 0; }
+  .bar-track { display: none; }
   .bar-track {
     height: 4px;
     background: var(--surface-2);
@@ -682,13 +685,22 @@ HTML_PAGE = r"""<!DOCTYPE html>
         </div>
         <div class="field">
           <div class="field-row">
+            <label for="forcePrediction" id="lblForcePrediction">AI tahminini zorla</label>
+            <label class="switch">
+              <input id="forcePrediction" type="checkbox" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-row">
             <label for="minConf" id="lblMinConf">Min. güven eşiği</label>
             <span class="val-pill" id="minConfVal">0.30</span>
           </div>
           <input id="minConf" type="range" min="0" max="1" step="0.05" />
         </div>
         <div class="field">
-          <label for="maxMem" id="lblMaxMem">Hafıza boyutu</label>
+          <label for="maxMem" id="lblMaxMem">Saklanacak son mesaj sayısı</label>
           <input id="maxMem" type="number" min="1" max="100" />
         </div>
         <div class="field">
@@ -716,16 +728,41 @@ const I18N = {
     emptyTitle: "Nasıl yardımcı olabilirim?",
     emptyDesc: "Evet, hayır veya bilmiyorum olarak sınıflandırmak için bir soru yazın.",
     chips: ["Hava güzel mi?", "Telefonun yok mu?", "2+2 = 4 midir?", "What time is it?"],
+    memoryEmpty: "Hafıza boş.",
+    memoryTitle: "Son konuşmalar:",
+    helpTitle: "Komutlar:",
+    statusTitle: "Birdil durumu:",
+    commandHelp: "/help yardımı gösterir; /status model durumunu; /memory son konuşmaları; /reset hafızayı temizler; /settings ayarları açar.",
+    statusDevice: "Cihaz",
+    statusModel: "Model",
+    statusMemory: "Hafıza",
+    statusTokenizer: "Tokenizer uzunluğu",
+    commandError: "Bilinmeyen komut. Komutları görmek için /help yazın.",
     settings: "Ayarlar",
     showDist: "Olasılık dağılımı",
+    forcePrediction: "AI tahminini zorla",
     minConf: "Min. güven eşiği",
-    maxMem: "Hafıza boyutu",
+    maxMem: "Saklanacak son mesaj sayısı",
     lang: "Dil",
     save: "Kaydet",
     saved: "Kaydedildi",
     cleared: "Hafıza temizlendi",
     conf: "güven",
-    lowConf: "Düşük güven (eşik altı)"
+    wordCount: "Kelime bilgisi",
+    lowConf: "Düşük güven (eşik altı)",
+    forced: "AI tahmini zorlandı",
+    estimate: "Hesaplanan sonuç",
+    calculation: "Hesaplama / karşılaştırma",
+    yesNo: "Evet / Hayır cevabı",
+    letterCount: "Harf sayısı",
+    countedLetters: "Sayılan harfler",
+    requestedPosition: "İstenen sıra",
+    valueDetails: "Değerler",
+    vowels: "Sesli harf",
+    consonants: "Ünsüz harf",
+    "sesli harf": "Sesli harf",
+    "ünsüz harf": "Ünsüz harf",
+    harf: "Harf"
   },
   en: {
     install: "Install",
@@ -735,21 +772,49 @@ const I18N = {
     emptyTitle: "What would you like to ask?",
     emptyDesc: "Enter a question to classify it as yes, no, or unsure.",
     chips: ["Is the weather nice?", "Do you not have a phone?", "Is 2+2 equal to 4?", "Saat kaç?"],
+    memoryEmpty: "Memory is empty.",
+    memoryTitle: "Recent conversations:",
+    helpTitle: "Commands:",
+    statusTitle: "Birdil status:",
+    commandHelp: "/help shows commands; /status shows model status; /memory shows recent conversations; /reset clears memory; /settings opens settings.",
+    statusDevice: "Device",
+    statusModel: "Model",
+    statusMemory: "Memory",
+    statusTokenizer: "Tokenizer length",
+    commandError: "Unknown command. Type /help to see commands.",
     settings: "Settings",
     showDist: "Show distribution",
+    forcePrediction: "Force AI prediction",
     minConf: "Min. confidence",
-    maxMem: "Memory size",
+    maxMem: "Number of recent messages to keep",
     lang: "Language",
     save: "Save",
     saved: "Saved",
     cleared: "Memory cleared",
     conf: "confidence",
-    lowConf: "Low confidence (below threshold)"
+    wordCount: "Word details",
+    lowConf: "Low confidence (below threshold)",
+    forced: "AI prediction was forced",
+    estimate: "Calculated result",
+    calculation: "Calculation / comparison",
+    yesNo: "Yes / No answer",
+    letterCount: "Letter count",
+    countedLetters: "Counted letters",
+    requestedPosition: "Requested position",
+    valueDetails: "Values",
+    vowels: "Vowels",
+    consonants: "Consonants",
+    letters: "Letters",
+    vowel: "Vowels",
+    consonant: "Consonants"
   }
 };
 
 let currentSettings = { show_distribution: true, min_confidence: 0.3, max_memory: 10, language: "tr" };
 let installPrompt = null;
+let questionHistory = [];
+let historyIndex = 0;
+let draftQuestion = "";
 
 const messagesEl = document.getElementById("messages");
 const streamEl = document.getElementById("stream");
@@ -761,6 +826,7 @@ const themeBtn = document.getElementById("themeBtn");
 const settingsPanel = document.getElementById("settingsPanel");
 const toggleSettingsBtn = document.getElementById("toggleSettingsBtn");
 const showDistEl = document.getElementById("showDist");
+const forcePredictionEl = document.getElementById("forcePrediction");
 const minConfEl = document.getElementById("minConf");
 const minConfValEl = document.getElementById("minConfVal");
 const maxMemEl = document.getElementById("maxMem");
@@ -819,10 +885,12 @@ function applyLang(lang) {
   questionInput.placeholder = t.placeholder;
   document.getElementById("settingsTitle").textContent = t.settings;
   document.getElementById("lblShowDist").textContent = t.showDist;
+  document.getElementById("lblForcePrediction").textContent = t.forcePrediction;
   document.getElementById("lblMinConf").textContent = t.minConf;
   document.getElementById("lblMaxMem").textContent = t.maxMem;
   document.getElementById("lblLang").textContent = t.lang;
   document.getElementById("saveSettingsBtn").textContent = t.save;
+  statusMsgEl.style.color = "";
   if (document.getElementById("emptyHint")) renderEmptyState();
 }
 
@@ -850,23 +918,106 @@ function addBotMessage(data) {
   const head = document.createElement("div");
   head.className = "answer-head";
 
+  const confidence = Number(data.confidence);
+  const tokensPerSec = Number(data.tokens_per_sec);
   const verdict = document.createElement("span");
   verdict.className = `verdict verdict-${data.label_id}`;
   verdict.innerHTML = `<span class="dot"></span>`;
-  verdict.appendChild(document.createTextNode(data.label));
+  verdict.appendChild(document.createTextNode(data.display_label || data.label));
   head.appendChild(verdict);
 
   const meta = document.createElement("span");
   meta.className = "meta";
-  meta.textContent = `${data.confidence.toFixed(2)} ${t.conf} · ${data.tokens_per_sec.toFixed(0)} tok/s`;
+  meta.textContent = `${(Number.isFinite(confidence) ? confidence : 0).toFixed(2)} ${t.conf} · ${(Number.isFinite(tokensPerSec) ? tokensPerSec : 0).toFixed(0)} tok/s`;
   head.appendChild(meta);
   card.appendChild(head);
+
+  if (data.answer_is_result) {
+    const answer = document.createElement("div");
+    answer.className = "warn";
+    answer.textContent = `${t.estimate}: ${data.answer}`;
+    card.appendChild(answer);
+  }
+  if (data.yes_no_answer) {
+    const verdictAnswer = document.createElement("div");
+    verdictAnswer.className = "warn";
+    verdictAnswer.textContent = `${t.yesNo}: ${data.yes_no_answer}`;
+    card.appendChild(verdictAnswer);
+  }
+  if (data.math && data.reason && (!data.math_result || data.reason !== data.answer)) {
+    const calculation = document.createElement("div");
+    calculation.className = "meta";
+    calculation.textContent = `${t.calculation}: ${data.reason}`;
+    card.appendChild(calculation);
+  }
+  if (data.details && Object.keys(data.details).length) {
+    const details = document.createElement("div");
+    details.className = "meta";
+    const detailParts = [];
+    if (data.details.formula) {
+      detailParts.push(data.details.formula);
+    }
+    if (data.details.letter_count !== undefined) {
+      detailParts.push(`${t.letterCount}: ${data.details.letter_count}`);
+    }
+    if (data.details.counted_letters) {
+      detailParts.push(`${t.countedLetters}: ${data.details.counted_letters.join(" ")}`);
+    }
+    if (data.details.count !== undefined && data.details.kind) {
+      detailParts.push(`${t[data.details.kind] || data.details.kind}: ${data.details.count}`);
+    }
+    if (data.details.requested_index !== undefined) {
+      detailParts.push(`${t.requestedPosition}: ${data.details.requested_index}`);
+    }
+    if (data.details.source_value !== undefined) {
+      detailParts.push(`${t.valueDetails}: ${data.details.source_value} ${data.details.source_unit} → ${data.details.converted_value} ${data.details.target_unit}`);
+    }
+    if (detailParts.length) {
+      details.textContent = detailParts.join(" · ");
+      card.appendChild(details);
+    }
+  }
+
+  if (data.error) {
+    const error = document.createElement("div");
+    error.className = "warn";
+    error.textContent = data.error;
+    card.appendChild(error);
+  }
+
+  if (data.text_result) {
+    if (data.details && data.details.word) {
+      const wordDetails = document.createElement("div");
+      wordDetails.className = "meta";
+      const parts = [`${t.wordCount}: ${data.details.word}`];
+      if (data.details.letter_count !== undefined) {
+        parts.push(`${t.letterCount}: ${data.details.letter_count}`);
+      }
+      if (data.details.counted_letters) {
+        parts.push(`${t.countedLetters}: ${data.details.counted_letters.join(" ")}`);
+      }
+      if (data.details.count !== undefined && data.details.kind) {
+        parts.push(`${t[data.details.kind] || data.details.kind}: ${data.details.count}`);
+      }
+      if (data.details.requested_index !== undefined) {
+        parts.push(`${t.requestedPosition}: ${data.details.requested_index}`);
+      }
+      wordDetails.textContent = parts.join(" · ");
+      card.appendChild(wordDetails);
+    }
+  }
 
   if (data.below_threshold) {
     const warn = document.createElement("div");
     warn.className = "warn";
     warn.textContent = t.lowConf;
     card.appendChild(warn);
+  }
+  if (data.forced_prediction) {
+    const forced = document.createElement("div");
+    forced.className = "warn";
+    forced.textContent = t.forced;
+    card.appendChild(forced);
   }
 
   if (currentSettings.show_distribution && data.probs) {
@@ -875,11 +1026,12 @@ function addBotMessage(data) {
     data.probs.forEach((p, idx) => {
       const barRow = document.createElement("div");
       barRow.className = "bar-row";
-      barRow.innerHTML = `
-        <span>${p.name}</span>
-        <div class="bar-track"><div class="bar-fill bar-${idx}" style="width:${(p.prob * 100).toFixed(1)}%"></div></div>
-        <span class="pct">${(p.prob * 100).toFixed(0)}%</span>
-      `;
+      const name = document.createElement("span");
+      name.textContent = p.name;
+      const pct = document.createElement("span");
+      pct.className = "pct";
+      pct.textContent = `${(p.prob * 100).toFixed(0)}%`;
+      barRow.append(name, pct);
       dist.appendChild(barRow);
     });
     card.appendChild(dist);
@@ -890,9 +1042,83 @@ function addBotMessage(data) {
   messagesEl.scrollTop = messagesEl.scrollHeight;
 }
 
+function addInfoMessage(title, lines) {
+  const empty = document.getElementById("emptyHint");
+  if (empty) empty.remove();
+  const row = document.createElement("div");
+  row.className = "msg-row bot";
+  const card = document.createElement("div");
+  card.className = "answer";
+  const heading = document.createElement("strong");
+  heading.textContent = title;
+  card.appendChild(heading);
+  for (const line of lines) {
+    const p = document.createElement("p");
+    p.textContent = line;
+    card.appendChild(p);
+  }
+  row.appendChild(card);
+  streamEl.appendChild(row);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+async function handleCommand(text) {
+  const [command] = text.toLowerCase().split(/\s+/);
+  const t = I18N[currentSettings.language] || I18N.tr;
+  if (command === "/help") {
+    addInfoMessage(t.helpTitle, [t.commandHelp]);
+  } else if (command === "/status") {
+    const response = await fetch("/api/settings");
+    const settings = await response.json();
+    if (!response.ok) throw new Error(settings.error || `HTTP ${response.status}`);
+    addInfoMessage(t.statusTitle, [
+      `${t.statusDevice}: ${settings.device}`,
+      `${t.statusModel}: ${settings.model || "small_lm"}`,
+      `${t.statusMemory}: ${settings.memory_size}/${settings.max_memory}`,
+      `${t.statusTokenizer}: ${settings.tokenizer_length || "—"}`
+    ]);
+  } else if (command === "/memory") {
+    const response = await fetch("/api/memory");
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    if (!data.memory.length) {
+      addInfoMessage(t.memoryTitle, [t.memoryEmpty]);
+    } else {
+      addInfoMessage(t.memoryTitle, data.memory.map((entry, index) =>
+        `${index + 1}. ${entry.question} → ${entry.label} (${Number(entry.confidence).toFixed(2)})`
+      ));
+    }
+  } else if (command === "/reset") {
+    const response = await fetch("/api/reset", { method: "POST" });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    renderEmptyState();
+  } else if (command === "/settings" || command === "/set") {
+    settingsPanel.classList.remove("hidden");
+  } else {
+    addInfoMessage(t.helpTitle, [t.commandError]);
+  }
+}
+
 async function submitQuestion(text) {
   const clean = text.trim();
   if (!clean) return;
+  if (clean.startsWith("/")) {
+    questionInput.value = "";
+    try {
+      await handleCommand(clean);
+    } catch (error) {
+      console.error("Command failed:", error);
+      addInfoMessage("Error", [error.message]);
+    }
+    questionInput.focus();
+    return;
+  }
+  if (!questionHistory.length || questionHistory[questionHistory.length - 1] !== clean) {
+    questionHistory.push(clean);
+  }
+  historyIndex = questionHistory.length;
+  draftQuestion = "";
   questionInput.value = "";
   sendBtn.disabled = true;
   addUserMessage(clean);
@@ -903,7 +1129,17 @@ async function submitQuestion(text) {
       body: JSON.stringify({ message: clean })
     });
     const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
     addBotMessage(data);
+  } catch (error) {
+    console.error("Failed to get an answer:", error);
+    addBotMessage({
+      label_id: 1,
+      label: currentSettings.language === "en" ? "Request failed" : "İstek başarısız",
+      confidence: 0,
+      tokens_per_sec: 0,
+      error: error.message
+    });
   } finally {
     sendBtn.disabled = false;
     questionInput.focus();
@@ -915,6 +1151,7 @@ async function loadSettings() {
   const data = await res.json();
   currentSettings = data;
   showDistEl.checked = !!data.show_distribution;
+  forcePredictionEl.checked = !!data.force_prediction;
   minConfEl.value = data.min_confidence;
   minConfValEl.textContent = Number(data.min_confidence).toFixed(2);
   maxMemEl.value = data.max_memory;
@@ -923,27 +1160,78 @@ async function loadSettings() {
   renderEmptyState();
 }
 
-minConfEl.addEventListener("input", () => {
-  minConfValEl.textContent = Number(minConfEl.value).toFixed(2);
-});
-langSelEl.addEventListener("change", () => applyLang(langSelEl.value));
+let settingsSaveTimer = null;
+let settingsSavePending = false;
+let settingsSavePromise = Promise.resolve();
 
-document.getElementById("saveSettingsBtn").addEventListener("click", async () => {
+async function saveSettings() {
+  const saveButton = document.getElementById("saveSettingsBtn");
+  if (settingsSavePending) {
+    await settingsSavePromise;
+    return saveSettings();
+  }
   const payload = {
     show_distribution: showDistEl.checked,
+    force_prediction: forcePredictionEl.checked,
     min_confidence: parseFloat(minConfEl.value),
     max_memory: parseInt(maxMemEl.value, 10) || 10,
     language: langSelEl.value
   };
-  const res = await fetch("/api/settings", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload)
-  });
-  currentSettings = await res.json();
-  applyLang(currentSettings.language);
-  statusMsgEl.textContent = (I18N[currentSettings.language] || I18N.tr).saved;
-  setTimeout(() => { statusMsgEl.textContent = ""; }, 1800);
+  settingsSavePending = true;
+  saveButton.disabled = true;
+  settingsSavePromise = (async () => {
+  try {
+    const res = await fetch("/api/settings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    currentSettings = data;
+    applyLang(currentSettings.language);
+    renderEmptyState();
+  } catch (error) {
+    console.error("Failed to save settings:", error);
+    statusMsgEl.textContent = error.message;
+    statusMsgEl.style.color = "var(--no)";
+    throw error;
+  } finally {
+    settingsSavePending = false;
+    saveButton.disabled = false;
+  }
+  })();
+  return settingsSavePromise;
+}
+
+function scheduleSettingsSave() {
+  clearTimeout(settingsSaveTimer);
+  settingsSaveTimer = setTimeout(saveSettings, 250);
+}
+
+minConfEl.addEventListener("input", () => {
+  minConfValEl.textContent = Number(minConfEl.value).toFixed(2);
+  scheduleSettingsSave();
+});
+showDistEl.addEventListener("change", scheduleSettingsSave);
+forcePredictionEl.addEventListener("change", scheduleSettingsSave);
+minConfEl.addEventListener("change", scheduleSettingsSave);
+maxMemEl.addEventListener("change", scheduleSettingsSave);
+langSelEl.addEventListener("change", () => {
+  applyLang(langSelEl.value);
+  scheduleSettingsSave();
+});
+
+document.getElementById("saveSettingsBtn").addEventListener("click", async () => {
+  const hadScheduledSave = settingsSaveTimer !== null;
+  clearTimeout(settingsSaveTimer);
+  try {
+    if (settingsSavePending) await settingsSavePromise;
+    else if (hadScheduledSave) await saveSettings();
+  } catch {
+    return;
+  }
+  settingsPanel.classList.add("hidden");
 });
 
 document.getElementById("resetBtn").addEventListener("click", async () => {
@@ -956,6 +1244,27 @@ document.getElementById("resetBtn").addEventListener("click", async () => {
 chatForm.addEventListener("submit", (e) => {
   e.preventDefault();
   submitQuestion(questionInput.value);
+});
+
+questionInput.addEventListener("keydown", (event) => {
+  if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+  const atStart = questionInput.selectionStart === 0 && questionInput.selectionEnd === 0;
+  const atEnd = questionInput.selectionStart === questionInput.value.length &&
+    questionInput.selectionEnd === questionInput.value.length;
+  if ((event.key === "ArrowUp" && questionInput.value && !atStart) ||
+      (event.key === "ArrowDown" && questionInput.value && !atEnd)) return;
+  if (event.key === "ArrowUp" && historyIndex > 0) {
+    if (historyIndex === questionHistory.length) draftQuestion = questionInput.value;
+    historyIndex -= 1;
+    questionInput.value = questionHistory[historyIndex];
+    event.preventDefault();
+  } else if (event.key === "ArrowDown" && historyIndex < questionHistory.length) {
+    historyIndex += 1;
+    questionInput.value = historyIndex === questionHistory.length
+      ? draftQuestion
+      : questionHistory[historyIndex];
+    event.preventDefault();
+  }
 });
 
 window.addEventListener("beforeinstallprompt", (event) => {
@@ -982,8 +1291,28 @@ loadSettings();
 
 
 def predict(text: str) -> dict:
-    math_result = solve_math_text(text)
+    global PENDING_MATH, LAST_MATH_RESULT
+    math_text, is_pending = expand_math_continuation(text, PENDING_MATH, LAST_MATH_RESULT)
+    if is_pending:
+        PENDING_MATH = math_text
+        return {
+            "label_id": 2,
+            "label": "bilmiyorum/unsure",
+            "confidence": 1.0,
+            "below_threshold": False,
+            "probs": [],
+            "reason": f"İşlem devam ediyor: {PENDING_MATH}",
+            "answer": "İşlem devam ediyor",
+            "answer_is_result": False,
+            "pending_math": True,
+            "math": True,
+            "tokens_per_sec": 0.0,
+        }
+    math_result = solve_math_text(math_text)
     if math_result is not None:
+        PENDING_MATH = ""
+        if math_result.get("answer_is_result"):
+            LAST_MATH_RESULT = math_result.get("answer", "")
         with STATE_LOCK:
             math_result["question"] = text
             MEMORY.append({"question": text, "label": math_result["label"], "confidence": 1.0})
@@ -992,29 +1321,28 @@ def predict(text: str) -> dict:
         return math_result
 
     start = time.perf_counter()
-    ids = TOKENIZER.encode(text)
-    input_ids = torch.tensor([ids], dtype=torch.long, device=DEVICE)
-    mask = build_attention_mask(input_ids, TOKENIZER.pad_id)
-
-    with STATE_LOCK, torch.inference_mode():
-        logits = MODEL(input_ids, mask)
-        probs = torch.softmax(logits, dim=-1)[0].cpu().tolist()
-        threshold = float(SETTINGS["min_confidence"])
-
+    raw_label_id, probs, num_tokens, _ = predict_text(text, MODEL, TOKENIZER, DEVICE)
+    threshold = float(SETTINGS["min_confidence"])
     elapsed = max(time.perf_counter() - start, 1e-6)
-    num_tokens = int(mask.sum().item()) or 1
-    raw_label_id = int(max(range(len(probs)), key=lambda i: probs[i]))
     confidence = float(probs[raw_label_id])
     below_threshold = confidence < threshold
     # The threshold is an actual decision rule: uncertain predictions become
     # the explicit unsure class instead of merely displaying a warning.
     label_id = 2 if below_threshold else raw_label_id
+    forced_prediction = False
+    with STATE_LOCK:
+        force_prediction = bool(SETTINGS.get("force_prediction", False))
+    if force_prediction and (below_threshold or raw_label_id == 2):
+        label_id = 0 if probs[0] >= probs[1] else 1
+        confidence = float(probs[label_id])
+        forced_prediction = True
 
     result = {
         "question": text,
         "label_id": label_id,
         "label": LABEL_NAMES[label_id],
         "raw_label_id": raw_label_id,
+        "forced_prediction": forced_prediction,
         "confidence": confidence,
         "below_threshold": below_threshold,
         "tokens_per_sec": num_tokens / elapsed,
@@ -1062,7 +1390,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = self.path.split("?", 1)[0]
         if path == "/":
-            self._send_bytes(HTML_PAGE.encode("utf-8"), "text/html; charset=utf-8")
+            self._send_bytes(HTML_PAGE.encode("utf-8"), "text/html; charset=utf-8",
+                             cache_control="no-cache")
         elif path == "/manifest.webmanifest":
             self._send_bytes(MANIFEST.encode("utf-8"), "application/manifest+json; charset=utf-8",
                              cache_control="public, max-age=3600")
@@ -1076,6 +1405,8 @@ class Handler(BaseHTTPRequestHandler):
             with STATE_LOCK:
                 payload = dict(SETTINGS)
                 payload["memory_size"] = len(MEMORY)
+                payload["model"] = "small_lm"
+                payload["tokenizer_length"] = TOKENIZER.max_len
                 self._send_json(payload)
         elif path == "/api/memory":
             with STATE_LOCK:
@@ -1084,7 +1415,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json({"error": "Not found"}, status=404)
 
     def do_POST(self):
-        global SETTINGS, MEMORY, MODEL, TOKENIZER, LABEL_NAMES, DEVICE
+        global SETTINGS, MEMORY, MODEL, TOKENIZER, LABEL_NAMES, DEVICE, PENDING_MATH, LAST_MATH_RESULT
         try:
             data = self._read_json()
         except json.JSONDecodeError:
@@ -1103,6 +1434,8 @@ class Handler(BaseHTTPRequestHandler):
                     updated = dict(SETTINGS)
                     if "show_distribution" in data:
                         updated["show_distribution"] = bool(data["show_distribution"])
+                    if "force_prediction" in data:
+                        updated["force_prediction"] = bool(data["force_prediction"])
                     if "min_confidence" in data:
                         updated["min_confidence"] = max(0.0, min(1.0, float(data["min_confidence"])))
                     if "max_memory" in data:
@@ -1130,6 +1463,8 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == "/api/reset":
             with STATE_LOCK:
                 MEMORY.clear()
+                PENDING_MATH = ""
+                LAST_MATH_RESULT = ""
             self._send_json({"ok": True})
         else:
             self._send_json({"error": "Not found"}, status=404)
@@ -1148,11 +1483,11 @@ def main():
                 raise RuntimeError(f"Could not bind to any port in {PORT}-{candidate}: {exc}") from exc
             continue
 
-    print(f"birdil Web UI running at http://{HOST}:{bound_port} (device: {DEVICE})")
+    print(f"birdil - Web UI running at http://{HOST}:{bound_port} (device: {DEVICE})")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\nShutting down...")
+        print("\nGörüşmek üzere! Bye!")
         server.server_close()
 
 

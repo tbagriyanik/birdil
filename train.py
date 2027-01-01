@@ -1,5 +1,6 @@
 """Training script for the bilingual yes/no/unsure small LM."""
 
+import math
 import os
 import sys
 import time
@@ -18,12 +19,26 @@ from model.small_lm import (CharTokenizer, SmallLM, build_attention_mask,
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 MODEL_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "runs", "small_lm")
 
-EPOCHS = 12
+EPOCHS = 30
 BATCH_SIZE = 128
-LR = 3e-3
+LR = 1.5e-3
 MAX_LEN = 64
 SEED = 42
-PATIENCE = 4
+PATIENCE = 8
+WARMUP_RATIO = 0.1
+LABEL_SMOOTHING = 0.05
+EVAL_CHUNK = 256
+
+# Model capacity. Keep it moderate: the dataset is a few thousand short
+# examples, so anything much larger overfits on CPU.
+MODEL_CFG = {
+    "d_model": 128,
+    "nhead": 8,
+    "num_layers": 4,
+    "dim_feedforward": 256,
+    "dropout": 0.15,
+    "pooling": "cls+mean",
+}
 
 
 def set_seed(seed: int):
@@ -65,18 +80,40 @@ def per_class_metrics(logits: torch.Tensor, targets: torch.Tensor,
     return result
 
 
+def build_lr_lambda(warmup_steps: int, total_steps: int, base_lr: float):
+    """Linear warmup followed by cosine decay, expressed in per-step multipliers."""
+    def lr_lambda(step: int) -> float:
+        if step < warmup_steps:
+            # Avoid a zero lr at the very first step.
+            return max((step + 1) / max(1, warmup_steps), 0.1)
+        progress = (step - warmup_steps) / max(1, total_steps - warmup_steps)
+        progress = min(max(progress, 0.0), 1.0)
+        return 0.05 + 0.95 * 0.5 * (1 + math.cos(math.pi * progress))
+    return lr_lambda
+
+
 def main():
     parser = argparse.ArgumentParser(description="Birdil model eğitimi")
-    parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto",
-                        help="Eğitim cihazı (varsayılan: auto)")
+    parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="cuda",
+                        help="Eğitim cihazı (varsayılan: cuda, GPU yoksa --device cpu kullanın)")
     parser.add_argument("--epochs", type=int, default=EPOCHS)
     parser.add_argument("--batch-size", type=int, default=BATCH_SIZE)
     parser.add_argument("--lr", type=float, default=LR)
     parser.add_argument("--max-len", type=int, default=MAX_LEN)
     parser.add_argument("--patience", type=int, default=PATIENCE)
+    parser.add_argument("--d-model", type=int, default=MODEL_CFG["d_model"])
+    parser.add_argument("--nhead", type=int, default=MODEL_CFG["nhead"])
+    parser.add_argument("--num-layers", type=int, default=MODEL_CFG["num_layers"])
+    parser.add_argument("--dim-feedforward", type=int,
+                        default=MODEL_CFG["dim_feedforward"])
+    parser.add_argument("--dropout", type=float, default=MODEL_CFG["dropout"])
+    parser.add_argument("--model-dir", default=MODEL_DIR,
+                        help="Model output directory (default: runs/small_lm)")
     args = parser.parse_args()
     if args.epochs < 1 or args.batch_size < 1 or args.max_len < 8:
         raise ValueError("epochs, batch-size pozitif; max-len en az 8 olmalı.")
+    if args.nhead < 1:
+        raise ValueError("nhead en az 1 olmalı.")
 
     set_seed(SEED)
     device = resolve_device(args.device)
@@ -99,22 +136,44 @@ def main():
     model = SmallLM(
         vocab_size=len(tokenizer),
         num_classes=len(LABEL_NAMES),
-        d_model=64,
-        nhead=4,
-        num_layers=3,
-        dim_feedforward=128,
+        d_model=args.d_model,
+        nhead=args.nhead,
+        num_layers=args.num_layers,
+        dim_feedforward=args.dim_feedforward,
         max_len=args.max_len,
-        dropout=0.1,
+        dropout=args.dropout,
+        pooling=MODEL_CFG["pooling"],
     ).to(device)
 
-    optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
+    no_decay = {"bias", "LayerNorm.weight", "layer_norm.weight"}
+    decay_params, non_decay_params = [], []
+    for name, param in model.named_parameters():
+        if not param.requires_grad:
+            continue
+        if name.endswith("bias") or "norm" in name:
+            non_decay_params.append(param)
+        else:
+            decay_params.append(param)
+    optimizer = torch.optim.AdamW(
+        [{"params": decay_params, "weight_decay": 0.01},
+         {"params": non_decay_params, "weight_decay": 0.0}],
+        lr=args.lr, betas=(0.9, 0.98), eps=1e-8,
+    )
+
     # Class imbalance is real in the curated data; weighted loss protects the
     # smaller unsure class without throwing away examples.
     counts = torch.bincount(train_labels, minlength=len(LABEL_NAMES)).float()
     class_weights = (counts.sum() / counts.clamp_min(1))
     class_weights = class_weights / class_weights.mean()
-    criterion = nn.CrossEntropyLoss(weight=class_weights.to(device))
+    criterion = nn.CrossEntropyLoss(weight=class_weights.to(device),
+                                   label_smoothing=LABEL_SMOOTHING)
     scaler = torch.amp.GradScaler("cuda", enabled=device.type == "cuda")
+
+    steps_per_epoch = max(1, len(train_loader))
+    warmup_steps = max(1, int(steps_per_epoch * args.epochs * WARMUP_RATIO))
+    total_steps = steps_per_epoch * args.epochs
+    scheduler = torch.optim.lr_scheduler.LambdaLR(
+        optimizer, build_lr_lambda(warmup_steps, total_steps, args.lr))
 
     num_classes = len(LABEL_NAMES)
     best_eval_acc = 0.0
@@ -122,7 +181,11 @@ def main():
     stale_epochs = 0
 
     print(f"Train samples: {len(TRAIN_DATA)} | Eval samples: {len(EVAL_DATA)}")
-    print(f"Vocab size: {len(tokenizer)} | Classes: {LABEL_NAMES}\n")
+    print(f"Vocab size: {len(tokenizer)} | Classes: {LABEL_NAMES}")
+    print(f"Model params: {sum(p.numel() for p in model.parameters()):,} "
+          f"(d_model={args.d_model}, layers={args.num_layers}, "
+          f"ff={args.dim_feedforward}, heads={args.nhead})\n")
+    global_step = 0
 
     for epoch in range(1, args.epochs + 1):
         model.train()
@@ -149,25 +212,37 @@ def main():
             train_loss += loss.item()
             train_acc += accuracy(logits, batch_labels)
             n_batches += 1
+            scheduler.step()
+            global_step += 1
 
         train_loss /= n_batches
         train_acc /= n_batches
 
-        # Evaluation
+        # Evaluation in chunks so a bigger model does not allocate a huge
+        # activation tensor in one go.
         model.eval()
         with torch.no_grad():
-            eval_logits = model(eval_ids.to(device), eval_masks.to(device))
-            eval_loss = criterion(eval_logits, eval_labels.to(device)).item()
-            eval_acc = accuracy(eval_logits, eval_labels.to(device))
-            metrics = per_class_metrics(eval_logits, eval_labels.to(device),
-                                        num_classes)
+            eval_logits_parts, eval_probs_parts = [], []
+            for i in range(0, len(eval_ids), EVAL_CHUNK):
+                part_logits = model(eval_ids[i:i + EVAL_CHUNK].to(device),
+                                    eval_masks[i:i + EVAL_CHUNK].to(device))
+                eval_logits_parts.append(part_logits.float())
+                eval_probs_parts.append(part_logits.float().softmax(dim=-1))
+            eval_logits = torch.cat(eval_logits_parts, dim=0)
+            eval_probs = torch.cat(eval_probs_parts, dim=0)
+            eval_labels_dev = eval_labels.to(device)
+            eval_loss = criterion(eval_logits, eval_labels_dev).item()
+            eval_acc = accuracy(eval_logits, eval_labels_dev)
+            metrics = per_class_metrics(eval_logits, eval_labels_dev, num_classes)
+            per_class_acc = {cls: (eval_probs[:, cls] > 0.5).float().mean().item()
+                             for cls in range(num_classes)}
 
         improved = eval_acc > best_eval_acc or (eval_acc == best_eval_acc and eval_loss < best_eval_loss)
         if improved:
             best_eval_acc = eval_acc
             best_eval_loss = eval_loss
             stale_epochs = 0
-            save_model(model, tokenizer, LABEL_NAMES, MODEL_DIR)
+            save_model(model, tokenizer, LABEL_NAMES, args.model_dir)
             tag = " <-- BEST"
         else:
             tag = ""
@@ -176,10 +251,11 @@ def main():
         print(
             f"Epoch {epoch:02d}/{args.epochs} | "
             f"train_loss={train_loss:.4f} train_acc={train_acc:.4f} | "
-            f"eval_loss={eval_loss:.4f} eval_acc={eval_acc:.4f}{tag}"
+            f"eval_loss={eval_loss:.4f} eval_acc={eval_acc:.4f}"
+            f" lr={optimizer.param_groups[0]['lr']:.2e}{tag}"
         )
 
-        if epoch % 10 == 0 or improved:
+        if epoch % 5 == 0 or improved:
             print("  Per-class (precision/recall/f1/support):")
             for cls in range(num_classes):
                 m = metrics[cls]
@@ -195,7 +271,7 @@ def main():
             break
 
     print(f"\nBest eval accuracy: {best_eval_acc:.4f}")
-    print(f"Model saved to: {MODEL_DIR}")
+    print(f"Model saved to: {args.model_dir}")
 
 
 if __name__ == "__main__":

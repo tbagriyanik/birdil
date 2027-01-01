@@ -34,7 +34,7 @@ class CharTokenizer:
                 "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
                 "çğıöşüÇĞİÖŞÜ"
                 "0123456789"
-                " .,!?;:'\"()-–—"
+                " .,!?;:'\"()-–—+=*/%@$&_#"
             )
             vocab += list(chars)
         self.vocab = list(dict.fromkeys(vocab))  # preserve order, drop dupes
@@ -74,8 +74,12 @@ class CharTokenizer:
 
 
 class PositionalEncoding(nn.Module):
+    """Fixed sinusoidal encoding with a safety fallback for longer inputs."""
+
     def __init__(self, d_model: int, max_len: int = 512):
         super().__init__()
+        if d_model % 2 != 0:
+            raise ValueError("d_model, çift sayı olmalı (sinüs pozisyon kodu için).")
         pe = torch.zeros(max_len, d_model)
         position = torch.arange(0, max_len, dtype=torch.float).unsqueeze(1)
         div_term = torch.exp(torch.arange(0, d_model, 2).float()
@@ -83,53 +87,135 @@ class PositionalEncoding(nn.Module):
         pe[:, 0::2] = torch.sin(position * div_term)
         pe[:, 1::2] = torch.cos(position * div_term)
         self.register_buffer("pe", pe.unsqueeze(0))
+        self.max_len = max_len
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return x + self.pe[:, :x.size(1)]
+        seq_len = x.size(1)
+        if seq_len <= self.max_len:
+            return x + self.pe[:, :seq_len]
+        # Never silently drop positions: recompute for the extra tail.
+        positions = torch.arange(self.max_len, seq_len,
+                                dtype=self.pe.dtype, device=x.device).unsqueeze(1)
+        div_term = torch.exp(torch.arange(0, self.pe.shape[-1], 2, dtype=torch.float)
+                             * (-math.log(10000.0) / self.pe.shape[-1]))
+        extra = torch.zeros(seq_len - self.max_len, self.pe.shape[-1])
+        extra[:, 0::2] = torch.sin(positions * div_term)
+        extra[:, 1::2] = torch.cos(positions * div_term)
+        pe = torch.cat([self.pe, extra.to(self.pe.dtype)], dim=0)
+        return x + pe.unsqueeze(0)[:, :seq_len]
+
+
+class TransformerBlock(nn.Module):
+    """Pre-norm Transformer encoder layer.
+
+    Pre-layer normalization plus a residual connection around the head makes
+    deeper stacks trainable without warmup, and the extra LayerNorm before the
+    classifier stabilizes the pooled representation.
+    """
+
+    def __init__(self, d_model: int, nhead: int, dim_feedforward: int,
+                 dropout: float = 0.1, activation: str = "gelu"):
+        super().__init__()
+        self.norm1 = nn.LayerNorm(d_model)
+        self.self_attn = nn.MultiheadAttention(d_model, nhead, dropout=dropout,
+                                               batch_first=True)
+        self.norm2 = nn.LayerNorm(d_model)
+        act = {"gelu": nn.GELU, "relu": nn.ReLU}[activation]
+        self.linear1 = nn.Linear(d_model, dim_feedforward)
+        self.dropout1 = nn.Dropout(dropout)
+        self.act = act()
+        self.linear2 = nn.Linear(dim_feedforward, d_model)
+        self.dropout2 = nn.Dropout(dropout)
+
+    def forward(self, x: torch.Tensor,
+                src_key_padding_mask: torch.Tensor = None) -> torch.Tensor:
+        h = self.norm1(x)
+        attn_out, _ = self.self_attn(h, h, h, attn_mask=None,
+                                     key_padding_mask=src_key_padding_mask)
+        x = x + self.dropout1(attn_out)
+        h = self.norm2(x)
+        x = x + self.dropout2(self.linear2(self.act(self.linear1(h))))
+        return x
 
 
 class SmallLM(nn.Module):
-    """Tiny Transformer encoder classifier.
+    """Compact Transformer encoder classifier.
 
     Input: token id tensor of shape (batch, seq_len)
     Output: logits of shape (batch, num_classes)
+
+    The head concatenates the <cls> token vector with mask-aware mean pooling,
+    which is noticeably more discriminative than mean pooling alone.
     """
 
     def __init__(self, vocab_size: int, num_classes: int = 3,
-                 d_model: int = 64, nhead: int = 4, num_layers: int = 3,
-                 dim_feedforward: int = 128, max_len: int = 64,
-                 dropout: float = 0.1):
+                 d_model: int = 128, nhead: int = 8, num_layers: int = 4,
+                 dim_feedforward: int = 256, max_len: int = 64,
+                 dropout: float = 0.1, pooling: str = "cls+mean",
+                 activation: str = "gelu"):
         super().__init__()
+        if d_model % nhead != 0:
+            raise ValueError("d_model, nhead'e tam bölünmeli.")
+        if pooling not in ("cls", "mean", "cls+mean"):
+            raise ValueError("pooling 'cls', 'mean' veya 'cls+mean' olmalı.")
         self.d_model = d_model
+        self.num_classes = num_classes
+        self.pooling = pooling
         self.embedding = nn.Embedding(vocab_size, d_model, padding_idx=0)
+        self.embedding_dropout = nn.Dropout(dropout)
         self.pos_encoding = PositionalEncoding(d_model, max_len)
-        encoder_layer = nn.TransformerEncoderLayer(
-            d_model=d_model, nhead=nhead,
-            dim_feedforward=dim_feedforward, dropout=dropout,
-            batch_first=True,
-        )
-        self.encoder = nn.TransformerEncoder(encoder_layer, num_layers=num_layers)
+        self.layers = nn.ModuleList([
+            TransformerBlock(d_model, nhead, dim_feedforward, dropout, activation)
+            for _ in range(num_layers)
+        ])
+        self.final_norm = nn.LayerNorm(d_model)
+        self.activation_name = activation
         self.dropout = nn.Dropout(dropout)
-        self.classifier = nn.Linear(d_model, num_classes)
+        head_dim = d_model * len(pooling.split("+"))
+        self.classifier = nn.Sequential(
+            nn.Linear(head_dim, d_model),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.Linear(d_model, num_classes),
+        )
+        self._init_weights()
+
+    def _init_weights(self):
+        for module in self.modules():
+            if isinstance(module, nn.Linear):
+                nn.init.trunc_normal_(module.weight, std=0.02)
+                if module.bias is not None:
+                    nn.init.zeros_(module.bias)
 
     def forward(self, input_ids: torch.Tensor,
                 attention_mask: torch.Tensor = None) -> torch.Tensor:
         x = self.embedding(input_ids) * math.sqrt(self.d_model)
         x = self.pos_encoding(x)
+        x = self.embedding_dropout(x)
         # Transformer expects True = positions to ignore
         src_key_padding_mask = None
         if attention_mask is not None:
             src_key_padding_mask = attention_mask == 0
-        x = self.encoder(x, src_key_padding_mask=src_key_padding_mask)
-        # Mean pool over non-pad tokens
-        if attention_mask is not None:
-            mask = attention_mask.unsqueeze(-1).float()
-            x = (x * mask).sum(dim=1) / mask.sum(dim=1).clamp(min=1)
+        for layer in self.layers:
+            x = layer(x, src_key_padding_mask=src_key_padding_mask)
+        x = self.final_norm(x)
+
+        if attention_mask is None:
+            mask = torch.ones(x.shape[:2], dtype=x.dtype, device=x.device)
         else:
-            x = x.mean(dim=1)
+            mask = attention_mask.to(x.dtype)
+        mask = mask.unsqueeze(-1)
+        valid = mask.sum(dim=1).clamp(min=1)
+
+        parts = []
+        if "cls" in self.pooling:
+            parts.append(x[:, 0])
+        if "mean" in self.pooling:
+            parts.append((x * mask).sum(dim=1) / valid)
+        x = torch.cat(parts, dim=-1) if len(parts) > 1 else parts[0]
+
         x = self.dropout(x)
-        logits = self.classifier(x)
-        return logits
+        return self.classifier(x)
 
     @torch.no_grad()
     def predict(self, input_ids: torch.Tensor,
@@ -138,6 +224,11 @@ class SmallLM(nn.Module):
         probs = F.softmax(logits, dim=-1)
         pred = probs.argmax(dim=-1)
         return pred, probs
+
+
+def count_parameters(model: nn.Module) -> int:
+    """Number of trainable parameters in the model."""
+    return sum(p.numel() for p in model.parameters() if p.requires_grad)
 
 
 def build_attention_mask(input_ids: torch.Tensor, pad_id: int) -> torch.Tensor:
@@ -163,7 +254,9 @@ def resolve_device(requested: str = "auto") -> torch.device:
 def save_model(model: SmallLM, tokenizer: CharTokenizer, label_names: dict,
                dir_path: str):
     os.makedirs(dir_path, exist_ok=True)
-    torch.save(model.state_dict(), os.path.join(dir_path, "model.pt"))
+    torch.save({"model_state": model.state_dict(),
+                "arch": "pre-norm+cls-mean"},
+               os.path.join(dir_path, "model.pt"))
     tokenizer.save(os.path.join(dir_path, "tokenizer.json"))
     with open(os.path.join(dir_path, "label_names.json"), "w",
               encoding="utf-8") as f:
@@ -173,10 +266,13 @@ def save_model(model: SmallLM, tokenizer: CharTokenizer, label_names: dict,
         "num_classes": len(label_names),
         "d_model": model.d_model,
         "max_len": tokenizer.max_len,
-        "nhead": model.encoder.layers[0].self_attn.num_heads,
-        "num_layers": len(model.encoder.layers),
-        "dim_feedforward": model.encoder.layers[0].linear1.out_features,
+        "nhead": model.layers[0].self_attn.num_heads,
+        "num_layers": len(model.layers),
+        "dim_feedforward": model.layers[0].linear1.out_features,
         "dropout": model.dropout.p,
+        "pooling": model.pooling,
+        "activation": model.activation_name,
+        "num_params": count_parameters(model),
     }
     with open(os.path.join(dir_path, "config.json"), "w",
               encoding="utf-8") as f:
@@ -198,15 +294,19 @@ def load_model(dir_path: str, device: str = "cpu") -> tuple:
         d_model=config.get("d_model", 64),
         nhead=config.get("nhead", 4),
         num_layers=config.get("num_layers", 3),
-        dim_feedforward=config.get("dim_feedforward", 128),
+        dim_feedforward=config.get("dim_feedforward", 256),
         max_len=config.get("max_len", 64),
         dropout=config.get("dropout", 0.1),
+        pooling=config.get("pooling", "cls+mean"),
+        activation=config.get("activation", "gelu"),
     )
     model_path = os.path.join(dir_path, "model.pt")
     try:
         state = torch.load(model_path, map_location=device, weights_only=True)
     except TypeError:  # compatibility with older PyTorch versions
         state = torch.load(model_path, map_location=device)
+    if isinstance(state, dict) and "model_state" in state:
+        state = state["model_state"]
     model.load_state_dict(state)
     model.to(device)
     model.eval()
@@ -220,6 +320,8 @@ if __name__ == "__main__":
     print("Encoded:", ids)
     print("Decoded:", tok.decode(ids))
     model = SmallLM(vocab_size=len(tok))
+    params = sum(p.numel() for p in model.parameters())
+    print("Params:", params)
     dummy = torch.tensor([ids])
     mask = build_attention_mask(dummy, tok.pad_id)
     logits = model(dummy, mask)

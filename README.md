@@ -1,4 +1,4 @@
-# Birdil
+# birdil
 
 Türkçe ve İngilizce metinleri üç sınıfa ayıran küçük bir Transformer uygulaması:
 
@@ -6,14 +6,14 @@ Türkçe ve İngilizce metinleri üç sınıfa ayıran küçük bir Transformer 
 - `hayır / no`
 - `bilmiyorum / unsure`
 
-Birdil; tarayıcı arayüzü, PWA kurulumu ve terminal arayüzüyle çalışır. Model dosyaları `runs/small_lm/` klasöründen yüklenir.
+birdil; tarayıcı arayüzü, PWA kurulumu ve terminal arayüzüyle çalışır. Model dosyaları `runs/small_lm/` klasöründen yüklenir.
 
-![Birdil ekran görüntüsü](ekran.png)
+![birdil ekran görüntüsü](ekran.png)
 
 ## Kurulum
 
 ```bash
-cd D:\\birdil
+cd c:\\birdil
 python -m pip install -r requirements.txt
 ```
 
@@ -41,7 +41,7 @@ http://127.0.0.1:8080
 
 Web arayüzünde Türkçe veya İngilizce soru gönderebilir; olasılık dağılımını, minimum güven eşiğini, konuşma hafızasını, dili ve CPU/GPU cihazını yönetebilirsiniz. Minimum güven eşiğinin altındaki tahminler otomatik olarak `bilmiyorum/unsure` sonucuna çevrilir. Hafıza göstergesi mevcut kayıt/kapasite değerini gösterir.
 
-Matematik ifadeleri (`2+3 = 5 midir?`, `Is 12 * 4 equal to 48?`) Transformer’a gönderilmeden güvenli hesaplayıcıyla çözülür. Geçersiz işlem veya sıfıra bölme `bilmiyorum/unsure` döndürür.
+Matematik ifadeleri (`2+3 = 5 midir?`, `sin(pi/2) kaç?`), uzunluk/kütle/zaman/hacim birim dönüşümleri (`2 km kaç metre?`, `5 kg kaç gram?`), temel hız ve yoğunluk hesapları (`100 m / 20 s`, `200 g / 50 ml`) ve kelime soruları (`merhaba kelimesinde kaç harf/sesli harf var?`, `hello 2nd letter`) Transformer’a gönderilmeden güvenli çözücülerle yanıtlanır. Hesaplanan sonuç ve işlem ayrıntıları web ve CLI’da gösterilir. Desteklenmeyen veya geçersiz işlemler için model tahmini/`bilmiyorum` kullanılır.
 
 ### PWA olarak yükleme
 
@@ -59,7 +59,7 @@ PWA kaynakları:
 
 ## Terminal arayüzü
 
-![Birdil CLI ekran görüntüsü](ekranCLI.png)
+![birdil CLI ekran görüntüsü](ekranCLI.png)
 
 ```bash
 python run_cli.py --device auto
@@ -98,6 +98,8 @@ CLI ayarları:
 | `/settings 5 auto` | Otomatik cihaz seçimi |
 | `/settings 5 cpu` | CPU kullanımı |
 | `/settings 5 gpu` | CUDA GPU kullanımı |
+| `/settings 6 true` | Model `bilmiyorum` dediğinde evet/hayır tahminini zorlar |
+| `/settings 6 false` | Zorunlu tahmini kapatır |
 
 ## CPU / GPU eğitimi
 
@@ -114,6 +116,21 @@ python train.py --device cuda --epochs 60 --batch-size 32 --lr 0.001 --patience 
 ```
 
 Eğitimde sınıf ağırlıkları, mixed precision, gradient clipping, pin-memory ve early stopping kullanılır.
+
+### Son eğitim
+
+`train.py` CUDA ile son çalıştırması:
+
+| Alan | Değer |
+|---|---|
+| Cihaz | CUDA — NVIDIA GeForce RTX 3050 |
+| Eğitim / iç eval | 11,470 / 360 örnek |
+| Vocab | 102 |
+| Sınıflar | 0 evet/yes, 1 hayır/no, 2 bilmiyorum/unsure |
+| Parametre | 576,515 |
+| Mimari | d_model=128, layers=4, ff=256, heads=8 |
+
+Not: 360 örnek `train.py` içi eval split'idir; `evaluate.py`nin 114 örneklik seti ayrıdır.
 
 ## Web API
 
@@ -134,6 +151,35 @@ curl -X POST http://127.0.0.1:8080/api/chat ^
   -d "{\"message\":\"Hava güzel mi?\"}"
 ```
 
+## Değerlendirme
+
+`evaluate.py`, eğitim şablonlarıyla çakışmayan iki ayrı set ile uzun girdi setini ölçer; accuracy, macro-F1, kalibrasyon (ECE/Brier) ve hataları raporlar:
+
+```bash
+python evaluate.py
+python evaluate.py --json runs/eval_report.json
+python evaluate.py --set adversarial --fail-under 0.80
+```
+
+- `realistic`: günlük ve olgusal TR/EN soruları.
+- `adversarial`: olumsuzluk, parçacık, case/boşluk/typo ve cümle değil ifade kalıpları.
+- `long`: 64 karakter sınırını aşan girdiler; model girdiyi kelime sınırında bölüp olasılıkları karakter ağırlığıyla ortalar.
+
+Rapor, sınıf başına precision/recall/F1 ve karışım matrisini de verir. Eşik altında kalan tahminler `bilmiyorum/unsure` olarak düzeltilir; `force_prediction` bunu override eder. Değerlendirme LM'yi doğrudan ölçer; matematik çözücü ayrı taraftadır.
+
+### Mevcut ölçümler
+
+`runs/small_lm` (en iyi deneme) ile:
+
+| Set | Doğru | Accuracy | Macro-F1 | ECE |
+|---|---:|---:|---:|---:|
+| realistic (67) | 56 | 0.836 | 0.837 | 0.116 |
+| adversarial (41) | 24 | 0.585 | 0.575 | 0.329 |
+| long (6) | 2 | 0.333 | 0.300 | 0.530 |
+| **toplam (114)** | **82** | **0.719** | — | — |
+
+Kurgusal bu set, eğitim şablonlarından ayrı olduğu için iç 360 örneklik değerlendirme kümesinden (≈0.85) daha düşük görünür. Kalan hatalar ağırlıklı olarak olumsuz factual sorular, Dünya bilgisi ve "cümle değil soru" ayrımındadır; uzun girdiler hâlâ zayıftır. Bu nedenle modeli üretken kullanımdan önce bu setlerde iyileştirmek gerekir.
+
 ## Veri kümesi ve model
 
 - Türkçe ve İngilizce örnekler içerir.
@@ -142,18 +188,24 @@ curl -X POST http://127.0.0.1:8080/api/chat ^
 - Train/eval metin çakışması kontrol edilir.
 - Eval kümesi sınıf başına dengeli tutulur.
 - Karakter tabanlı tokenizer harici tokenizer gerektirmez.
-- Model 3 katmanlı Transformer encoder ve 3 sınıflı linear head kullanır.
+- Model 4 katmanlı Transformer encoder ve 3 sınıflı linear head kullanır.
 
 ## Dosya yapısı
 
 ```text
 birdil/
 ├── data/dataset.py       # Veri kümesi ve veri üretimi
+├── data/eval_sets.py     # Şablondan bağımsız değerlendirme setleri
 ├── model/small_lm.py     # Tokenizer, model, kayıt/yükleme ve cihaz seçimi
+├── model/normalize.py    # Ortak metin normalizasyonu
+├── model/predict.py      # Uzun girdi chunking ve tahmin yardımcı programı
+├── model/math_solver.py  # Matematik/birim/kelime çözücüsü
 ├── runs/small_lm/        # Model, tokenizer ve kalıcı ayarlar
 ├── train.py              # Eğitim
+├── evaluate.py           # Hold-out/ajversarial değerlendirme
 ├── run_cli.py            # Terminal arayüzü
 ├── run_web.py            # Web UI ve PWA sunucusu
+├── tests/                # Birim ve entegrasyon testleri
 ├── requirements.txt
 └── README.md
 ```

@@ -1,0 +1,180 @@
+"""Evaluate the trained LM on curated, template-disjoint sets."""
+
+import argparse
+import json
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, ROOT)
+
+from data.eval_sets import get_eval_sets
+from model.predict import predict_text
+from model.small_lm import load_model
+
+LABELS = {0: "evet/yes", 1: "hayır/no", 2: "bilmiyorum/unsure"}
+CLASSES = (0, 1, 2)
+
+
+def predict(text, model, tokenizer, device):
+    label, probs, _, _ = predict_text(text, model, tokenizer, device)
+    return label, probs
+
+
+def confusion_matrix(pairs):
+    matrix = [[0] * 3 for _ in range(3)]
+    for true, pred in pairs:
+        matrix[true][pred] += 1
+    return matrix
+
+
+def per_class_metrics(pairs):
+    matrix = confusion_matrix(pairs)
+    metrics = {}
+    for cls in CLASSES:
+        tp = matrix[cls][cls]
+        fp = sum(matrix[other][cls] for other in CLASSES if other != cls)
+        fn = sum(matrix[cls][other] for other in CLASSES if other != cls)
+        precision = tp / (tp + fp) if tp + fp else 0.0
+        recall = tp / (tp + fn) if tp + fn else 0.0
+        f1 = (2 * precision * recall / (precision + recall)
+              if precision + recall else 0.0)
+        metrics[cls] = {
+            "precision": precision, "recall": recall, "f1": f1,
+            "support": tp + fn,
+        }
+    return metrics, matrix
+
+
+def calibration(probs, true_labels, bins=15):
+    if not probs:
+        return 0.0, 0.0
+    brier = 0.0
+    for probabilities, true in zip(probs, true_labels):
+        one_hot = [0.0, 0.0, 0.0]
+        one_hot[true] = 1.0
+        brier += sum((probabilities[i] - one_hot[i]) ** 2 for i in range(3))
+    brier /= len(probs)
+
+    buckets = [[] for _ in range(bins)]
+    for probabilities, true in zip(probs, true_labels):
+        confidence = max(probabilities)
+        index = min(int(confidence * bins), bins - 1)
+        buckets[index].append((confidence, true, probabilities))
+
+    ece = 0.0
+    for bucket in buckets:
+        if not bucket:
+            continue
+        accuracy = sum(1 for _, true, probabilities in bucket
+                       if max(range(3), key=lambda i: probabilities[i]) == true
+                       ) / len(bucket)
+        avg_confidence = sum(item[0] for item in bucket) / len(bucket)
+        ece += (len(bucket) / len(probs)) * abs(accuracy - avg_confidence)
+    return ece, brier
+
+
+def evaluate_set(rows, model, tokenizer, device):
+    pairs = []
+    errors = []
+    all_probs = []
+    for text, expected, note in rows:
+        pred, probs = predict(text, model, tokenizer, device)
+        pairs.append((expected, pred))
+        all_probs.append(probs)
+        if pred != expected:
+            errors.append({
+                "text": text,
+                "expected": LABELS[expected],
+                "predicted": LABELS[pred],
+                "probs": probs,
+                "note": note,
+            })
+    metrics, matrix = per_class_metrics(pairs)
+    ece, brier = calibration(all_probs, [pair[0] for pair in pairs])
+    accuracy = sum(1 for true, pred in pairs if true == pred) / len(pairs)
+    return {
+        "n": len(pairs),
+        "accuracy": accuracy,
+        "macro_f1": sum(metrics[cls]["f1"] for cls in CLASSES) / len(CLASSES),
+        "per_class": metrics,
+        "confusion": matrix,
+        "ece": ece,
+        "brier": brier,
+        "errors": errors,
+    }
+
+
+def print_report(results):
+    print(f"{'set':14s} {'n':>4s} {'acc':>6s} {'macroF1':>8s} {'ece':>6s} {'brier':>7s}")
+    print("-" * 48)
+    for name, result in results.items():
+        print(f"{name:14s} {result['n']:4d} {result['accuracy']:6.3f} "
+              f"{result['macro_f1']:8.3f} {result['ece']:6.3f} {result['brier']:7.3f}")
+    print()
+    for name, result in results.items():
+        print(f"[{name}] per-class:")
+        for cls in CLASSES:
+            metric = result["per_class"][cls]
+            print(f"  {LABELS[cls]:22s} n={metric['support']:3d} "
+                  f"p={metric['precision']:.3f} r={metric['recall']:.3f} "
+                  f"f1={metric['f1']:.3f}")
+        print(f"  confusion (rows=true, cols=pred): {result['confusion']}")
+    total = sum(result["n"] for result in results.values())
+    correct = sum(result["n"] - len(result["errors"]) for result in results.values())
+    print(f"\noverall: {correct}/{total} = {correct / total:.3f}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Evaluate the Birdil LM")
+    parser.add_argument("--model", default=os.path.join(ROOT, "runs", "small_lm"))
+    parser.add_argument("--device", default="cpu")
+    parser.add_argument("--set", dest="selected", action="append",
+                        help="Evaluate one set (repeatable); default all")
+    parser.add_argument("--json", dest="json_path", default="")
+    parser.add_argument("--fail-under", type=float, default=0.0)
+    args = parser.parse_args()
+
+    sets = get_eval_sets()
+    selected = args.selected or list(sets)
+    missing = [name for name in selected if name not in sets]
+    if missing:
+        raise SystemExit(f"Unknown set(s): {', '.join(missing)}")
+
+    model, tokenizer, _ = load_model(args.model, device=args.device)
+    results = {name: evaluate_set(sets[name], model, tokenizer, args.device)
+               for name in selected}
+
+    print_report(results)
+    for name, result in results.items():
+        if result["errors"]:
+            print(f"\n{name} errors ({len(result['errors'])}):")
+            for error in result["errors"][:20]:
+                print(f"  {error['text']!r} expected={error['expected']} "
+                      f"got={error['predicted']} note={error['note']!r}")
+            remaining = len(result["errors"]) - 20
+            if remaining > 0:
+                print(f"  ... and {remaining} more")
+
+    if args.json_path:
+        payload = {
+            name: {key: value for key, value in result.items() if key != "errors"}
+            for name, result in results.items()
+        }
+        payload["errors"] = {name: result["errors"] for name, result in results.items()}
+        path = os.path.abspath(args.json_path)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump(payload, handle, ensure_ascii=False, indent=2)
+        print(f"\nJSON report: {path}")
+
+    if args.fail_under > 0:
+        total = sum(result["n"] for result in results.values())
+        correct = sum(result["n"] - len(result["errors"]) for result in results.values())
+        accuracy = correct / total if total else 0.0
+        if accuracy < args.fail_under:
+            raise SystemExit(f"Accuracy {accuracy:.3f} below {args.fail_under:.3f}")
+
+
+if __name__ == "__main__":
+    main()

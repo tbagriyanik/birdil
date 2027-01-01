@@ -1,7 +1,8 @@
 {
-  "show_distribution": false,
-  "min_confidence": 0.05,
-  "max_memory": 1,
+  "show_distribution": true,
+  "min_confidence": 0.1,
+  "max_memory": 100,
   "language": "tr",
-  "device": "auto"
+  "device": "cuda",
+  "force_prediction": true
 }

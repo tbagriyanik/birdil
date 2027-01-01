@@ -8,7 +8,8 @@ Labels:
 
 import random
 import re
-import unicodedata
+
+from model.normalize import normalize_text
 
 LABEL_NAMES = {0: "evet/yes", 1: "hayır/no", 2: "bilmiyorum/unsure"}
 
@@ -899,6 +900,607 @@ _EN_UNSURE = [
 # 3. Programmatic adjective/noun & math generators (deterministic)
 # ---------------------------------------------------------------------------
 
+# Extra curated coverage. The curated lists alone are dominated by template-like
+# yes/no questions, which makes the model guess "yes" for almost anything. These
+# blocks add short colloquial answers, tagged statements, work/tech phrasing and
+# negative polarity items, which are the patterns real users actually type.
+_TR_YES_EXTRA = [
+    # Kısa günlük onaylar
+    "Oldu", "Aynen öyle oldu", "Böyle", "Evet böyle",
+    "Evet öyle", "Öyle", "Süper", "Harika", "Güzel", "Mükemmel",
+    "Anlaştık, tamam", "Tamamdır, başla", "Olur, bekliyorum", "Uygun",
+    "Evet katılıyorum", "Evet aynen", "Bende de var", "Biliyordum",
+    "Doğru söylemişsin", "Aklımda da aynı", "Kesinlikle öyle",
+    "Yanlış değil", "İmkânsız değil", "Kötü değil",
+    # Şık/teknik onaylar
+    "Sunucu çalışıyor mu?",
+    "Veritabanı bağlı mı?",
+    "Bağlantı kuruldu mu?",
+    "Derleme başarılı mı?",
+    "Test geçti mi?",
+    "Yedek alındı mı?",
+    "Güncelleme yüklendi mi?",
+    "E-posta gönderildi mi?",
+    "Dosya indirildi mi?",
+    "Şifre doğru mu?",
+    "Yetkin var mı?",
+    "Kayıt tamamlandı mı?",
+    "Sipariş onaylandı mı?",
+    "Para geçti mi?",
+    "Fatura hazır mı?",
+    "Rapor bitti mi?",
+    "Toplantı bitti mi?",
+    "Sıra bende mi?",
+    "Bugün izin mi?",
+    # Olumlu olgusal sorular
+    "Dünya Güneş'in etrafında döner mi?",
+    "Suyun formülü H2O mudur?",
+    "İnsanlar memeli midir?",
+    "Ahtapot bir balık mıdır?",
+    "Python bir programlama dili midir?",
+    "Türkiye'nin başkenti Ankara mıdır?",
+    "İzmir Ege'de midir?",
+    "Bir gün yirmi dört saat midir?",
+    "Su 100 derecede kaynar mı?",
+    "Dondurucu soğuk mudur?",
+    "Cam kırılgan mıdır?",
+    "Altın değerli bir metal midir?",
+    "Python ile yazabilirim mi?",
+    "Bilgisayar elektrik kullanır mı?",
+    "Araba tekerlekli midir?",
+    "Kuşlar uçabilir mi?",
+    "Balıklar solungaçla solur mu?",
+    "Bitkiler fotosentez yapar mı?",
+    "Ses hava ile iletilir mi?",
+    "Işık hızlı mıdır?",
+]
+
+_EN_YES_EXTRA = [
+    # Short colloquial affirmatives
+    "Done", "Got it", "Sounds right", "All good", "That works",
+    "Fine by me", "Go ahead", "Bring it on", "Deal", "Agreed",
+    "Yes exactly", "That's it", "Exactly", "Perfect", "Great",
+    "Nice", "Awesome", "Cool", "No problem", "You got it",
+    "I'm in", "Let's do it", "Send it", "Confirmed yes",
+    "Not wrong", "Not impossible", "Not bad",
+    # Work / technical confirmations
+    "Is the server running?",
+    "Is the database connected?",
+    "Is the build successful?",
+    "Did the tests pass?",
+    "Was the backup taken?",
+    "Is the update installed?",
+    "Was the email sent?",
+    "Is the file downloaded?",
+    "Is the password correct?",
+    "Do you have permission?",
+    "Is the record saved?",
+    "Was the order confirmed?",
+    "Did the payment go through?",
+    "Is the invoice ready?",
+    "Is the report done?",
+    "Is the meeting over?",
+    "Is it my turn?",
+    "Am I on leave today?",
+    # Positive factual questions
+    "Does the Earth orbit the Sun?",
+    "Is the formula of water H2O?",
+    "Are humans mammals?",
+    "Is Python a programming language?",
+    "Is London the capital of England?",
+    "Does a day have twenty four hours?",
+    "Does water boil at 100 degrees Celsius?",
+    "Is a fridge cold?",
+    "Is glass fragile?",
+    "Is gold a valuable metal?",
+    "Does a computer use electricity?",
+    "Does a car have wheels?",
+    "Do birds fly?",
+    "Do fish breathe with gills?",
+    "Do plants photosynthesize?",
+    "Is sound transmitted through air?",
+    "Is light fast?",
+    "Is ice frozen water?",
+    "Is the Sun brighter than the Moon?",
+    "Do bees make honey?",
+]
+
+_TR_NO_EXTRA = [
+    # Kısa günlük olumsuzlar
+    "Yok böyle", "Olmadı", "Berbat", "İyi değil",
+    "Hiç güzel değil", "Pek değil", "Fena değil ama hayır", "Geçer ama hayır",
+    "Böyle olmaz", "Beklemedim", "Katılmıyorum malesef", "Bana uymuyor",
+    "Yanlış anladın", "Sözleşmedik", "Bende yok",
+    "Olsaydı haberin olurdu", "Kesinlikle hayır",
+    # Şık/teknik olumsuzlar
+    "Sunucu çalışmıyor mu?",
+    "Veritabanı bağlı değil mi?",
+    "Bağlantı kurulmadı mı?",
+    "Derleme başarısız mı?",
+    "Test geçmedi mi?",
+    "Yedek alınmadı mı?",
+    "Güncelleme yüklenmedi mi?",
+    "E-posta gönderilmedi mi?",
+    "Dosya indirilmedi mi?",
+    "Şifre yanlış mı?",
+    "Yetkin yok mu?",
+    "Kayıt tamamlanmadı mı?",
+    "Sipariş onaylanmadı mı?",
+    "Para geçmedi mi?",
+    "Fatura hazır değil mi?",
+    "Rapor bitmedi mi?",
+    "Sıra bende değil mi?",
+    # Yanlış olgusal sorular
+    "Dünya Ay'ın etrafında döner mi?",
+    "Suyun formülü CO2 midir?",
+    "Balinalar balık mıdır?",
+    "Yarasa bir kuş mudur?",
+    "JavaScript bir programlama dili değildir mi?",
+    "Türkiye'nin başkenti İzmir midir?",
+    "Bir gün on iki saat midir?",
+    "Su 10 derecede kaynar mı?",
+    "Cam esnek midir?",
+    "Plastik değerli bir metal midir?",
+    "Bilgisayar elektrik kullanmaz mı?",
+    "Ağaçlar hayvan mıdır?",
+    "Bitkiler solungaçla solur mu?",
+    "Ses uzayda hava gibi iletilir mi?",
+    "Işık çok yavaş mıdır?",
+]
+
+_EN_NO_EXTRA = [
+    # Short colloquial negatives
+    "Not like that", "It failed", "Terrible", "Nothing good",
+    "Not really good", "Doesn't work for me", "Not agreed", "I wasn't expecting that",
+    "You got it wrong", "We never agreed", "I don't have it", "Bad quality",
+    "Definitely no", "Not for me", "Wrong answer",
+    "Incorrect", "Impossible", "Bad",
+    # Work / technical negatives
+    "Is the server down?",
+    "Is the database disconnected?",
+    "Did the connection fail?",
+    "Did the build fail?",
+    "Did the tests fail?",
+    "Was the backup skipped?",
+    "Is the update missing?",
+    "Was the email not sent?",
+    "Is the password wrong?",
+    "Do you lack permission?",
+    "Is the record unsaved?",
+    "Was the order cancelled?",
+    "Did the payment fail?",
+    "Is the invoice incomplete?",
+    "Is the report unfinished?",
+    "Is it not my turn?",
+    # False factual questions
+    "Does the Earth orbit the Moon?",
+    "Is the formula of water CO2?",
+    "Are whales fish?",
+    "Is a bat a bird?",
+    "Is London the capital of France?",
+    "Does a day have twelve hours?",
+    "Does water boil at 10 degrees Celsius?",
+    "Is glass elastic?",
+    "Is plastic a precious metal?",
+    "Are trees animals?",
+    "Do fish have lungs?",
+    "Is light very slow?",
+    "Is ice dry?",
+    "Does the Moon produce its own light?",
+    "Do spiders have six legs?",
+]
+
+_TR_UNSURE_EXTRA = [
+    # Ne/nerede/nasıl varyasyonları
+    "Bu dosya ne açıyor?",
+    "Kim yazdı bunu?",
+    "Kaç tane var?",
+    "Hangi gün?",
+    "Kaç dakika?",
+    "Ne kadar uzak?",
+    "Bu neye benzer?",
+    "Nereden alırım?",
+    "Kimse bilmiyor mu?",
+    "Kontrol edebilir misin?",
+    "Biraz araştıracağım",
+    "Sonradan bakayım",
+    "Emin olmak için bekliyorum",
+    "Tekrarda netleşir",
+    "Söylense de söylenmese de",
+    "İki uca between",
+    "Bilgi yok bende", "Bilmiyordum ki",
+    "Kaynak bulamadım",
+    "Yanıtı bilmiyorum ama",
+    "Tam emin olamadım",
+    "iki uç arasında",
+    "Telefonum yok mu",
+    "Araban yok mu",
+    "Şarjın yok mu",
+    "Zamanın yok mu",
+    "Paran yok mu",
+    "Yetkin yok mu",
+    "Kaynak yok mu",
+    "İzin yok mu",
+    "Bilgi yok mu",
+    "Cevap yok mu",
+    "Kapı açık değil mi",
+    "Lamba yanık değil mi",
+    "Dosya kayıtlı değil mi",
+    "Bu doğru değil mi",
+    "Bu gerçek değil mi",
+    "Sunucu çalışıyor değil mi",
+    "Test geçti değil mi",
+    "Güncelleme geldi değil mi",
+]
+
+_EN_UNSURE_EXTRA = [
+    "Which file opens this?",
+    "Who wrote this?",
+    "How many are there?",
+    "Which day?",
+    "How many minutes?",
+    "How far is it?",
+    "What does it look like?",
+    "Where can I get one?",
+    "Can you check it?",
+    "I will look it up later",
+    "I have to research that",
+    "Not enough information",
+    "I could not verify it",
+    "No data available",
+    "It varies",
+    "Impossible to say",
+    "Ask someone else",
+    "Neither option is clear",
+    "I don't know", "I don't know.", "I do not know",
+    "I am not sure", "I'm not sure",
+]
+
+# Negated question particle in English: "Do you not have X?" expects hayır/no,
+# because the statement itself is negative.
+_EN_NO_NEG = [
+    "Do you not have a phone?",
+    "Do you not have time?",
+    "Do you not have money?",
+    "Is this not correct?",
+    "Is this not real?",
+    "Is the door not open?",
+    "Is the light not on?",
+    "Was the file not saved?",
+    "Did the test not pass?",
+    "Is the server not running?",
+    "Do you not agree?",
+    "Are you not ready?",
+]
+
+# Short adjective questions. The model used to answer "evet" to any "Are you X?"
+# regardless of the adjective's polarity, so both polarities are enumerated.
+_ADJ_TEMPLATES = [
+    ("ready", 0), ("not ready", 1),
+    ("sure", 0), ("unsure", 1), ("not sure", 1),
+    ("happy", 0), ("unhappy", 1),
+    ("available", 0), ("unavailable", 1),
+    ("done", 0), ("unfinished", 1),
+    ("saved", 0), ("unsaved", 1),
+    ("agreed", 0), ("disagreeing", 1),
+    ("correct", 0), ("incorrect", 1),
+    ("listening", 0), ("sleeping", 1),
+    ("approved", 0), ("rejected", 1),
+    ("finished", 0), ("incomplete", 1),
+]
+
+_ADJ_LANG_TEMPLATES = [
+    ("Sen {adj} mısın?", "{adj}"),
+    ("Bu {adj} mi?", "{adj}"),
+]
+
+_ADJ_WORDS = {
+    "tr": [("hazır", 0), ("hazır değil", 1), ("emin", 0), ("emin değil", 1),
+           ("mutlu", 0), ("mutsuz", 1), ("uygun", 0), ("uygun değil", 1),
+           ("bitti", 0), ("bitmedi", 1), ("kayıtlı", 0), ("kayıtsız", 1),
+           ("doğru", 0), ("yanlış", 1), ("açık", 0), ("kapalı", 1)],
+    "en": _ADJ_TEMPLATES,
+}
+
+_EN_ADJ_NEG = [
+    "Do you not know?",
+    "Do you not see it?",
+    "Did you not finish?",
+    "Isn't it ready?",
+    "Aren't you sure?",
+    "Don't you agree?",
+]
+
+_EXTRA_QA = [
+    ("Hava dışarıda çok güzel mi?", 0),
+    ("Hava bugün çok güzel görünüyor mu?", 0),
+    ("Bir günde 24 saat var mı?", 0),
+    ("Bir dakikada altmış saniye var mı?", 0),
+    ("Bir saate altmış dakika var mı?", 0),
+    ("Bir haftaya yedi gün var mı?", 0),
+    ("Balıklar suda yaşar mı?", 0),
+    ("Kediler memeli midir?", 0),
+    ("İnsanlar için oksijen şart mı?", 0),
+    ("Bir köpek memeli midir?", 0),
+    ("Kuşlar kanatlı mıdır?", 0),
+    ("İnsanlar iki bacakla yürür mü?", 0),
+    ("Su 100 derecede buharlaşır mı?", 0),
+    ("Su sıfır derecede donar mı?", 0),
+    ("Güneş ışığı ile dünyayı aydınlatır mı?", 0),
+    ("Ay Dünya'nın etrafında döner mi?", 0),
+    ("Dünya Güneş'in etrafında döner mi?", 0),
+    ("Su H2O'nun formülüne sahiptir mi?", 0),
+    ("Python bir yazılım dilidir mi?", 0),
+    ("İstanbul Türkiye'de bir şehir mi?", 0),
+    ("Ankara Türkiye'nin başkenti mi?", 0),
+    ("İzmir Ege Bölgesi'nde mi?", 0),
+    ("Bir ay ortalama 30 gün sürür mü?", 0),
+    ("Güneş bir yıldız mıdır?", 0),
+    ("Dünya yuvarlak mıdır?", 0),
+    ("Su katı, sıvı ve gaz hâlinde bulunabilir mi?", 0),
+    ("İnsanlar memeliler midir?", 0),
+    ("Su yüz derecede donar mı?", 1),
+    ("Ankara Fransa'nın başkenti mi?", 1),
+    ("Dünya düz müdür?", 1),
+    ("Güneş bir gezegen mi?", 1),
+    ("İstanbul Fransa'da midir?", 1),
+    ("Bir günde 100 saat var mı?", 1),
+    ("Kediler kuş mıdır?", 1),
+    ("Ay bir taştır mı?", 1),
+    ("Su sıfır derecede kaynar mı?", 1),
+    ("İnsanlar nefes almak zorunda değil mi?", 1),
+    ("Python bir sebze mi?", 1),
+    ("Balıklar karada yaşar mı?", 1),
+    ("Ahtapot bir balık mıdır?", 1),
+    ("Bir günde 48 saat bulunur mu?", 1),
+    ("Bir saate 100 dakika var mı?", 1),
+    ("İstanbul Tayland'da mı?", 1),
+    ("Güneş bir uydu mudur?", 1),
+    ("Dünya düz bir yüz müdür?", 1),
+    ("Su 200 derecede erir mi?", 1),
+    ("Telefonun evde yok mudur?", 1),
+    ("Bu bilgi şu an doğru değil mi?", 1),
+    ("Bu kapı şu an açık değil mi?", 1),
+    ("Hava dışarıda çok güzel mi?", 0),
+    ("Telefonun şu anda var mı?", 0),
+    ("Saat şu an kaç?", 2),
+    ("Ne yapıyorsun şu an?", 2),
+    ("Adım ne?", 2),
+    ("Bir tahmin yap", 2),
+    ("Soruyu anlamadım", 2),
+    ("Bu soruya yanıt veremem", 2),
+    ("????", 2),
+    ("........", 2),
+    ("Bugün hava güzeldi.", 2),
+    ("Su 100 derecede kaynar sanıyorum.", 2),
+    ("Yer dairesi yuvarlaktır, sanıyorum.", 2),
+    ("Ne yapalım yarın?", 2),
+    ("Bu nasıl çalışıyor?", 2),
+    ("Hava yarın nasıl olacak?", 2),
+    ("Is our planet Earth spherical?", 0),
+    ("Does the Sun consist mainly of gas?", 0),
+    ("Can human life continue without oxygen?", 1),
+    ("Is Tokyo located in Japan?", 0),
+    ("Do fish live in oceans?", 0),
+    ("Is a dog a warm-blooded animal?", 0),
+    ("Does the Moon go around the Earth?", 0),
+    ("Is 10 bigger than 5?", 0),
+    ("Is water made of hydrogen and oxygen?", 0),
+    ("Is the Earth round?", 0),
+    ("Is the Sun a star?", 0),
+    ("Do humans need oxygen?", 0),
+    ("Is Paris the capital of France?", 0),
+    ("Do birds have wings?", 0),
+    ("Is the planet Earth flat?", 1),
+    ("Is the Sun a planet?", 1),
+    ("Is Tokyo in China?", 1),
+    ("Do fish live on land?", 1),
+    ("Is a dog a reptile?", 1),
+    ("Is the Moon a star?", 1),
+    ("Is 2+2 equal to 5?", 1),
+    ("Is 10 less than 5?", 1),
+    ("Is Paris in Germany?", 1),
+    ("Do birds have gills?", 1),
+    ("Is the Earth flat?", 1),
+    ("What is your complete name?", 2),
+    ("What time is it?", 2),
+    ("Why is the sky blue?", 2),
+    ("Give me a joke.", 2),
+    ("Which team won the game?", 2),
+    ("How can I bake a cake?", 2),
+    ("What is the meaning of existence?", 2),
+    ("Where will you be tomorrow?", 2),
+    ("The Earth is round I think.", 2),
+    ("Su 0 derecede katı hâle gelir mi?", 0),
+    ("Su 100 derecede buharlaşır mı?", 0),
+    ("Balıklar okyanuslarda yaşar mı?", 0),
+    ("Balıklar denizlerde yaşar mı?", 0),
+    ("Bir köpek sıcak kanlı hayvan mıdır?", 0),
+    ("Bir kedi memeli midir?", 0),
+    ("Ay dünyanın etrafında dönüyor mu?", 0),
+    ("Ay bir uydu mu?", 0),
+    ("Su 50 derecede donar mı?", 1),
+    ("Su 150 derecede donar mı?", 1),
+    ("Su -50 derecede kaynar mı?", 1),
+    ("Su 0 derecede buharlaşır mı?", 1),
+    ("Su 200 derecede donar mı?", 1),
+    ("Ankara İtalya'nın başkenti midir?", 1),
+    ("Ankara Almanya'nın başkenti midir?", 1),
+    ("Kediler sürüngen mi?", 1),
+    ("Kediler böcek mi?", 1),
+    ("Ay bir yıldız mıdır?", 1),
+    ("Python bir bitki midir?", 1),
+    ("Bir günde 25 saat var mı?", 1),
+    ("Bir haftada 10 gün var mı?", 1),
+    ("Are dogs warm-blooded animals?", 0),
+    ("Are cats mammals?", 0),
+    ("Is the Moon a natural satellite?", 0),
+    ("Is the Moon a planet?", 1),
+    ("Are dogs reptiles?", 1),
+    ("Are cats reptiles?", 1),
+    ("Is water solid at room temperature?", 1),
+    ("Does water boil at 50 degrees Celsius?", 1),
+    ("Does water freeze at 150 degrees Celsius?", 1),
+]
+
+# Factual triplets: (true TR question, false TR question, true EN question,
+# false EN question, negated EN question). Explicit questions avoid fragile
+# Turkish copula stripping and keep the polarity labels unambiguous.
+_FACT_QA = [
+    ("Dünya yuvarlak mıdır?", "Dünya düz bir yüzey midir?",
+     "Is the Earth round?", "Is the Earth flat?", "Is the Earth not round?"),
+    ("Dünya Güneş etrafında döner mi?", "Dünya Ay etrafında döner mi?",
+     "Does the Earth orbit the Sun?", "Does the Earth orbit the Moon?",
+     "Does the Earth not orbit the Sun?"),
+    ("Ay Dünya etrafında döner mi?", "Ay Güneş etrafında döner mi?",
+     "Does the Moon orbit the Earth?", "Does the Moon orbit the Sun?",
+     "Does the Moon not orbit the Earth?"),
+    ("Güneş bir yıldız mıdır?", "Güneş bir gezegen midir?",
+     "Is the Sun a star?", "Is the Sun a planet?", "Is the Sun not a star?"),
+    ("Su yüz derecede kaynar mı?", "Su on derecede kaynar mı?",
+     "Does water boil at 100 degrees Celsius?", "Does water boil at 10 degrees Celsius?",
+     "Does water not boil at 100 degrees Celsius?"),
+    ("Su sıfır derecede donar mı?", "Su elli derecede donar mı?",
+     "Does water freeze at 0 degrees Celsius?", "Does water freeze at 50 degrees Celsius?",
+     "Does water not freeze at 0 degrees Celsius?"),
+    ("Su hidrojen ve oksijenden oluşur mu?", "Su karbondioksitten oluşur mu?",
+     "Is water made of hydrogen and oxygen?", "Is water made of carbon dioxide?",
+     "Is water not made of hydrogen and oxygen?"),
+    ("Bir gün yirmi dört saat midir?", "Bir gün on iki saat midir?",
+     "Does a day have 24 hours?", "Does a day have 12 hours?",
+     "Does a day not have 24 hours?"),
+    ("Bir saat altmış dakika mıdır?", "Bir saat yüz dakika mıdır?",
+     "Does an hour have 60 minutes?", "Does an hour have 100 minutes?",
+     "Does an hour not have 60 minutes?"),
+    ("Bir dakika altmış saniye midir?", "Bir dakika on saniye midir?",
+     "Does a minute have 60 seconds?", "Does a minute have 10 seconds?",
+     "Does a minute not have 60 seconds?"),
+    ("Bir hafta yedi gün müdür?", "Bir hafta beş gün müdür?",
+     "Does a week have 7 days?", "Does a week have 5 days?",
+     "Does a week not have 7 days?"),
+    ("Bir yıl on iki ay mıdır?", "Bir yıl on ay mıdır?",
+     "Does a year have 12 months?", "Does a year have 10 months?",
+     "Does a year not have 12 months?"),
+    ("Ankara Türkiye'nin başkenti midir?", "İstanbul Türkiye'nin başkenti midir?",
+     "Is Ankara the capital of Turkey?", "Is Istanbul the capital of Turkey?",
+     "Is Ankara not the capital of Turkey?"),
+    ("İstanbul Türkiye'de midir?", "İstanbul Almanya'da mıdır?",
+     "Is Istanbul in Turkey?", "Is Istanbul in Germany?",
+     "Is Istanbul not in Turkey?"),
+    ("Paris Fransa'nın başkenti midir?", "Paris Almanya'nın başkenti midir?",
+     "Is Paris the capital of France?", "Is Paris the capital of Germany?",
+     "Is Paris not the capital of France?"),
+    ("Tokyo Japonya'da mıdır?", "Tokyo Çin'de midir?",
+     "Is Tokyo in Japan?", "Is Tokyo in China?", "Is Tokyo not in Japan?"),
+    ("Kediler memeli midir?", "Kediler sürüngen midir?",
+     "Are cats mammals?", "Are cats reptiles?", "Are cats not mammals?"),
+    ("Köpekler memeli midir?", "Köpekler sürüngen midir?",
+     "Are dogs mammals?", "Are dogs reptiles?", "Are dogs not mammals?"),
+    ("İnsanlar memeli midir?", "İnsanlar sürüngen midir?",
+     "Are humans mammals?", "Are humans reptiles?", "Are humans not mammals?"),
+    ("Balıklar suda yaşar mı?", "Balıklar karada yaşar mı?",
+     "Do fish live in water?", "Do fish live on land?",
+     "Do fish not live in water?"),
+    ("Balıklar solungaçla mı solunur?", "Balıklar akciğerle mi solunur?",
+     "Do fish breathe with gills?", "Do fish breathe with lungs?",
+     "Do fish not breathe with gills?"),
+    ("Kuşların kanatları var mıdır?", "Kuşların solungaçları var mıdır?",
+     "Do birds have wings?", "Do birds have gills?",
+     "Do birds not have wings?"),
+    ("İnsanlar oksijene ihtiyaç duyar mı?", "İnsanlar oksijene ihtiyaç duymaz mı?",
+     "Do humans need oxygen?", "Do humans not need oxygen?",
+     "Do humans not need oxygen?"),
+    ("Bitkiler fotosentez yapar mı?", "Bitkiler fotosentez yapmaz mı?",
+     "Do plants photosynthesize?", "Do plants not photosynthesize?",
+     "Do plants not photosynthesize?"),
+    ("Python bir programlama dili midir?", "Python bir sebze midir?",
+     "Is Python a programming language?", "Is Python a vegetable?",
+     "Is Python not a programming language?"),
+    ("Ses havada yayılır mı?", "Ses suda yayılmaz mı?",
+     "Does sound travel through air?", "Does sound not travel through air?",
+     "Does sound not travel through air?"),
+    ("Işık hızlı mıdır?", "Işık çok yavaş mıdır?",
+     "Is light fast?", "Is light very slow?", "Is light not fast?"),
+    ("Altın değerli bir metal midir?", "Altın değersiz bir plastik midir?",
+     "Is gold a valuable metal?", "Is gold a cheap plastic?",
+     "Is gold not a valuable metal?"),
+    ("Ateş sıcak mıdır?", "Ateş soğuk mudur?",
+     "Is fire hot?", "Is fire cold?", "Is fire not hot?"),
+    ("Buz soğuk mudur?", "Buz sıcak mıdır?",
+     "Is ice cold?", "Is ice hot?", "Is ice not cold?"),
+    ("Kar beyaz mıdır?", "Kar siyah mıdır?",
+     "Is snow white?", "Is snow black?", "Is snow not white?"),
+    ("Gece karanlık mıdır?", "Gece aydınlık mıdır?",
+     "Is night dark?", "Is night bright?", "Is night not dark?"),
+]
+
+# Extra hard cases: long noisy sentences (so the model still reads the actual
+# question instead of assuming unsure when the text is long), `NOT`-style
+# English negation, and plain statements that are not yes/no questions.
+_EXTRA_HARD = [
+    # Uzun cümleler: soru işareti cümlenin sonunda kalıyor.
+    ("Dünyanın şekli ünlü bilim insanları tarafından yapılan ölçümlerle defalarca ispatlanmış olmasına rağmen yine de dünya yuvarlak mıdır?", 0),
+    ("Bir günün kaç saat olduğu ve saatlerin nasıl okunacağı anlatıldıktan sonra tekrar soruyorum bu arada bir gün yirmi dört saat midir?", 0),
+    ("Sabah kalktım hava bulutsuz çok güzel görünüyordu ve yine de içimden şunu sormak istiyorum bugün hava güzel mi?", 0),
+    ("Uzun bir gün geçirdim ve telefonum hiç çalmadı ama merak ettiğim için soruyorum telefonun şu anda yok mu?", 1),
+    ("Bu uzun metin merak edilen soruyu sormak için yazılmıştır ve soru şudur şu an saat kaç?", 2),
+    ("The Earth is round and this sentence is intentionally very long so that it exceeds the tokenizer limit completely but the question stays the same is the Earth round?", 0),
+    ("Ortalama bir günde kaç saat olduğu herkese öğretildi ama yine de sormak istiyorum bir dakika altmış saniye midir?", 0),
+    ("Bugün çok yorucu bir gün geçirdim ve bu uzun cümlenin sonunda sormak istediğim soru şudur akşam yemeği yedin mi?", 0),
+    # İngilizce NOT ile vurgulanmış olumsuzluk.
+    ("Is the Earth NOT round?", 1),
+    ("Is the Sun NOT a star?", 1),
+    ("Do fish NOT live in water?", 1),
+    ("Is Paris NOT the capital of France?", 1),
+    ("Do humans NOT need oxygen?", 1),
+    ("Are birds NOT animals?", 1),
+    ("Is the Earth NOT flat?", 0),
+    ("Is water NOT made of hydrogen and oxygen?", 0),
+    # Soru olmayan düz cümleler (bilmiyorum).
+    ("Hava bugün güzeldi.", 2),
+    ("Dün hava güzeldi.", 2),
+    ("Su 100 derecede kaynar sanıyorum.", 2),
+    ("Dünya yuvarlaktır bence.", 2),
+    ("Ankara Türkiye'nin başkenti olabilir.", 2),
+    ("Bu bir soru değil sadece bir cümle.", 2),
+    ("Bu paragraf bir çıkarımdan ibarettir.", 2),
+    ("Su 100 derecede kaynar diye düşünüyorum.", 2),
+    ("The Earth is round I think.", 2),
+    ("The Earth is round.", 2),
+    ("Water boils at 100 degrees.", 2),
+    ("Ankara is the capital of Turkey.", 2),
+    ("I heard the weather is nice today.", 2),
+]
+
+
+def _generate_fact_examples() -> list:
+    """Expand the factual table with polarity and particle variants."""
+    examples = []
+    store = {}
+    for tr_true, tr_false, en_true, en_false, en_neg in _FACT_QA:
+        _add_unique(store, examples, tr_true, 0)
+        _add_unique(store, examples, tr_false, 1)
+        _add_unique(store, examples, en_true, 0)
+        _add_unique(store, examples, en_false, 1)
+        _add_unique(store, examples, en_neg, 1)
+        # Turkish negated copula: "... değil mi?" flips the polarity. Turkish
+        # vowel harmony fixes the particle after "değil" to "mi", so only that
+        # form is emitted (wrong particles would teach broken Turkish).
+        stem_true = tr_true.rstrip("?").split()
+        stem_false = tr_false.rstrip("?").split()
+        if len(stem_true) > 1:
+            _add_unique(store, examples,
+                        " ".join(stem_true[:-1]) + " değil mi?", 1)
+        if len(stem_false) > 1:
+            _add_unique(store, examples,
+                        " ".join(stem_false[:-1]) + " değil mi?", 0)
+    return examples
+
+
+# ---------------------------------------------------------------------------
+# 3. Programmatic adjective/noun & math generators (deterministic)
+# ---------------------------------------------------------------------------
+
 _TR_ADJ_PAIRS = [
     ("önemli", "önemsiz"),
     ("acil", "aciliyet gerektirmeyen"),
@@ -1010,7 +1612,104 @@ def _tr_suffix(text: str, suffix: str) -> str:
     return f"{text} {suffix}?"
 
 
-def _generate_math_examples(seed: int = 42):
+def _add_unique(store: dict, examples: list, text: str, label: int) -> bool:
+    """Append an example unless an equivalent (case-folded) text already exists."""
+    text = _normalize_text(text)
+    key = _dedup_key(text)
+    if not key or key in store:
+        return False
+    store[key] = label
+    examples.append((text, label))
+    return True
+
+
+def _generate_polarity_examples(rng: random.Random, target_per_class: int = 400):
+    """Balance the three classes with templated examples.
+
+    The curated lists are heavy on negations, which nudges the model to answer
+    "hayır" to almost everything. This generator tops each class up to a common
+    target so the model has to read the actual question instead of falling back
+    to a single default label.
+    """
+    examples = []
+    store = {}
+
+    tr_yes_stems = ["hazırım", "uygun", "müsaitim", "katılıyorum",
+                    "biliyorum", "anladım", "tamam", "hazırladım",
+                    "bitirdim", "kaydettim", "gönderdim", "onayladım"]
+    tr_no_stems = ["hazır değilim", "uygun değil", "müsait değilim",
+                   "katılmıyorum", "bilmiyorum", "anlamadım",
+                   "olmadı", "bitirmedi", "kaydetmedim",
+                   "göndermedim", "reddettim", "vazgeçtim"]
+    en_yes_stems = ["ready", "available", "agreed", "sure", "done", "saved",
+                    "sent", "approved", "finished", "listening"]
+    en_neg_stems = ["not ready", "not available", "unavailable", "unsure",
+                   "unfinished", "unsaved", "unapproved", "sleeping"]
+
+    tr_prefixes = ["Sen", "Bu", "O", "Biz", "Siz", "Yarın"]
+    # Polarity particles. "yok mu"/"değil mi" questions are extremely common and
+    # the model used to push them to unsure, so they get dedicated templates.
+    tr_neg_particles = ["yok", "değil", "yoktu", "olmadı", "geçersiz",
+                        "hazır değil", "kapalı", "boş", "eksik", "yanlış",
+                        "bilinmiyor", "tamamlanmadı", "gönderilmedi"]
+    tr_pos_particles = ["var", "doğru", "açık", "dolu", "geçerli",
+                        "hazır", "tam", "aktif", "geçer", "kayıtlı"]
+    # Short negated particles used as standalone questions.
+    bare_neg_particles = ["yok mu", "yok mu?", "değil mi", "değil mi?",
+                          "mı değil", "mi değil", "mu değil", "mü değil"]
+    bare_nouns = _TR_NOUNS_FOR_WH + ["telefon", "araba", "şarj", "para",
+                                     "zaman", "internet", "yetki", "kayıt"]
+    unsure_phrases_tr = ["Bilmiyorum", "Emin değilim", "Fikrim yok",
+                         "Araştırmam lazım", "Hatırlamıyorum",
+                         "Kontrol etmeliyim", "Kararsızım", "Belli değil"]
+    unsure_phrases_en = ["I don't know", "Not sure", "No idea", "Let me check",
+                         "I forgot", "Needs research", "Undecided", "Unclear"]
+    tr_wh = ["ne", "nerede", "nasıl", "neden", "kim", "hangisi", "kaç"]
+    en_wh = ["what", "where", "how", "why", "who", "which", "how many"]
+
+    for _ in range(target_per_class):
+        stem = rng.choice(tr_yes_stems)
+        _add_unique(store, examples,
+                    f"{rng.choice(tr_prefixes)} {stem} {rng.choice(_TR_SUFFIXES)}?", 0)
+        stem = rng.choice(tr_no_stems)
+        _add_unique(store, examples,
+                    f"{rng.choice(tr_prefixes)} {stem} {rng.choice(_TR_SUFFIXES)}?", 1)
+        # Polarity particles over a statement ("X yok mu?" -> hayır).
+        neg = rng.choice(tr_neg_particles)
+        _add_unique(store, examples,
+                    f"{rng.choice(tr_prefixes)} {neg} {rng.choice(_TR_SUFFIXES)}?", 1)
+        pos = rng.choice(tr_pos_particles)
+        _add_unique(store, examples,
+                    f"{rng.choice(tr_prefixes)} {pos} {rng.choice(_TR_SUFFIXES)}?", 0)
+        _add_unique(store, examples,
+                    f"Bu {rng.choice(_TR_NOUNS_FOR_WH)} {rng.choice(tr_neg_particles)} {rng.choice(_TR_SUFFIXES)}?", 1)
+        _add_unique(store, examples,
+                    f"Are you {rng.choice(en_neg_stems)}?", 0)
+        _add_unique(store, examples,
+                    f"Is this {rng.choice(en_neg_stems)}?", 1)
+        # Bare negated-particle questions.
+        noun = rng.choice(bare_nouns)
+        _add_unique(store, examples, f"{noun} {rng.choice(bare_neg_particles)}", 1)
+        _add_unique(store, examples, f"Bu {noun} {rng.choice(bare_neg_particles)}", 1)
+        _add_unique(store, examples,
+                    f"Is the {rng.choice(_EN_NOUNS_FOR_WH)} ready?", 0)
+        _add_unique(store, examples,
+                    f"Is the {rng.choice(_EN_NOUNS_FOR_WH)} not ready?", 1)
+
+        noun = rng.choice(_TR_NOUNS_FOR_WH)
+        _add_unique(store, examples, f"Bu {noun} {rng.choice(tr_wh)}?", 2)
+        _add_unique(store, examples, f"Bu {noun} {rng.choice(unsure_phrases_tr)}", 2)
+        _add_unique(store, examples, rng.choice(unsure_phrases_tr), 2)
+
+        noun = rng.choice(_EN_NOUNS_FOR_WH)
+        _add_unique(store, examples, f"Which {noun} is it?", 2)
+        _add_unique(store, examples, f"{rng.choice(en_wh)} is the {noun}?", 2)
+        _add_unique(store, examples, rng.choice(unsure_phrases_en), 2)
+
+    return examples
+
+
+def _generate_math_examples(seed: int = 42, random_rounds: int = 25):
     """Generate clean, non-overlapping arithmetic yes/no examples (TR + EN).
 
     Keeps the dataset small enough for fast CPU training while covering all
@@ -1077,9 +1776,10 @@ def _generate_math_examples(seed: int = 42):
                 add(_tr_suffix(f"{a}/{b} = {wrong}", suf), 1)
                 add(_tr_suffix(f"{a}/{b} {wrong}", suf), 1)
 
-    # Randomized math (smaller, fewer suffix variations to keep dataset bounded)
+    # Randomized math (bounded rounds keep the dataset from being dominated by
+    # arithmetic while still covering the four operations)
     # Addition (0..15)
-    for _ in range(40):
+    for _ in range(random_rounds):
         a = rng.randint(1, 15)
         b = rng.randint(1, 15)
         ans = a + b
@@ -1093,7 +1793,7 @@ def _generate_math_examples(seed: int = 42):
         add(f"{a}+{b} = {wrong}?", 1)
 
     # Subtraction (1..20)
-    for _ in range(35):
+    for _ in range(random_rounds):
         a = rng.randint(2, 20)
         b = rng.randint(1, a)
         ans = a - b
@@ -1105,7 +1805,7 @@ def _generate_math_examples(seed: int = 42):
         add(f"Is {a}-{b} equal to {wrong}?", 1)
 
     # Multiplication (1..10)
-    for _ in range(30):
+    for _ in range(random_rounds):
         a = rng.randint(1, 10)
         b = rng.randint(1, 10)
         ans = a * b
@@ -1117,7 +1817,7 @@ def _generate_math_examples(seed: int = 42):
         add(f"Is {a}*{b} equal to {wrong}?", 1)
 
     # Division (exact integer results)
-    for _ in range(20):
+    for _ in range(random_rounds):
         b = rng.randint(2, 10)
         ans = rng.randint(1, 12)
         a = b * ans
@@ -1199,7 +1899,43 @@ def _build_datasets(seed: int = 42):
 
     raw.extend(_generate_template_examples())
     raw.extend(_generate_tr_suffix_examples())
-    raw.extend(_generate_math_examples(seed=seed))
+    raw.extend(_generate_polarity_examples(rng=random.Random(seed),
+                                           target_per_class=200))
+    raw.extend(_generate_math_examples(seed=seed, random_rounds=25))
+    raw.extend(_generate_fact_examples())
+
+    # Extra curated blocks (see section 3 header) keep the short-answer,
+    # statement-style and technical phrasings in the training mix.
+    for t in _TR_YES_EXTRA:
+        raw.append((t, 0))
+    for t in _TR_NO_EXTRA:
+        raw.append((t, 1))
+    for t in _TR_UNSURE_EXTRA:
+        raw.append((t, 2))
+    for t in _EN_YES_EXTRA:
+        raw.append((t, 0))
+    for t in _EN_NO_EXTRA:
+        raw.append((t, 1))
+    for t in _EN_UNSURE_EXTRA:
+        raw.append((t, 2))
+    for t in _EN_NO_NEG:
+        raw.append((t, 1))
+    for t in _EN_ADJ_NEG:
+        raw.append((t, 1))
+    for text, label in _EXTRA_QA:
+        raw.append((text, label))
+    for text, label in _EXTRA_HARD:
+        raw.append((text, label))
+
+    # Adjective polarity in both languages: the label depends on whether the
+    # adjective is positive or negative, not on the sentence shape.
+    for word, label in _ADJ_WORDS["tr"]:
+        raw.append((f"Sen {word} mısın?", label))
+        raw.append((f"Sen {word} değil misin?", 1 - label))
+        raw.append((f"Bu {word} mi?", label))
+    for word, label in _ADJ_WORDS["en"]:
+        raw.append((f"Are you {word}?", label))
+        raw.append((f"Is this {word}?", label))
 
     # Deduplicate (case-insensitive) and drop any conflicting labels
     by_text = {}
@@ -1223,7 +1959,9 @@ def _build_datasets(seed: int = 42):
         by_class[item[1]].append(item)
 
     rng = random.Random(seed)
-    eval_per_class = 50
+    # A larger hold-out gives a less noisy estimate of generalization; the
+    # stratified split keeps all three classes represented.
+    eval_per_class = 120
     train_data = []
     eval_data = []
 
@@ -1261,9 +1999,7 @@ def _build_datasets(seed: int = 42):
 
 def _normalize_text(text: str) -> str:
     """Normalize harmless formatting differences without changing meaning."""
-    text = unicodedata.normalize("NFKC", str(text))
-    text = " ".join(text.strip().split())
-    return text
+    return normalize_text(text)
 
 
 def _dedup_key(text: str) -> str:
