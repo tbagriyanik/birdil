@@ -10,7 +10,9 @@ birdil; tarayıcı arayüzü, PWA kurulumu ve terminal arayüzüyle çalışır.
 
 **Canlı demo:** https://birdil.onrender.com — Render ücretsiz planında çalışır; uzun süre kullanılmazsa uyur ve ilk istekte ~30-60 saniye açılması sürebilir.
 
-![birdil ekran görüntüsü](ekran.png)
+![birdil ana ekran](ekran-ana.png)
+
+![birdil ayarlar ve sonuç ekranı](ekran-ayarlar.png)
 
 ## Kurulum
 
@@ -65,7 +67,7 @@ PWA kaynakları:
 
 ## Terminal arayüzü
 
-![birdil CLI ekran görüntüsü](ekranCLI.png)
+![birdil CLI ekran görüntüsü](ekran-cli.png)
 
 ```bash
 python run_cli.py --device auto
