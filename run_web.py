@@ -23,7 +23,7 @@ from model.math_solver import expand_math_continuation, solve_math_text
 
 MODEL_DIR = ROOT_DIR / "runs" / "small_lm"
 SETTINGS_FILE = MODEL_DIR / "settings.json"
-HOST = "127.0.0.1"
+HOST = os.environ.get("HOST", "127.0.0.1")
 PORT = int(os.environ.get("PORT", "8080"))
 
 DEFAULT_SETTINGS = {
