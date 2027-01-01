@@ -1,0 +1,10 @@
+{
+  "vocab_size": 92,
+  "num_classes": 3,
+  "d_model": 64,
+  "max_len": 64,
+  "nhead": 4,
+  "num_layers": 3,
+  "dim_feedforward": 128,
+  "dropout": 0.1
+}
