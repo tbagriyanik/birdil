@@ -182,6 +182,9 @@ Kurgusal bu set, eğitim şablonlarından ayrı olduğu için iç 360 örneklik 
 
 ## Veri kümesi ve model
 
+Eğitilmiş model Hugging Face Hub'da yayınlanmıştır:
+https://huggingface.co/tbagriyanik/birdil-small-lm (MIT lisansı)
+
 - Türkçe ve İngilizce örnekler içerir.
 - Noktalama ve boşluk varyasyonlarıyla güçlendirilir.
 - Türkçe soru parçacıklarının `mı`, `mi`, `mu`, `mü`, `mıdır`, `midir`, `mudur`, `müdür`, `mıydı`, `miydi`, `muydu`, `müydü` biçimlerini kapsar.

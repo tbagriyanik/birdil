@@ -1973,6 +1973,11 @@ def _build_datasets(seed: int = 42):
         eval_data.extend(eval_items)
         train_data.extend(train_items)
 
+    # The no-class ends up roughly twice as large as the others because the
+    # curated lists are negation-heavy. A cap experiment (dropping the surplus)
+    # made every evaluation set worse, so the surplus stays: the weighted loss
+    # already compensates for the imbalance without discarding signal.
+
     # Apply only to the training side. This keeps evaluation examples unseen
     # while teaching the character model common user input variations.
     eval_keys = {_dedup_key(text) for text, _ in eval_data}

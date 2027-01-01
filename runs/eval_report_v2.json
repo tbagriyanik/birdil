@@ -1,0 +1,483 @@
+{
+  "realistic": {
+    "n": 67,
+    "accuracy": 0.7761194029850746,
+    "macro_f1": 0.7777167277167277,
+    "per_class": {
+      "0": {
+        "precision": 0.76,
+        "recall": 0.7037037037037037,
+        "f1": 0.7307692307692308,
+        "support": 27
+      },
+      "1": {
+        "precision": 0.6190476190476191,
+        "recall": 0.6842105263157895,
+        "f1": 0.6500000000000001,
+        "support": 19
+      },
+      "2": {
+        "precision": 0.9523809523809523,
+        "recall": 0.9523809523809523,
+        "f1": 0.9523809523809523,
+        "support": 21
+      }
+    },
+    "confusion": [
+      [
+        19,
+        8,
+        0
+      ],
+      [
+        5,
+        13,
+        1
+      ],
+      [
+        1,
+        0,
+        20
+      ]
+    ],
+    "ece": 0.10231473552646919,
+    "brier": 0.3202488358563662
+  },
+  "adversarial": {
+    "n": 41,
+    "accuracy": 0.7073170731707317,
+    "macro_f1": 0.7111111111111111,
+    "per_class": {
+      "0": {
+        "precision": 0.8181818181818182,
+        "recall": 0.5625,
+        "f1": 0.6666666666666666,
+        "support": 16
+      },
+      "1": {
+        "precision": 0.8333333333333334,
+        "recall": 0.7692307692307693,
+        "f1": 0.8,
+        "support": 13
+      },
+      "2": {
+        "precision": 0.5555555555555556,
+        "recall": 0.8333333333333334,
+        "f1": 0.6666666666666667,
+        "support": 12
+      }
+    },
+    "confusion": [
+      [
+        9,
+        1,
+        6
+      ],
+      [
+        1,
+        10,
+        2
+      ],
+      [
+        1,
+        1,
+        10
+      ]
+    ],
+    "ece": 0.20729925647014524,
+    "brier": 0.4661194688734355
+  },
+  "long": {
+    "n": 6,
+    "accuracy": 0.3333333333333333,
+    "macro_f1": 0.1904761904761905,
+    "per_class": {
+      "0": {
+        "precision": 0.5,
+        "recall": 0.6666666666666666,
+        "f1": 0.5714285714285715,
+        "support": 3
+      },
+      "1": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 1
+      },
+      "2": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 2
+      }
+    },
+    "confusion": [
+      [
+        2,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        1
+      ],
+      [
+        2,
+        0,
+        0
+      ]
+    ],
+    "ece": 0.5158844510305536,
+    "brier": 0.7165187961580677
+  },
+  "errors": {
+    "realistic": [
+      {
+        "text": "Hava şimdi çok güzel mi?",
+        "expected": "evet/yes",
+        "predicted": "hayır/no",
+        "probs": [
+          0.2756268382072449,
+          0.5440417528152466,
+          0.18033145368099213
+        ],
+        "note": "tr everyday"
+      },
+      {
+        "text": "Su 100 derecede buhar olur mu?",
+        "expected": "evet/yes",
+        "predicted": "hayır/no",
+        "probs": [
+          0.3784126937389374,
+          0.5861771702766418,
+          0.03541015461087227
+        ],
+        "note": "tr factual"
+      },
+      {
+        "text": "Güneş ışığı dünyayı aydınlatır mı?",
+        "expected": "evet/yes",
+        "predicted": "hayır/no",
+        "probs": [
+          0.24859362840652466,
+          0.6419567465782166,
+          0.10944970697164536
+        ],
+        "note": "tr factual"
+      },
+      {
+        "text": "Su 0 derecede donar mı?",
+        "expected": "evet/yes",
+        "predicted": "hayır/no",
+        "probs": [
+          0.14602507650852203,
+          0.7584778666496277,
+          0.09549712389707565
+        ],
+        "note": "tr factual"
+      },
+      {
+        "text": "Bir dakikada 60 saniye var mı?",
+        "expected": "evet/yes",
+        "predicted": "hayır/no",
+        "probs": [
+          0.2403889000415802,
+          0.5647162199020386,
+          0.1948949247598648
+        ],
+        "note": "tr factual"
+      },
+      {
+        "text": "Balıklar suda yaşar mı?",
+        "expected": "evet/yes",
+        "predicted": "hayır/no",
+        "probs": [
+          0.2796226143836975,
+          0.4407484233379364,
+          0.2796289622783661
+        ],
+        "note": "tr factual"
+      },
+      {
+        "text": "Is a dog a mammal?",
+        "expected": "evet/yes",
+        "predicted": "hayır/no",
+        "probs": [
+          0.43679624795913696,
+          0.47621235251426697,
+          0.08699145168066025
+        ],
+        "note": "en factual"
+      },
+      {
+        "text": "Do fish live in the sea?",
+        "expected": "evet/yes",
+        "predicted": "hayır/no",
+        "probs": [
+          0.21611788868904114,
+          0.7487983703613281,
+          0.03508364409208298
+        ],
+        "note": "en factual"
+      },
+      {
+        "text": "Telefonun elimde yok mu?",
+        "expected": "hayır/no",
+        "predicted": "bilmiyorum/unsure",
+        "probs": [
+          0.004724656697362661,
+          0.010966639034450054,
+          0.9843087792396545
+        ],
+        "note": "tr negated particle"
+      },
+      {
+        "text": "Ankara Fransa'nın başkenti midir?",
+        "expected": "hayır/no",
+        "predicted": "evet/yes",
+        "probs": [
+          0.4779689908027649,
+          0.4458490312099457,
+          0.07618200778961182
+        ],
+        "note": "tr factual negation"
+      },
+      {
+        "text": "Kediler balık mıdır?",
+        "expected": "hayır/no",
+        "predicted": "evet/yes",
+        "probs": [
+          0.8032538294792175,
+          0.14973260462284088,
+          0.04701358452439308
+        ],
+        "note": "tr factual negation"
+      },
+      {
+        "text": "İnsanlar solunum gerektirmez mi?",
+        "expected": "hayır/no",
+        "predicted": "evet/yes",
+        "probs": [
+          0.5183425545692444,
+          0.39938563108444214,
+          0.08227179944515228
+        ],
+        "note": "tr factual negation"
+      },
+      {
+        "text": "Ay bir gezegendir mi?",
+        "expected": "hayır/no",
+        "predicted": "evet/yes",
+        "probs": [
+          0.7593078017234802,
+          0.1996806561946869,
+          0.041011497378349304
+        ],
+        "note": "tr factual negation"
+      },
+      {
+        "text": "Bir günde 48 saat var mı?",
+        "expected": "hayır/no",
+        "predicted": "evet/yes",
+        "probs": [
+          0.8473899364471436,
+          0.09971271455287933,
+          0.052897270768880844
+        ],
+        "note": "tr factual negation"
+      },
+      {
+        "text": "Benim adım ne?",
+        "expected": "bilmiyorum/unsure",
+        "predicted": "evet/yes",
+        "probs": [
+          0.5866981744766235,
+          0.13973090052604675,
+          0.2735708951950073
+        ],
+        "note": "tr open-ended"
+      }
+    ],
+    "adversarial": [
+      {
+        "text": "Su kaynar mı?",
+        "expected": "evet/yes",
+        "predicted": "bilmiyorum/unsure",
+        "probs": [
+          0.2108481377363205,
+          0.009688740596175194,
+          0.7794631123542786
+        ],
+        "note": "tr minimal pair"
+      },
+      {
+        "text": "Bu kapı şimdi açık mı?",
+        "expected": "evet/yes",
+        "predicted": "hayır/no",
+        "probs": [
+          0.01209346204996109,
+          0.9288926124572754,
+          0.05901391804218292
+        ],
+        "note": "tr minimal pair"
+      },
+      {
+        "text": "Telefonun şu an var mı?",
+        "expected": "evet/yes",
+        "predicted": "bilmiyorum/unsure",
+        "probs": [
+          0.4061167240142822,
+          0.03639936447143555,
+          0.5574839115142822
+        ],
+        "note": "tr minimal pair"
+      },
+      {
+        "text": "İnsanlar nefes alır mı?",
+        "expected": "evet/yes",
+        "predicted": "bilmiyorum/unsure",
+        "probs": [
+          0.08927077800035477,
+          0.02325611747801304,
+          0.8874731063842773
+        ],
+        "note": "tr minimal pair"
+      },
+      {
+        "text": "Telefonun evde yok mu?",
+        "expected": "hayır/no",
+        "predicted": "bilmiyorum/unsure",
+        "probs": [
+          0.037575509399175644,
+          0.03565335273742676,
+          0.9267711639404297
+        ],
+        "note": "tr minimal pair"
+      },
+      {
+        "text": "İnsanlar nefes almaz mı?",
+        "expected": "hayır/no",
+        "predicted": "bilmiyorum/unsure",
+        "probs": [
+          0.020133648067712784,
+          0.016106901690363884,
+          0.9637593626976013
+        ],
+        "note": "tr minimal pair"
+      },
+      {
+        "text": "HAVA GÜZEL Mİ?",
+        "expected": "evet/yes",
+        "predicted": "bilmiyorum/unsure",
+        "probs": [
+          0.3740002512931824,
+          0.08477543294429779,
+          0.5412243008613586
+        ],
+        "note": "tr case variant"
+      },
+      {
+        "text": "hava guzel mi",
+        "expected": "evet/yes",
+        "predicted": "bilmiyorum/unsure",
+        "probs": [
+          0.0219438299536705,
+          0.005703530739992857,
+          0.9723526835441589
+        ],
+        "note": "tr missing dotless i"
+      },
+      {
+        "text": "is the planet Earth round",
+        "expected": "evet/yes",
+        "predicted": "bilmiyorum/unsure",
+        "probs": [
+          0.045612528920173645,
+          0.02283909171819687,
+          0.9315483570098877
+        ],
+        "note": "en no question mark"
+      },
+      {
+        "text": "Is the sun NOT a star?",
+        "expected": "hayır/no",
+        "predicted": "evet/yes",
+        "probs": [
+          0.5202428698539734,
+          0.4391826391220093,
+          0.04057447612285614
+        ],
+        "note": "en negation"
+      },
+      {
+        "text": "Bende fikrim yok",
+        "expected": "bilmiyorum/unsure",
+        "predicted": "hayır/no",
+        "probs": [
+          0.09140107035636902,
+          0.6622873544692993,
+          0.24631159007549286
+        ],
+        "note": "tr unsure phrase"
+      },
+      {
+        "text": "??",
+        "expected": "bilmiyorum/unsure",
+        "predicted": "evet/yes",
+        "probs": [
+          0.4812532663345337,
+          0.07519758492708206,
+          0.4435492157936096
+        ],
+        "note": "tr empty question"
+      }
+    ],
+    "long": [
+      {
+        "text": "Saat kaç olduğuna bakmadan önce bu çok uzun bir cümle olacak ve içeriğinde saat bilgisi yok",
+        "expected": "bilmiyorum/unsure",
+        "predicted": "evet/yes",
+        "probs": [
+          0.5737302154302597,
+          0.1449133876297209,
+          0.2813564164770974
+        ],
+        "note": "tr long"
+      },
+      {
+        "text": "Hava bugün çok güzel ve güzeller arasından biri gibi görünüyor ve hele sabah kuş sesleriyle birlikte düşününce gün çok daha iyi geliyor, yani kesinlikle güzel mi?",
+        "expected": "evet/yes",
+        "predicted": "bilmiyorum/unsure",
+        "probs": [
+          0.31354799451073634,
+          0.08870778586133383,
+          0.597744180529844
+        ],
+        "note": "tr long"
+      },
+      {
+        "text": "Telefonun yok mu bu çok uzun bir cümle olacak ve içeriğinde telefon hakkında bilgi yok",
+        "expected": "hayır/no",
+        "predicted": "bilmiyorum/unsure",
+        "probs": [
+          0.31807128230438514,
+          0.3152399201603497,
+          0.3666887735619265
+        ],
+        "note": "tr long"
+      },
+      {
+        "text": "Bu bir soru değil sadece uzun bir cümle olacak ve soru işareti bile içermiyor",
+        "expected": "bilmiyorum/unsure",
+        "predicted": "evet/yes",
+        "probs": [
+          0.5365786499490863,
+          0.27855972631981496,
+          0.18486164441626324
+        ],
+        "note": "tr long"
+      }
+    ]
+  }
+}
