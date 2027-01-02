@@ -3,7 +3,6 @@
 import math
 import os
 import sys
-import time
 import argparse
 from datetime import datetime, timezone
 
@@ -163,7 +162,6 @@ def main():
         pooling=MODEL_CFG["pooling"],
     ).to(device)
 
-    no_decay = {"bias", "LayerNorm.weight", "layer_norm.weight"}
     decay_params, non_decay_params = [], []
     for name, param in model.named_parameters():
         if not param.requires_grad:
@@ -246,20 +244,16 @@ def main():
         # model selection; it is never used for calibration.
         model.eval()
         with torch.no_grad():
-            val_logits_parts, val_probs_parts = [], []
+            val_logits_parts = []
             for i in range(0, len(val_ids), EVAL_CHUNK):
                 part_logits = model(val_ids[i:i + EVAL_CHUNK].to(device),
                                     val_masks[i:i + EVAL_CHUNK].to(device))
                 val_logits_parts.append(part_logits.float())
-                val_probs_parts.append(part_logits.float().softmax(dim=-1))
             val_logits = torch.cat(val_logits_parts, dim=0)
-            val_probs = torch.cat(val_probs_parts, dim=0)
             val_labels_dev = val_labels.to(device)
             val_loss = criterion(val_logits, val_labels_dev).item()
             val_acc = accuracy(val_logits, val_labels_dev)
             metrics = per_class_metrics(val_logits, val_labels_dev, num_classes)
-            per_class_acc = {cls: (val_probs[:, cls] > 0.5).float().mean().item()
-                             for cls in range(num_classes)}
 
         improved = val_acc > best_val_acc or (val_acc == best_val_acc and val_loss < best_val_loss)
         if improved:

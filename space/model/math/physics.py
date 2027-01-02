@@ -1,6 +1,5 @@
 """Physics: Ohm's law, kinematics, thermodynamics and science formulas."""
 
-import math
 import re
 from typing import Optional
 

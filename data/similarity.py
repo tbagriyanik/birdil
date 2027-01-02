@@ -85,7 +85,7 @@ def report(rows, train_index, name: str, top: int = 5):
 
 def main():
     index = build_train_index()
-    report([(t, l, "") for t, l in TEST_DATA], index, "TEST_DATA", top=5)
+    report([(t, label, "") for t, label in TEST_DATA], index, "TEST_DATA", top=5)
     for name, rows in get_eval_sets().items():
         report(rows, index, name, top=5)
 

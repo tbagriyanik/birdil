@@ -188,8 +188,24 @@ async def feedback(request: Request):
         raise HTTPException(400, "Rating must be positive or negative")
     session_id = _session_id(request) or sessions.valid_session_id(
         data.get("session_id")) or "anonymous"
+    try:
+        confidence = float(data.get("model_confidence", 0.0))
+    except (TypeError, ValueError):
+        confidence = 0.0
+    label_id = data.get("model_label_id")
+    # Treat feedback as evidence, not ground truth. A negative vote against a
+    # high-confidence yes/no answer (or a positive vote on unsure) needs review.
+    conflict = ((rating == "negative" and label_id in (0, 1)
+                 and confidence >= 0.75)
+                or (rating == "positive" and label_id == 2))
+    data["model_confidence"] = confidence
+    data["evaluation"] = "needs_review" if conflict else "consistent"
     save_feedback(FEEDBACK_FILE, session_id, data)
-    return {"ok": True}
+    return {
+        "ok": True,
+        "warning": ("Bu geri bildirim model tahminiyle çelişiyor; lütfen "
+                    "cevabı ayrıca doğrulayın.") if conflict else "",
+    }
 
 
 @app.post("/api/chat")

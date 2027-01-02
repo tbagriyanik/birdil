@@ -2046,8 +2046,6 @@ def _generate_polarity_examples(rng: random.Random, target_per_class: int = 400)
                    "katılmıyorum", "bilmiyorum", "anlamadım",
                    "olmadı", "bitirmedi", "kaydetmedim",
                    "göndermedim", "reddettim", "vazgeçtim"]
-    en_yes_stems = ["ready", "available", "agreed", "sure", "done", "saved",
-                    "sent", "approved", "finished", "listening"]
     en_neg_stems = ["not ready", "not available", "unavailable", "unsure",
                    "unfinished", "unsaved", "unapproved", "sleeping"]
 

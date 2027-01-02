@@ -53,7 +53,7 @@ class SimilarityTests(unittest.TestCase):
 
     def test_heldout_test_split_similarity(self):
         self._assert_below(
-            "TEST_DATA", [(t, l, "") for t, l in TEST_DATA],
+            "TEST_DATA", [(t, label, "") for t, label in TEST_DATA],
             MAX_SIMILARITY["TEST_DATA"])
 
     def test_eval_sets_similarity(self):

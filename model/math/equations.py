@@ -5,7 +5,7 @@ import math
 import re
 from typing import Optional
 
-from .parser import _parse_number, _text_result, _decimal
+from .parser import _text_result
 from .arithmetic import _UNARY_OPS, _BINARY_OPS, _MATH_CONSTANTS
 
 _EQUATION_VAR_RE = re.compile(r"(?<![a-z0-9_])([xyz])(?![a-z0-9_])", re.IGNORECASE)

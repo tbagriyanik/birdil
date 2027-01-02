@@ -4,8 +4,7 @@ import re
 from typing import Optional
 
 from .parser import (
-    _text_result, _bool_result, _result_text, _result_labels,
-    _analysis_target, _QUOTED_RE,
+    _text_result, _bool_result, _analysis_target,
 )
 
 _CHAR_MAP = str.maketrans({

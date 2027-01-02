@@ -10,7 +10,7 @@ from fractions import Fraction
 from typing import Optional
 
 from .parser import (
-    _NUM_PATTERN, _NUM_TOKEN_RE, _claim_expected, _bool_result,
+    _NUM_PATTERN, _claim_expected, _bool_result,
     _decimal, _parse_number, _text_result,
 )
 

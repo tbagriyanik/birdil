@@ -130,17 +130,17 @@ warnings.filterwarnings("ignore", category=UserWarning)
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from core.clipboard import copy_to_clipboard
-from core.context import ConversationContext
-from core.memory_store import load_entries, save_entries
-from core.pipeline import Predictor, should_show_web_results
-from core.responses import RESPONSE_TEMPLATES, get_varied_response, is_turkish
-from core.settings import (default_settings, load_settings as load_settings_file,
+from core.clipboard import copy_to_clipboard  # noqa: E402
+from core.context import ConversationContext  # noqa: E402
+from core.memory_store import load_entries, save_entries  # noqa: E402
+from core.pipeline import Predictor, should_show_web_results  # noqa: E402
+from core.responses import get_varied_response  # noqa: E402
+from core.settings import (default_settings, load_settings as load_settings_file,  # noqa: E402
                            save_settings as save_settings_file)
-from core.web_research import pick_web_answer, web_research
-from model.calibration import default_min_confidence
-from model.small_lm import load_model, resolve_device
-from model.versioning import read_version
+from core.web_research import pick_web_answer, web_research  # noqa: E402
+from model.calibration import default_min_confidence  # noqa: E402
+from model.small_lm import load_model, resolve_device  # noqa: E402
+from model.versioning import read_version  # noqa: E402
 
 MODEL_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                          "runs", "small_lm")

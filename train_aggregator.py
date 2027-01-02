@@ -64,7 +64,8 @@ def _make_long_example(rng, target, questions, filler_only=False):
         return " ".join(parts), 2
     target_text, label = target
     distractor = rng.choice(questions)[0]
-    filler = lambda: rng.choice(STATEMENT_FILLERS)
+    def filler():
+        return rng.choice(STATEMENT_FILLERS)
 
     def _lower_first(sentence):
         return sentence[0].lower() + sentence[1:] if sentence else sentence

@@ -1,6 +1,5 @@
 """Percent and interest calculations."""
 
-import math
 import re
 from typing import Optional
 

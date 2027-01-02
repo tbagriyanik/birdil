@@ -1,6 +1,7 @@
 """Ad-hoc smoke test: load the trained model and classify a few questions."""
 
-import sys, os, time
+import sys
+import os
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import torch

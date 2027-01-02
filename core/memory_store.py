@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 
 _MAX_OWNERS = 200
+MAX_MEMORY_ENTRIES = 200
 
 
 def _read_all(path) -> dict:
@@ -37,7 +38,7 @@ def _clean_entries(entries) -> list:
     return cleaned
 
 
-def load_entries(path, owner: str, limit: int = 200) -> list:
+def load_entries(path, owner: str, limit: int = MAX_MEMORY_ENTRIES) -> list:
     """Return the persisted memory entries for ``owner`` (oldest first)."""
     entries = _read_all(path).get(owner)
     if not isinstance(entries, list):
@@ -45,7 +46,8 @@ def load_entries(path, owner: str, limit: int = 200) -> list:
     return _clean_entries(entries)[-max(1, int(limit)):]
 
 
-def save_entries(path, owner: str, entries, limit: int = 200) -> None:
+def save_entries(path, owner: str, entries,
+                 limit: int = MAX_MEMORY_ENTRIES) -> None:
     """Persist ``entries`` for ``owner``, keeping the file bounded."""
     data = _read_all(path)
     if owner not in data and len(data) >= _MAX_OWNERS:

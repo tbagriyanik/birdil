@@ -6,7 +6,7 @@ import re
 from fractions import Fraction
 from typing import Optional
 
-from .parser import _MATH_RESULT_SUFFIX_RE, _parse_number, _text_result, _decimal
+from .parser import _MATH_RESULT_SUFFIX_RE, _text_result
 from .arithmetic import _UNARY_OPS, _BINARY_OPS
 
 _MIXED_NUMBER_RE = re.compile(r"(?<![\d./])(\d+)\s+(\d+)\s*/\s*(\d+)(?![\d/])")
@@ -57,9 +57,9 @@ def _solve_fraction(normalized: str, english: bool) -> Optional[dict]:
         expression = suffix.group("expression")
     if expression is None:
         tail = re.match(
-            rf"^(?P<expr>[0-9+\-*/().\s]+?)\s*"
-            rf"(?:kesir|kesirli|kesir\s+işlemi|işlem|toplamı|toplam|sonucu|sonuç|"
-            rf"değeri|nedir|hesapla|what\s+is|calculate|simplify)\b.*$",
+            r"^(?P<expr>[0-9+\-*/().\s]+?)\s*"
+            r"(?:kesir|kesirli|kesir\s+işlemi|işlem|toplamı|toplam|sonucu|sonuç|"
+            r"değeri|nedir|hesapla|what\s+is|calculate|simplify)\b.*$",
             normalized,
         )
         if tail:

@@ -5,7 +5,7 @@ import re
 from typing import Optional
 
 from .parser import (
-    _NUM_TOKEN_RE, _is_claim_number, _numbers_near, _claim_result,
+    _numbers_near, _claim_result,
     _text_result, _decimal,
 )
 

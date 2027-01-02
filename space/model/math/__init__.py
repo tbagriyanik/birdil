@@ -33,7 +33,7 @@ from .physics import _solve_physics, _solve_science_formula
 from .text_analysis import _solve_text_analysis, _solve_word_question
 from .units import _solve_temperature, _solve_unit_conversion
 from .parser import (
-    _invalid_math_result, _decimal, _parse_number, _result_text,
+    _invalid_math_result, _parse_number, _result_text,
     _EQUALITY_RE, _MATH_FUNCTION_RE, _MATH_NO_EQ_RE, _MATH_RESULT_SUFFIX_RE,
 )
 

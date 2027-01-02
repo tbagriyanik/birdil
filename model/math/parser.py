@@ -5,6 +5,7 @@ serve as the foundation for the domain modules (arithmetic, fractions,
 equations, ...).
 """
 
+import math
 import re
 from typing import Match, Optional
 
@@ -105,7 +106,11 @@ def _result_labels(label_id: int, english: bool) -> tuple:
 def _text_result(text: str, answer: str, calculation: str, english: bool,
                  details: Optional[dict] = None) -> dict:
     text_value = bool(details and "word" in details)
-    label_id = 0 if text_value else 2
+    # A solved equation is a deterministic result, not an unsure classifier
+    # response. Keep genuinely unresolved text/math results as unsure.
+    solved_equation = bool(details and details.get("variable")
+                           and details.get("roots"))
+    label_id = 0 if text_value or solved_equation else 2
     label, display_label = _result_labels(label_id, english)
     return {
         "label_id": label_id,

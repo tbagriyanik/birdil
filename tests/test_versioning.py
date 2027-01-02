@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from core.reports import eval_report_markdown, train_report_markdown, write_report
 from model.versioning import (archive_model, new_version, read_version,
-                              report_paths, reports_dir, versions_dir,
+                              report_paths, versions_dir,
                               write_version)
 
 
