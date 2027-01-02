@@ -164,7 +164,7 @@
     100% { opacity: 1; }
   }
   @media (prefers-reduced-motion: reduce) {
-    body::before, body::after { animation: none; }
+    body::before, .answer { animation: none; }
   }
 
   /* Header */
@@ -227,6 +227,12 @@
   .btn:hover {
     background: var(--surface-2);
     border-color: var(--border-strong);
+  }
+  .btn:active, .send-btn:active, .chip:active { transform: translateY(1px); }
+  .btn:focus-visible, .send-btn:focus-visible, .chip:focus-visible,
+  .feedback-btn:focus-visible, summary:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
   }
   .btn-ghost {
     border-color: transparent;
@@ -430,7 +436,9 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
+    animation: answer-in 180ms ease-out both;
   }
+  @keyframes answer-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
   .answer-head {
     display: flex;
     align-items: center;
@@ -459,8 +467,10 @@
   }
   .answer-note.warn { color: var(--unsure); }
   .answer-details {
-    border-top: 1px solid var(--border);
-    padding-top: 7px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 10px;
+    background: var(--surface);
   }
   .answer-details > summary {
     cursor: pointer;
@@ -572,6 +582,12 @@
     gap: 6px;
     margin-top: 8px;
   }
+  .web-results {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 10px;
+    background: var(--surface);
+  }
   .web-results .wr-title {
     font-size: 12.5px;
     font-weight: 600;
@@ -650,6 +666,7 @@
   }
   form#chatForm:focus-within {
     border-color: var(--border-strong);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--border-strong) 18%, transparent), var(--shadow-md);
   }
   form#chatForm input {
     flex: 1;

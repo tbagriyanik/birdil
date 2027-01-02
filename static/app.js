@@ -77,7 +77,10 @@ const I18N = {
     feedbackNegative: "Yanıt faydalı değil",
     feedbackSaved: "Geri bildirimin kaydedildi",
     feedbackRecorded: "Geri bildirim: kaydedildi",
-    feedbackTotals: "Toplam oylar: olumlu {positive}% · olumsuz {negative}%",
+    feedbackTotals: "👍 {positive}% · 👎 {negative}%",
+    sourceHigh: "Güvenilir kaynak",
+    sourceUnknown: "Kaynak güveni bilinmiyor",
+    publishedYear: "Yıl",
     feedbackWarning: "Bu geri bildirim model tahminiyle çelişiyor; lütfen cevabı ayrıca doğrulayın.",
     copied: "Kopyalandı",
     wordCount: "Kelime bilgisi",
@@ -175,7 +178,10 @@ const I18N = {
     feedbackNegative: "Not helpful",
     feedbackSaved: "Feedback saved",
     feedbackRecorded: "Feedback: recorded",
-    feedbackTotals: "Total votes: positive {positive}% · negative {negative}%",
+    feedbackTotals: "👍 {positive}% · 👎 {negative}%",
+    sourceHigh: "Trusted source",
+    sourceUnknown: "Source reliability unknown",
+    publishedYear: "Year",
     feedbackWarning: "This feedback conflicts with the model prediction; please verify the answer.",
     copied: "Copied",
     wordCount: "Word details",
@@ -390,7 +396,7 @@ function renderWebResults(card, data) {
   rememberPanelState("web", box);
   const cap = document.createElement("summary");
   cap.className = "meta";
-  cap.textContent = "🔍 " + t.webResults;
+  cap.textContent = t.webResults;
   box.appendChild(cap);
   const body = document.createElement("div");
   body.className = "web-results-body";
@@ -418,8 +424,10 @@ function renderWebResults(card, data) {
     if (item.source_reliability || item.published_year) {
       const meta = document.createElement("div");
       meta.className = "wr-url";
-      meta.textContent = `${item.source_reliability || "unknown"}`
-        + (item.published_year ? ` · ${item.published_year}` : "");
+      const reliability = item.source_reliability === "high"
+        ? `✓ ${t.sourceHigh}` : `? ${t.sourceUnknown}`;
+      meta.textContent = reliability
+        + (item.published_year ? ` · ${t.publishedYear}: ${item.published_year}` : "");
       body.appendChild(meta);
     }
   });

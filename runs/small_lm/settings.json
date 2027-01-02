@@ -2,7 +2,7 @@
   "show_distribution": true,
   "min_confidence": 0.5,
   "max_memory": 100,
-  "language": "en",
+  "language": "tr",
   "device": "cuda",
   "force_prediction": true,
   "web_research": true,

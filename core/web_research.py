@@ -456,6 +456,39 @@ def _research_uncached(query: str, max_results: int,
     return []
 
 
+def _classify_source(host: str) -> str:
+    """Classify a parsed lowercase hostname without substring spoofing."""
+    if not host:
+        return "unknown"
+    host = host.rstrip(".")
+    official_suffixes = (".gov", ".edu", ".gov.tr")
+    reference_domains = ("wikipedia.org", "wikidata.org")
+    if any(host.endswith(suffix) for suffix in official_suffixes):
+        return "official_domain"
+    if any(host == domain or host.endswith("." + domain)
+           for domain in reference_domains):
+        return "reference_domain"
+    return "unknown"
+
+
+def _extract_published_year(item: dict) -> int | None:
+    """Return a publication year only from explicit metadata fields."""
+    raw = item.get("published_at") or item.get("published_date") or item.get("date")
+    if not raw:
+        return None
+    match = re.match(r"^\s*((?:19|20)\d{2})\b", str(raw))
+    return int(match.group(1)) if match else None
+
+
+def _source_score(reliability: str, date_checked: bool) -> float:
+    """Compute a conservative heuristic score in [0.0, 1.0] for a web source."""
+    base = {
+        "official_domain": 0.8,
+        "reference_domain": 0.7,
+    }.get(reliability, 0.3)
+    return round(min(1.0, base + (0.1 if date_checked else 0.0)), 2)
+
+
 def web_research(query: str, max_results: int = 3,
                  timeout: float = DEFAULT_TIMEOUT) -> list:
     """Return up to ``max_results`` dicts with title/url/snippet, or [].
@@ -474,16 +507,17 @@ def web_research(query: str, max_results: int = 3,
     budget = max(0.1, min(float(timeout), MAX_TIMEOUT))
     deadline = time.monotonic() + min(budget * 2.0, RESEARCH_DEADLINE)
     results = _research_uncached(query, key[1], budget, deadline)
-    trusted_domains = ("wikipedia.org", "wikidata.org", ".gov", ".edu", ".gov.tr")
     for item in results:
         if not item.get("url"):
             continue
-        host = urllib.parse.urlparse(item.get("url", "")).netloc.lower()
+        host = (urllib.parse.urlparse(item.get("url", "")).hostname or "").lower().rstrip(".")
+        reliability = _classify_source(host)
+        pub_year = _extract_published_year(item)
+        date_checked = pub_year is not None
         item["source_domain"] = host
-        item["source_reliability"] = "high" if any(
-            domain in host for domain in trusted_domains) else "unknown"
-        years = re.findall(r"\b20\d{2}\b", item.get("snippet", ""))
-        item["published_year"] = int(years[-1]) if years else None
-        item["date_checked"] = bool(years)
+        item["source_reliability"] = reliability
+        item["published_year"] = pub_year
+        item["date_checked"] = date_checked
+        item["source_score"] = _source_score(reliability, date_checked)
     _cache_set(key, results)
     return results

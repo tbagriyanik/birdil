@@ -7,13 +7,14 @@ thread pool, and inference has to stay on the main thread.
 import asyncio
 import json
 import os
+import sys
 try:
     import resource
 except ImportError:  # Windows
     resource = None
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from core.client_ip import client_ip
@@ -27,7 +28,7 @@ from .config import (BODY_TIMEOUT_SECONDS, CLIENT_IP_HEADER, FEEDBACK_FILE,
                      MAX_MESSAGE_CHARS, MEMORY_FILE, REPORTS_DIR, STATIC_DIR)
 from .rate_limit import rate_limited
 from .research import queue_metrics, research_job_status
-from .metrics import ab_summary, evaluation_summary
+from .metrics import ab_summary, evaluation_summary, performance_history_svg
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -133,7 +134,10 @@ async def health(request: Request):
     try:
         if resource is None:
             raise OSError
-        memory_mb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+        ru_maxrss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        # macOS reports ru_maxrss in bytes; Linux reports kilobytes.
+        divisor = 1024 * 1024 if sys.platform == "darwin" else 1024
+        memory_mb = ru_maxrss / divisor
     except (AttributeError, OSError):
         memory_mb = None
     return {
@@ -151,9 +155,28 @@ async def health(request: Request):
 
 @app.get("/api/model-metrics")
 async def model_metrics():
+    try:
+        evaluations = evaluation_summary(REPORTS_DIR)
+        ab = ab_summary(REPORTS_DIR)
+    except OSError as exc:
+        return JSONResponse(
+            status_code=503,
+            content={"model_version": model_service.MODEL_VERSION,
+                     "evaluations": [],
+                     "ab": {"baseline": None, "candidate": None, "delta": {}},
+                     "error": f"Failed to read reports: {exc}"},
+        )
     return {"model_version": model_service.MODEL_VERSION,
-            "evaluations": evaluation_summary(REPORTS_DIR),
-            "ab": ab_summary(REPORTS_DIR)}
+            "evaluations": evaluations,
+            "ab": ab}
+
+
+@app.get("/api/model-metrics/chart")
+async def model_metrics_chart(metric: str = "accuracy"):
+    if metric not in ("accuracy", "macro_f1"):
+        raise HTTPException(400, "metric must be 'accuracy' or 'macro_f1'")
+    svg = performance_history_svg(REPORTS_DIR, metric=metric)
+    return Response(content=svg, media_type="image/svg+xml")
 
 
 @app.get("/api/settings")
