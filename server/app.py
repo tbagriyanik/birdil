@@ -14,7 +14,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from core.client_ip import client_ip
 from core.memory_store import save_entries
-from core.feedback_store import save_feedback
+from core.feedback_store import feedback_totals, save_feedback
 from core.responses import get_varied_response
 
 from . import model_service, sessions
@@ -201,10 +201,12 @@ async def feedback(request: Request):
     data["model_confidence"] = confidence
     data["evaluation"] = "needs_review" if conflict else "consistent"
     save_feedback(FEEDBACK_FILE, session_id, data)
+    totals = feedback_totals(FEEDBACK_FILE, data.get("question", ""))
     return {
         "ok": True,
         "warning": ("Bu geri bildirim model tahminiyle çelişiyor; lütfen "
                     "cevabı ayrıca doğrulayın.") if conflict else "",
+        "totals": totals,
     }
 
 
@@ -222,7 +224,9 @@ async def chat(request: Request):
     session_id = (_session_id(request)
                   or sessions.valid_session_id(data.get("session_id")))
     try:
-        return model_service.predict(message, session_id)
+        result = model_service.predict(message, session_id)
+        result["feedback_totals"] = feedback_totals(FEEDBACK_FILE, message)
+        return result
     except RuntimeError as exc:
         raise HTTPException(503, str(exc)) from None
     except Exception:

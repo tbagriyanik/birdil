@@ -20,9 +20,19 @@ _TR_PARTICLE_RE = re.compile(
 
 _FOLLOW_UP_RE = re.compile(
     r"^\s*(?:peki\s+ya|ya\s+peki|peki|ya|devam(?:ı|i)?|ayrıca|başka|"
-    r"what\s+about|how\s+about|and|same\s+for)\b[\s:,–—-]*(?P<rest>.*)$",
+    r"what\s+about|how\s+about|what\s+if|instead\s+of|about|"
+    r"and|same\s+for|same\s+with)\b[\s:,–—-]*(?P<rest>.*)$",
     re.IGNORECASE,
 )
+
+_TOPIC_FOLLOW_UP_RE = re.compile(
+    r"^\s*(?P<rest>.+?)\s+(?:peki|için\s+de\s+geçerli\s+mi|için\s+aynı\s+mı|"
+    r"de\s+mi|da\s+mı|yerine)\s*\??\s*$",
+    re.IGNORECASE,
+)
+
+_TIME_WORDS_TR = ("bugün", "yarın", "dün")
+_TIME_WORDS_EN = ("today", "tomorrow", "yesterday")
 
 _SAME_AS_RE = re.compile(
     r"^\s*aynısı\s+(?P<rest>.+?)\s+için\s*\??\s*$", re.IGNORECASE)
@@ -83,6 +93,18 @@ def _rewrite_with_content(previous: str, content: str):
     if not core:
         return None
     core = core.lower()
+    content_l = content.lower()
+    # Replace leading time words instead of stacking e.g. "yarın bugün ..."
+    if content_l in _TIME_WORDS_TR:
+        for tw in _TIME_WORDS_TR:
+            if core.startswith(tw + " "):
+                core = core[len(tw) + 1:].strip()
+                break
+    elif content_l in _TIME_WORDS_EN:
+        for tw in _TIME_WORDS_EN:
+            if core.startswith(tw + " "):
+                core = core[len(tw) + 1:].strip()
+                break
     # Turkish-style particle at the end means the previous question was TR.
     if _particle is not None:
         particle = _tr_particle_for(core)
@@ -133,6 +155,10 @@ def resolve_followup(text: str, context) -> str:
         match = _FOLLOW_UP_RE.match(stripped)
         if match:
             content = _clean_content(match.group("rest"))
+        else:
+            topic = _TOPIC_FOLLOW_UP_RE.match(stripped)
+            if topic:
+                content = _clean_content(topic.group("rest"))
     if content is None:
         return None
     if not content or _PRONOUN_RE.match(content):

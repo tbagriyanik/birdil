@@ -2284,6 +2284,212 @@ def _generate_template_examples():
     return examples
 
 
+def _generate_stability_expansion():
+    """Add diverse, balanced TR+EN examples focusing on minority classes (0 and 2)
+    and realistic conversational/technical phrasing to improve stability."""
+    examples = []
+
+    # Turkish & English conversational/technical nouns for yes/no/unsure templates
+    tr_items = [
+        "sunucu", "veritabanı", "bağlantı", "yedek", "güncelleme", "rapor",
+        "dosya", "klasör", "ekran", "klavye", "fare", "kulaklık", "kamera",
+        "mikrofon", "şifre", "hesap", "profil", "bildirim", "mesaj", "eposta",
+        "sipariş", "kargo", "fatura", "ödeme", "bilet", "rezervasyon", "randevu",
+        "toplantı", "sunum", "proje", "görev", "plan", "liste", "harita",
+        "rota", "otobüs", "tren", "uçak", "mağaza", "kafe", "restoran",
+        "eczane", "hastane", "okul", "ders", "sınav", "ödev", "kitap", "film",
+        "dizi", "şarkı", "oyun", "fotoğraf", "video", "belge", "tablo", "grafik",
+    ]
+    en_items = [
+        "server", "database", "connection", "backup", "update", "report",
+        "file", "folder", "screen", "keyboard", "mouse", "headset", "camera",
+        "microphone", "password", "account", "profile", "notification", "message", "email",
+        "order", "delivery", "invoice", "payment", "ticket", "reservation", "appointment",
+        "meeting", "presentation", "project", "task", "plan", "list", "map",
+        "route", "bus", "train", "flight", "store", "cafe", "restaurant",
+        "pharmacy", "hospital", "school", "class", "exam", "homework", "book", "movie",
+        "series", "song", "game", "photo", "video", "document", "table", "chart",
+    ]
+
+    # Turkish: boost class 0 (yes) & class 2 (unsure) with natural templates
+    for item in tr_items:
+        examples.append((f"{item.capitalize()} çalışıyor mu?", 0))
+        examples.append((f"{item.capitalize()} hazır mı?", 0))
+        examples.append((f"Yeni {item} geldi mi?", 0))
+        examples.append((f"{item.capitalize()} güncel mi?", 0))
+        examples.append((f"{item.capitalize()} nerede?", 2))
+        examples.append((f"{item.capitalize()} ne zaman hazır olacak?", 2))
+        examples.append((f"Hangi {item} daha iyi?", 2))
+        examples.append((f"{item.capitalize()} hakkında ne düşünüyorsun?", 2))
+        examples.append((f"Bu {item} neden böyle?", 2))
+        examples.append((f"{item.capitalize()} nasıl çalışır?", 2))
+        examples.append((f"{item.capitalize()} kaç tane?", 2))
+        examples.append((f"{item.capitalize()} kime ait?", 2))
+
+    # English: boost class 0 (yes) & class 2 (unsure) with natural templates
+    for item in en_items:
+        examples.append((f"Is the {item} working?", 0))
+        examples.append((f"Is the {item} ready?", 0))
+        examples.append((f"Did the new {item} arrive?", 0))
+        examples.append((f"Is the {item} up to date?", 0))
+        examples.append((f"Where is the {item}?", 2))
+        examples.append((f"When will the {item} be ready?", 2))
+        examples.append((f"Which {item} is better?", 2))
+        examples.append((f"What do you think about the {item}?", 2))
+        examples.append((f"Why is this {item} like that?", 2))
+        examples.append((f"How does the {item} work?", 2))
+        examples.append((f"How many {item}s are there?", 2))
+        examples.append((f"Whose {item} is this?", 2))
+
+    # Speculative / ambiguous / context-dependent (class 2)
+    extra_unsure = [
+        ("Yarın hava nasıl olacak?", 2),
+        ("Bu hafta sonu yağmur yağar mı?", 2),
+        ("Bu yıl zam olur mu?", 2),
+        ("Sınavda hangi konular çıkacak?", 2),
+        ("Toplantı kaçta biter?", 2),
+        ("Bu iş ne kadar sürer?", 2),
+        ("Sence hangisini alayım?", 2),
+        ("Kısmen doğru kısmen yanlış", 2),
+        ("Tam olarak ne demek istedin?", 2),
+        ("Duruma göre karar veririz", 2),
+        ("Şu an net bir şey söyleyemem", 2),
+        ("Sonra tekrar bakalım", 2),
+        ("Bunu teyit etmem gerekiyor", 2),
+        ("Ayrıntıları bilmiyorum", 2),
+        ("Ne zaman döneceği belli değil", 2),
+        ("What will the weather be like tomorrow?", 2),
+        ("Will it rain this weekend?", 2),
+        ("Which topics will be on the exam?", 2),
+        ("What time will the meeting end?", 2),
+        ("How long will this take?", 2),
+        ("Which one do you think I should buy?", 2),
+        ("Partly true, partly false", 2),
+        ("What exactly did you mean?", 2),
+        ("We'll decide depending on the situation", 2),
+        ("I can't say for sure right now", 2),
+        ("Let's check again later", 2),
+        ("I need to verify that", 2),
+        ("I don't know the details", 2),
+        ("It's unclear when they'll return", 2),
+    ]
+    examples.extend(extra_unsure)
+
+    # Extra clear yes confirmations (class 0)
+    extra_yes = [
+        ("Evet, kesinlikle katılıyorum", 0),
+        ("Doğru, aynen böyle", 0),
+        ("Tamam, hallederiz", 0),
+        ("Olur, bana uyar", 0),
+        ("Evet, kontrol ettim ve çalışıyor", 0),
+        ("Evet, dosya kaydedildi", 0),
+        ("Evet, ödeme onaylandı", 0),
+        ("Harika, onaylıyorum", 0),
+        ("Yes, I completely agree", 0),
+        ("Right, that's exactly it", 0),
+        ("Okay, we'll handle it", 0),
+        ("Sure, that works for me", 0),
+        ("Yes, I checked and it works", 0),
+        ("Yes, the file is saved", 0),
+        ("Yes, the payment is confirmed", 0),
+        ("Great, approved", 0),
+    ]
+    examples.extend(extra_yes)
+
+    return examples
+
+
+def _generate_conversation_balance_examples():
+    """Add diverse TR+EN yes (0) and unsure (2) examples covering daily topics,
+    current/web-worthy questions, and follow-up style phrasings to improve
+    class balance and real-world accuracy."""
+    examples = []
+
+    tr_topics = [
+        ("kahve", "sıcak"), ("çay", "hazır"), ("yemek", "taze"), ("su", "soğuk"),
+        ("oda", "aydınlık"), ("ofis", "sakin"), ("yol", "açık"), ("trafik", "rahat"),
+        ("film", "sürükleyici"), ("kitap", "faydalı"), ("şarkı", "güzel"), ("oyun", "eğlenceli"),
+        ("hava", "güneşli"), ("deney", "başarılı"), ("kod", "temiz"), ("site", "hızlı"),
+        ("uygulama", "stabil"), ("sistem", "aktif"), ("ağ", "güvenli"), ("şarj", "yeterli"),
+        ("ses", "net"), ("görüntü", "keskin"), ("renk", "uyumlu"), ("beden", "uygun"),
+        ("fiyat", "makul"), ("indirim", "geçerli"), ("garanti", "devam ediyor"),
+        ("kargo", "ulaştı"), ("ders", "verimli"), ("sınav", "kolay"),
+        ("tatil", "keyifli"), ("otel", "temiz"), ("bilet", "onaylı"),
+        ("rezervasyon", "aktif"), ("randevu", "kesin"), ("proje", "tamam"),
+        ("rapor", "doğru"), ("yedek", "güncel"), ("sürüm", "kararlı"),
+        ("çözüm", "etkili"),
+    ]
+    for noun, adj in tr_topics:
+        particle = "mi" if adj[-1] in "ei" else ("mı" if adj[-1] in "aı" else ("mu" if adj[-1] in "ou" else "mü"))
+        examples.append((f"{noun.capitalize()} {adj} {particle}?", 0))
+        examples.append((f"Bugün {noun} {adj} {particle}?", 0))
+        examples.append((f"{noun.capitalize()} gerçekten {adj} {particle}?", 0))
+        examples.append((f"Yeni {noun} nasıl?", 2))
+        examples.append((f"{noun.capitalize()} neden böyle?", 2))
+        examples.append((f"En iyi {noun} hangisi?", 2))
+        examples.append((f"{noun.capitalize()} ne kadar?", 2))
+        examples.append((f"{noun.capitalize()} ne zaman değişir?", 2))
+
+    en_topics = [
+        ("coffee", "hot"), ("tea", "ready"), ("food", "fresh"), ("water", "cold"),
+        ("room", "bright"), ("office", "quiet"), ("road", "open"), ("traffic", "light"),
+        ("movie", "engaging"), ("book", "useful"), ("song", "nice"), ("game", "fun"),
+        ("weather", "sunny"), ("test", "passing"), ("code", "clean"), ("site", "fast"),
+        ("app", "stable"), ("system", "active"), ("network", "secure"), ("battery", "enough"),
+        ("audio", "clear"), ("image", "sharp"), ("color", "matching"), ("size", "right"),
+        ("price", "fair"), ("discount", "valid"), ("warranty", "active"),
+        ("package", "delivered"), ("lesson", "helpful"), ("exam", "easy"),
+        ("vacation", "relaxing"), ("hotel", "clean"), ("ticket", "confirmed"),
+        ("booking", "active"), ("appointment", "confirmed"), ("project", "done"),
+        ("report", "accurate"), ("backup", "current"), ("release", "stable"),
+        ("solution", "effective"),
+    ]
+    for noun, adj in en_topics:
+        examples.append((f"Is the {noun} {adj}?", 0))
+        examples.append((f"Is the {noun} really {adj}?", 0))
+        examples.append((f"Is today's {noun} {adj}?", 0))
+        examples.append((f"How is the new {noun}?", 2))
+        examples.append((f"Why is the {noun} like this?", 2))
+        examples.append((f"Which {noun} is best?", 2))
+        examples.append((f"How much is the {noun}?", 2))
+        examples.append((f"When does the {noun} change?", 2))
+
+    # Current-info / web-worthy questions -> always class 2 (triggers web research)
+    web_unsure = [
+        ("Güncel dolar kuru ne?", 2),
+        ("Euro bugün kaç TL?", 2),
+        ("Bugün altın fiyatı ne kadar?", 2),
+        ("İstanbul'da şu an hava durumu nasıl?", 2),
+        ("Ankara'da yarın yağmur var mı?", 2),
+        ("Türkiye'nin güncel nüfusu kaç?", 2),
+        ("Son dakika haberlerinde ne var?", 2),
+        ("Bugün maç saat kaçta?", 2),
+        ("Süper Lig puan durumu ne?", 2),
+        ("Borsa bugün nasıl açıldı?", 2),
+        ("Güncel benzin fiyatı ne kadar?", 2),
+        ("En son Python sürümü hangisi?", 2),
+        ("En son Android sürümü nedir?", 2),
+        ("Bu yıl asgari ücret ne kadar?", 2),
+        ("Bugün resmi tatil mi?", 2),
+        ("What is the current USD to TRY rate?", 2),
+        ("What is the gold price today?", 2),
+        ("What is the weather in Istanbul right now?", 2),
+        ("What is the current population of Turkey?", 2),
+        ("What are the latest news headlines?", 2),
+        ("What time is the match today?", 2),
+        ("What is the latest Python version?", 2),
+        ("What is the latest iOS version?", 2),
+        ("What is the current Bitcoin price?", 2),
+        ("Who won the game last night?", 2),
+        ("Who is the current CEO of OpenAI?", 2),
+        ("When is the next solar eclipse?", 2),
+        ("What happened in the stock market today?", 2),
+    ]
+    examples.extend(web_unsure)
+
+    return examples
+
+
 def _build_datasets(seed: int = 42):
     """Assemble deduplicated, conflict-free examples and split them stratified
     into TRAIN / VALIDATION / CALIBRATION / TEST."""
@@ -2312,6 +2518,8 @@ def _build_datasets(seed: int = 42):
                                            target_per_class=200))
     raw.extend(_generate_math_examples(seed=seed, random_rounds=25))
     raw.extend(_generate_fact_examples())
+    raw.extend(_generate_stability_expansion())
+    raw.extend(_generate_conversation_balance_examples())
 
     # Extra curated blocks (see section 3 header) keep the short-answer,
     # statement-style and technical phrasings in the training mix.

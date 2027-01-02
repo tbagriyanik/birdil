@@ -53,6 +53,18 @@ def _identity_result(query: str, model) -> dict | None:
 UNSURE_LABEL_ID = 2
 
 
+def _localize_deterministic_result(result: dict, language: str) -> dict:
+    """Apply the UI language to fixed yes/no labels from the math engine."""
+    if language != "en":
+        return result
+    labels = {"Evet": "Yes", "Hayır": "No", "Bilmiyorum": "Unsure"}
+    for key in ("answer", "display_label", "yes_no_answer"):
+        value = result.get(key)
+        if value in labels:
+            result[key] = labels[value]
+    return result
+
+
 def should_show_web_results(result: dict, settings: dict) -> bool:
     """Single rule for when CLI and web UI show web research results.
 
@@ -211,6 +223,8 @@ class Predictor:
 
             math_result = solve_math_text(effective_query)
             if math_result is not None:
+                _localize_deterministic_result(
+                    math_result, settings.get("language", "tr"))
                 ctx.pending_math = ""
                 if math_result.get("answer_is_result"):
                     ctx.last_math_result = math_result.get("answer", "")

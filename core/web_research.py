@@ -283,6 +283,39 @@ def _fetch_wikipedia(query: str, timeout: float, max_results: int) -> list:
     return unique[:max_results]
 
 
+def _clean_snippet(text: str) -> str:
+    """Remove common search-snippet boilerplate and normalize whitespace."""
+    if not text:
+        return ""
+    cleaned = html.unescape(text)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    # Drop leading relative/date prefixes like "3 days ago — " or "12 May 2026 - "
+    cleaned = re.sub(
+        r"^(?:\d+\s+(?:saat|gün|hafta|ay|yıl|hour|hours|day|days|week|weeks|month|months|year|years)\s+(?:önce|ago)|\d{1,2}\s+\w+\s+\d{4})\s*[-–—·•|]\s*",
+        "",
+        cleaned,
+        flags=re.IGNORECASE,
+    )
+    # Drop trailing "Read more" / "Devamını oku" boilerplate
+    cleaned = re.sub(
+        r"\s*(?:read more|learn more|devamını oku|daha fazla oku|see more)\.?$",
+        "",
+        cleaned,
+        flags=re.IGNORECASE,
+    )
+    return cleaned.strip(" \t\r\n-–—·•|")
+
+
+def _truncate_word_boundary(text: str, max_len: int = 180) -> str:
+    """Truncate text cleanly at a word boundary."""
+    if len(text) <= max_len:
+        return text
+    cut = text[: max_len - 1].rsplit(" ", 1)[0].rstrip(" ,;:-–—")
+    if not cut:
+        cut = text[: max_len - 3].rstrip()
+    return cut + "..."
+
+
 def _answer_score(item: dict, query: str) -> int:
     text = ((item.get("title") or "") + " " + (item.get("snippet") or "")).lower()
     q = (query or "").lower()
@@ -294,29 +327,45 @@ def _answer_score(item: dict, query: str) -> int:
     # Prefer snippets mentioning capital/başkent when asked.
     if any(w in q for w in ("başkent", "capital")) and ("başkent" in text or "capital" in text):
         score += 3
+    # Prefer current/recent mentions when the query asks for up-to-date info.
+    if any(w in q for w in ("güncel", "son", "bugün", "şu an", "şimdi", "latest", "current", "today", "now", "recent")):
+        if any(y in text for y in ("2025", "2026", "2027", "bugün", "today", "güncel", "current")):
+            score += 2
     return score
 
 
+def _best_sentence(text: str, query_words: list[str]) -> str:
+    """Pick the most relevant concise sentence from a snippet."""
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", text) if len(s.strip()) >= 12]
+    if not sentences:
+        return text
+    if not query_words or len(sentences) == 1:
+        return sentences[0]
+    best = max(
+        sentences,
+        key=lambda s: (sum(1 for w in query_words if w in s.lower()), -len(s)),
+    )
+    return best
+
+
 def pick_web_answer(results: list, query: str = "") -> str:
-    """Pick a short, user-facing answer from web results."""
+    """Pick a short, clean, user-facing answer from web results."""
     if not results:
         return ""
     q = (query or "").strip().lower()
+    q_words = [w for w in re.findall(r"\w+", q, flags=re.UNICODE) if len(w) > 2]
     # Exact structured fact (e.g. "Ankara") wins over noisy snippets.
     if len(results) == 1 and results[0].get("title") == results[0].get("snippet"):
-        return results[0]["title"]
+        return _clean_snippet(results[0]["title"])
     ranked = sorted(results, key=lambda it: _answer_score(it, q), reverse=True)
     for item in ranked:
-        snippet = (item.get("snippet") or "").strip()
-        title = (item.get("title") or "").strip()
+        snippet = _clean_snippet(item.get("snippet") or "")
+        title = _clean_snippet(item.get("title") or "")
         text = snippet or title
         if not text:
             continue
-        # Prefer the first sentence/clause for a concise answer.
-        m = re.split(r"(?<=[.!?])\s+", text, maxsplit=1)
-        answer = m[0].strip() if m and m[0].strip() else text
-        if len(answer) > 220:
-            answer = answer[:217].rstrip() + "..."
+        answer = _best_sentence(text, q_words)
+        answer = _truncate_word_boundary(answer, max_len=180)
         if q and answer.lower() == q:
             continue
         # Keep genuine one-word answers (e.g. "Ankara"), skip tiny junk.

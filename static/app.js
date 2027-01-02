@@ -3,7 +3,7 @@ const I18N = {
     install: "Yükle",
     slogan: "Küçük ama net bir soru modeli",
     reset: "Temizle",
-    placeholder: "Türkçe veya İngilizce bir soru yazın...",
+    placeholder: "Bir soru yazın...",
     emptyTitle: "Nasıl yardımcı olabilirim?",
     emptyDesc: "Evet, hayır veya bilmiyorum olarak sınıflandırmak için bir soru yazın. Ayrıca matematiksel hesaplamalar ve birim dönüşümleri de yapabilirsiniz.",
     capabilitiesTitle: "AI ile neler yapabilirsin?",
@@ -77,6 +77,7 @@ const I18N = {
     feedbackNegative: "Yanıt faydalı değil",
     feedbackSaved: "Geri bildirimin kaydedildi",
     feedbackRecorded: "Geri bildirim: kaydedildi",
+    feedbackTotals: "Toplam oylar: olumlu {positive}% · olumsuz {negative}%",
     feedbackWarning: "Bu geri bildirim model tahminiyle çelişiyor; lütfen cevabı ayrıca doğrulayın.",
     copied: "Kopyalandı",
     wordCount: "Kelime bilgisi",
@@ -100,7 +101,7 @@ const I18N = {
     install: "Install",
     slogan: "A small, sharp question model",
     reset: "Clear",
-    placeholder: "Ask a Turkish or English question...",
+    placeholder: "Ask a question...",
     emptyTitle: "What would you like to ask?",
     emptyDesc: "Enter a question to classify it as yes, no, or unsure. You can also do math calculations and unit conversions.",
     capabilitiesTitle: "What can AI help you think through?",
@@ -174,6 +175,7 @@ const I18N = {
     feedbackNegative: "Not helpful",
     feedbackSaved: "Feedback saved",
     feedbackRecorded: "Feedback: recorded",
+    feedbackTotals: "Total votes: positive {positive}% · negative {negative}%",
     feedbackWarning: "This feedback conflicts with the model prediction; please verify the answer.",
     copied: "Copied",
     wordCount: "Word details",
@@ -559,6 +561,13 @@ function addBotMessage(data) {
   }
   if (data.uncertainty_reason) addDetail(`${t.uncertainty}: ${data.uncertainty_reason}`);
   if (data.question_type) addDetail(`${t.questionType}: ${data.question_type}`);
+  if (data.feedback_totals && data.feedback_totals.total) {
+    const totals = data.feedback_totals;
+    const positive = Math.round(totals.positive * 100 / totals.total);
+    const negative = Math.round(totals.negative * 100 / totals.total);
+    addDetail(t.feedbackTotals.replace("{positive}", positive)
+      .replace("{negative}", negative));
+  }
 
   if (data.probs && data.probs.length) {
     const dist = document.createElement("div");
@@ -646,6 +655,17 @@ function addBotMessage(data) {
           details.append(summary, body);
           card.appendChild(details);
         }
+        if (feedbackResult.totals && feedbackResult.totals.total) {
+          const totals = feedbackResult.totals;
+          const positive = Math.round(totals.positive * 100 / totals.total);
+          const negative = Math.round(totals.negative * 100 / totals.total);
+          const totalsDetail = document.createElement("div");
+          totalsDetail.className = "meta feedback-detail";
+          totalsDetail.textContent = t.feedbackTotals
+            .replace("{positive}", positive).replace("{negative}", negative);
+          const body = card.querySelector(".answer-details-body");
+          if (body) body.appendChild(totalsDetail);
+        }
         if (feedbackResult.warning) {
           const warning = document.createElement("div");
           warning.className = "answer-note warn feedback-warning";
@@ -656,7 +676,9 @@ function addBotMessage(data) {
     });
     feedback.appendChild(button);
   });
-  head.appendChild(feedback);
+  const answerParagraph = card.querySelector(".answer-main");
+  if (answerParagraph) answerParagraph.after(feedback);
+  else head.appendChild(feedback);
 
   row.appendChild(card);
   streamEl.appendChild(row);

@@ -31,3 +31,18 @@ def save_feedback(path, owner: str, entry: dict) -> None:
     file_path.parent.mkdir(parents=True, exist_ok=True)
     file_path.write_text(json.dumps(data[-MAX_FEEDBACK:], ensure_ascii=False,
                                     indent=1), encoding="utf-8")
+
+
+def feedback_totals(path, question: str = "") -> dict:
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError, UnicodeDecodeError):
+        data = []
+    if not isinstance(data, list):
+        data = []
+    entries = [item for item in data if isinstance(item, dict)
+               and (not question or item.get("question") == question)]
+    positive = sum(item.get("rating") == "positive" for item in entries)
+    negative = sum(item.get("rating") == "negative" for item in entries)
+    total = positive + negative
+    return {"positive": positive, "negative": negative, "total": total}

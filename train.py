@@ -118,6 +118,8 @@ def main():
     parser.add_argument("--dim-feedforward", type=int,
                         default=MODEL_CFG["dim_feedforward"])
     parser.add_argument("--dropout", type=float, default=MODEL_CFG["dropout"])
+    parser.add_argument("--seed", type=int, default=SEED,
+                        help="Rastgelelik tohumu (tekrarlanabilirlik için)")
     parser.add_argument("--model-dir", default=MODEL_DIR,
                         help="Model output directory (default: runs/small_lm)")
     parser.add_argument("--archive", action="store_true",
@@ -130,7 +132,7 @@ def main():
     if args.nhead < 1:
         raise ValueError("nhead en az 1 olmalı.")
 
-    set_seed(SEED)
+    set_seed(args.seed)
     device = resolve_device(args.device)
     print(f"Using device: {device}")
     if device.type == "cuda":
@@ -224,6 +226,10 @@ def main():
                                 enabled=device.type == "cuda"):
                 logits = model(batch_ids, batch_mask)
                 loss = criterion(logits, batch_labels)
+            if not torch.isfinite(loss):
+                print(f"Uyarı: adım {global_step} için sonlu olmayan kayıp atlandı ({loss.item()}).")
+                optimizer.zero_grad(set_to_none=True)
+                continue
             scaler.scale(loss).backward()
             scaler.unscale_(optimizer)
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
