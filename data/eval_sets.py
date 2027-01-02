@@ -367,6 +367,95 @@ def _build_long_real_examples(seed: int = 20270101, count: int = 500):
 LONG_REAL = _items(_build_long_real_examples())
 
 
+def _build_user_examples(seed: int = 20270102, target_count: int = 600):
+    """Deterministically expand USER to 500-1,000 realistic TR/EN examples."""
+    rng = random.Random(seed)
+    examples = list(USER)
+    seen = {text.casefold() for text, _, _ in examples}
+
+    tr_subjects = [
+        "kargo", "fatura", "sunucu", "uygulama", "toplantı", "ödeme",
+        "sipariş", "yedekleme", "rapor", "güncelleme", "bilet", "rezervasyon",
+        "mail", "şifre", "bağlantı", "wifi", "ekran", "ses", "dosya", "hesap",
+    ]
+    tr_yes_templates = [
+        "{s} bugün hazır mı",
+        "{s} onaylandı mı",
+        "{s} tamamlandı mı",
+        "{s} çalışıyor mu",
+        "{s} geldi mi",
+        "{s} kaydedildi mi",
+    ]
+    tr_no_templates = [
+        "{s} henüz hazır değil mi",
+        "{s} hâlâ çalışmıyor mu",
+        "{s} iptal edilmedi mi",
+        "{s} bana ulaşmadı mı",
+        "{s} yanlış değil mi",
+    ]
+    tr_unsure_templates = [
+        "{s} ne zaman gelir acaba",
+        "{s} konusunda fikrin ne tam olarak",
+        "{s} fiyatı ne kadar",
+        "{s} için hangi seçeneği seçmeliyim",
+        "{s} neden böyle oldu bilmiyorum",
+    ]
+    tr_suffixes = ["", "?", " yaa", " bi bak", " kanka", " lütfen", " şimdi"]
+
+    en_subjects = [
+        "server", "invoice", "shipment", "app", "meeting", "payment",
+        "order", "backup", "report", "update", "ticket", "booking",
+        "email", "password", "link", "wifi", "screen", "audio", "file", "account",
+    ]
+    en_yes_templates = [
+        "is the {s} ready today",
+        "did the {s} arrive",
+        "has the {s} been approved",
+        "is the {s} working now",
+        "was the {s} saved",
+    ]
+    en_no_templates = [
+        "is the {s} not working",
+        "has the {s} not arrived yet",
+        "did the {s} not get sent",
+        "is the {s} still broken",
+    ]
+    en_unsure_templates = [
+        "when will the {s} actually show up",
+        "how much does the {s} end up costing",
+        "what happened to the {s} earlier",
+        "idk what to do about the {s}",
+        "maybe we should check the {s} later",
+    ]
+    en_suffixes = ["", "?", " tbh", " please", " rn", " asap"]
+
+    pools = [
+        (tr_subjects, tr_yes_templates, 0, tr_suffixes, "tr user"),
+        (tr_subjects, tr_no_templates, 1, tr_suffixes, "tr user negation"),
+        (tr_subjects, tr_unsure_templates, 2, tr_suffixes, "tr user wh"),
+        (en_subjects, en_yes_templates, 0, en_suffixes, "en user"),
+        (en_subjects, en_no_templates, 1, en_suffixes, "en user negation"),
+        (en_subjects, en_unsure_templates, 2, en_suffixes, "en user wh"),
+    ]
+
+    while len(examples) < target_count:
+        subjects, templates, label, suffixes, note = rng.choice(pools)
+        subj = rng.choice(subjects)
+        tmpl = rng.choice(templates)
+        suf = rng.choice(suffixes)
+        text = f"{tmpl.format(s=subj)}{suf}".strip()
+        key = text.casefold()
+        if key in seen:
+            continue
+        seen.add(key)
+        examples.append((text, label, note))
+
+    return examples
+
+
+USER = _items(_build_user_examples())
+
+
 def get_eval_sets():
     return {
         "realistic": REALISTIC,

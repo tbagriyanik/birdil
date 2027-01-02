@@ -1,8 +1,8 @@
 {
-  "version": "v20270102-140420",
+  "version": "v20270102-155109",
   "kind": "small_lm",
-  "created_at": "2027-01-02T11:04:20+00:00",
-  "git": "0664dd3",
+  "created_at": "2027-01-02T12:51:09+00:00",
+  "git": "ddbc823",
   "device": "cuda",
   "torch": "2.14.1+cu130",
   "python": "3.15.3",
@@ -21,7 +21,9 @@
     "seed": 42,
     "model_dir": "D:\\birdil\\runs\\small_lm",
     "archive": false,
-    "version": ""
+    "version": "",
+    "skip_eval": false,
+    "compare_with": ""
   },
   "data": {
     "train": 19436,
@@ -343,5 +345,62 @@
     "accuracy": 0.8907260894775391,
     "ece": 0.03584452064494963,
     "brier": 0.15954917669296265
+  },
+  "eval": {
+    "overall_accuracy": 0.6747572815533981,
+    "sets": {
+      "realistic": {
+        "n": 67,
+        "accuracy": 0.746268656716418,
+        "macro_f1": 0.7510646535036779,
+        "error_categories": {
+          "factual_confusion": 9,
+          "yn_to_unsure": 1,
+          "negation": 6,
+          "open_ended_to_yn": 1
+        }
+      },
+      "adversarial": {
+        "n": 57,
+        "accuracy": 0.7894736842105263,
+        "macro_f1": 0.7898620349839861,
+        "error_categories": {
+          "factual_confusion": 2,
+          "yn_to_unsure": 2,
+          "open_ended_to_yn": 2,
+          "negation": 6
+        }
+      },
+      "long": {
+        "n": 12,
+        "accuracy": 0.4166666666666667,
+        "macro_f1": 0.41005291005291006,
+        "error_categories": {
+          "yn_to_unsure": 1,
+          "factual_confusion": 3,
+          "negation": 2,
+          "open_ended_to_yn": 1
+        }
+      },
+      "long_real": {
+        "n": 500,
+        "accuracy": 0.856,
+        "macro_f1": 0.8559896893230227,
+        "error_categories": {
+          "negation": 72
+        }
+      },
+      "user": {
+        "n": 600,
+        "accuracy": 0.51,
+        "macro_f1": 0.5140592882398657,
+        "error_categories": {
+          "factual_confusion": 68,
+          "yn_to_unsure": 28,
+          "negation": 122,
+          "open_ended_to_yn": 76
+        }
+      }
+    }
   }
 }

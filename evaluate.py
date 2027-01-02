@@ -80,21 +80,48 @@ def calibration(probs, true_labels, bins=15):
     return ece, brier
 
 
+def categorize_error(text, expected, predicted, note=""):
+    """Automatically categorize a wrong prediction."""
+    low_text = (text or "").lower()
+    low_note = (note or "").lower()
+    if "negation" in low_note or any(
+        tok in low_text for tok in ("değil", "degil", "yok", "not ", "n't", "hiç", "olamaz")
+    ):
+        return "negation"
+    if expected == "bilmiyorum/unsure" and predicted in ("evet/yes", "hayır/no"):
+        return "open_ended_to_yn"
+    if expected in ("evet/yes", "hayır/no") and predicted == "bilmiyorum/unsure":
+        return "yn_to_unsure"
+    if "factual" in low_note or (
+        expected in ("evet/yes", "hayır/no") and predicted in ("evet/yes", "hayır/no")
+    ):
+        return "factual_confusion"
+    if "long" in low_note or len(text or "") > 64:
+        return "long_text"
+    if any(tok in low_note for tok in ("typo", "slang", "colloquial", "user")):
+        return "typo_or_slang"
+    return "other"
+
+
 def evaluate_set(rows, model, tokenizer, device):
     pairs = []
     errors = []
+    error_categories = {}
     all_probs = []
     for text, expected, note in rows:
         pred, probs = predict(text, model, tokenizer, device)
         pairs.append((expected, pred))
         all_probs.append(probs)
         if pred != expected:
+            category = categorize_error(text, LABELS[expected], LABELS[pred], note)
+            error_categories[category] = error_categories.get(category, 0) + 1
             errors.append({
                 "text": text,
                 "expected": LABELS[expected],
                 "predicted": LABELS[pred],
                 "probs": probs,
                 "note": note,
+                "category": category,
             })
     metrics, matrix = per_class_metrics(pairs)
     ece, brier = calibration(all_probs, [pair[0] for pair in pairs])
@@ -107,6 +134,7 @@ def evaluate_set(rows, model, tokenizer, device):
         "confusion": matrix,
         "ece": ece,
         "brier": brier,
+        "error_categories": error_categories,
         "errors": errors,
     }
 
@@ -126,6 +154,10 @@ def print_report(results):
                   f"p={metric['precision']:.3f} r={metric['recall']:.3f} "
                   f"f1={metric['f1']:.3f}")
         print(f"  confusion (rows=true, cols=pred): {result['confusion']}")
+        cats = result.get("error_categories") or {}
+        if cats:
+            summary = ", ".join(f"{k}={v}" for k, v in sorted(cats.items(), key=lambda x: -x[1]))
+            print(f"  error categories: {summary}")
     total = sum(result["n"] for result in results.values())
     correct = sum(result["n"] - len(result["errors"]) for result in results.values())
     print(f"\noverall: {correct}/{total} = {correct / total:.3f}")

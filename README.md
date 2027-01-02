@@ -142,12 +142,12 @@ Her `train.py` çalışması `runs/small_lm/version.json` içine sürüm kimliğ
 
 ### Son eğitim
 
-`train.py` CUDA ile en son çalıştırması (`v20270102-140420`, 2027-01-02):
+`train.py` CUDA ile en son çalıştırması (`v20270102-155109`, 2027-01-02):
 
 | Alan | Değer |
 |---|---|
 | Cihaz | CUDA |
-| Sürüm | `v20270102-140420` (`runs/small_lm/version.json`) |
+| Sürüm | `v20270102-155109` (`runs/small_lm/version.json`) |
 | Eğitim / validation / calibration / test | 19,436 / 1,391 / 1,391 / 1,391 örnek |
 | Vocab | 102 |
 | Sınıflar | 0 evet/yes, 1 hayır/no, 2 bilmiyorum/unsure |
@@ -161,9 +161,9 @@ Her `train.py` çalışması `runs/small_lm/version.json` içine sürüm kimliğ
 
 | Sınıf | Precision | Recall | F1 | Support |
 |---|---:|---:|---:|---:|
-| evet / yes | 0.79 | 0.84 | 0.81 | 402 |
-| hayır / no | 0.89 | 0.86 | 0.87 | 638 |
-| bilmiyorum / unsure | 0.92 | 0.91 | 0.92 | 351 |
+| evet / yes | 0.827 | 0.878 | 0.852 | 402 |
+| hayır / no | 0.919 | 0.884 | 0.901 | 638 |
+| bilmiyorum / unsure | 0.920 | 0.917 | 0.919 | 351 |
 
 **Kalibrasyon (önce → sonra):**
 
@@ -246,11 +246,11 @@ Güncel `runs/small_lm` modeliyle (`py evaluate.py` çıktısı):
 | Set | N | Accuracy | Macro-F1 | ECE | Brier |
 |---|---:|---:|---:|---:|---:|
 | realistic (TR/EN) | 67 | 0.746 | 0.751 | 0.166 | 0.387 |
-| adversarial | 48 | 0.833 | 0.834 | 0.136 | 0.285 |
-| long | 6 | 0.500 | 0.389 | 0.494 | 0.961 |
-| long_real | 400 | 0.860 | 0.860 | 0.160 | 0.187 |
-| user | 50 | 0.540 | 0.523 | 0.267 | 0.701 |
-| **overall** | **571** | **0.813** | — | — | — |
+| adversarial | 57 | 0.789 | 0.790 | 0.139 | 0.361 |
+| long | 12 | 0.417 | 0.410 | 0.462 | 1.045 |
+| long_real | 500 | 0.856 | 0.856 | 0.164 | 0.192 |
+| user | 600 | 0.510 | 0.514 | 0.268 | 0.698 |
+| **overall** | **1236** | **0.675** | — | — | — |
 
 Uzun metinlerde soru işareti taşıyan son soru cümlesi filler metinden ayrılıp modele kısa giriş olarak yeniden verilir; soru işareti bulunmayan metinler mevcut aggregator yolunu kullanır.
 

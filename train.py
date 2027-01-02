@@ -126,6 +126,10 @@ def main():
                         help="Snapshot artifacts into runs/versions/<version>/")
     parser.add_argument("--version", default="",
                         help="Version id for version.json/reports (default: timestamped)")
+    parser.add_argument("--skip-eval", action="store_true",
+                        help="Skip automatic post-training evaluation on all eval sets")
+    parser.add_argument("--compare-with", default="",
+                        help="Previous model dir to compare against; blocks archiving on accuracy regression")
     args = parser.parse_args()
     if args.epochs < 1 or args.batch_size < 1 or args.max_len < 8:
         raise ValueError("epochs, batch-size pozitif; max-len en az 8 olmalı.")
@@ -433,6 +437,63 @@ def main():
         "calibration": calibration_report,
         "test": test_report,
     }
+    eval_summary = None
+    regressed = False
+    if not args.skip_eval and os.path.isfile(os.path.join(args.model_dir, "model.pt")):
+        try:
+            from data.eval_sets import get_eval_sets
+            from evaluate import evaluate_set
+
+            eval_sets = get_eval_sets()
+            eval_model, eval_tok, _ = load_model(args.model_dir, device=str(device))
+            new_results = {
+                name: evaluate_set(rows, eval_model, eval_tok, str(device))
+                for name, rows in eval_sets.items()
+            }
+            new_total = sum(r["n"] for r in new_results.values())
+            new_correct = sum(r["n"] - len(r["errors"]) for r in new_results.values())
+            new_overall = new_correct / new_total if new_total else 0.0
+            eval_summary = {
+                "overall_accuracy": new_overall,
+                "sets": {
+                    name: {
+                        "n": r["n"],
+                        "accuracy": r["accuracy"],
+                        "macro_f1": r["macro_f1"],
+                        "error_categories": r.get("error_categories", {}),
+                    }
+                    for name, r in new_results.items()
+                },
+            }
+            print(f"\nPost-training eval (all sets): overall={new_overall:.3f} ({new_correct}/{new_total})")
+
+            if args.compare_with and os.path.isfile(os.path.join(args.compare_with, "model.pt")):
+                prev_model, prev_tok, _ = load_model(args.compare_with, device=str(device))
+                prev_results = {
+                    name: evaluate_set(rows, prev_model, prev_tok, str(device))
+                    for name, rows in eval_sets.items()
+                }
+                prev_total = sum(r["n"] for r in prev_results.values())
+                prev_correct = sum(r["n"] - len(r["errors"]) for r in prev_results.values())
+                prev_overall = prev_correct / prev_total if prev_total else 0.0
+                delta = new_overall - prev_overall
+                eval_summary["comparison"] = {
+                    "previous_model_dir": os.path.abspath(args.compare_with),
+                    "previous_overall_accuracy": prev_overall,
+                    "delta": delta,
+                    "regressed": delta < 0.0,
+                }
+                print(
+                    f"Model comparison vs {args.compare_with}: "
+                    f"prev={prev_overall:.3f} new={new_overall:.3f} delta={delta:+.3f}"
+                )
+                if delta < 0.0:
+                    regressed = True
+                    print("Accuracy regressed; refusing to publish/archive the new model.")
+        except Exception as exc:
+            print(f"Post-training evaluation skipped: {exc}")
+
+    version_info["eval"] = eval_summary
     try:
         write_version(args.model_dir, version_info)
     except OSError as exc:
@@ -450,15 +511,20 @@ def main():
         print(f"Report skipped: {exc}")
 
     if args.archive:
-        try:
-            target = archive_model(args.model_dir, versions_dir(RUNS_DIR),
-                                   version=version)
-            print(f"Archived to: {target}")
-        except OSError as exc:
-            print(f"Archive skipped: {exc}")
+        if regressed:
+            print("Archive blocked due to accuracy regression.")
+        else:
+            try:
+                target = archive_model(args.model_dir, versions_dir(RUNS_DIR),
+                                       version=version)
+                print(f"Archived to: {target}")
+            except OSError as exc:
+                print(f"Archive skipped: {exc}")
 
     print(f"\nBest validation accuracy: {best_val_acc:.4f}")
     print(f"Model saved to: {args.model_dir} (version {version})")
+    if regressed:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
