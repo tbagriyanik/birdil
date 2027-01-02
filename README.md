@@ -51,7 +51,7 @@ http://127.0.0.1:8080
 
 Web arayüzünde Türkçe veya İngilizce soru gönderebilir; olasılık dağılımını, minimum güven eşiğini, konuşma hafızasını, dili ve CPU/GPU cihazını yönetebilirsiniz. Minimum güven eşiğinin altındaki tahminler otomatik olarak `bilmiyorum/unsure` sonucuna çevrilir. Hafıza göstergesi mevcut kayıt/kapasite değerini gösterir.
 
-**Hafıza modeli:** Her tarayıcı sekmesi kendi `X-Session-Id` kimliğini `localStorage`'da tutar; sunucu bu kimliğe özel bir `ConversationContext` bağlar, böylece bir kullanıcının hafızası (ve devam eden matematik işlemi) başka oturumlara sızmaz. Oturumlar 30 dakika hareketsizlikte sona erer ve en fazla 500 oturum saklanır (LRU). Ayarlardaki **Kalıcı hafıza** (`persistent_memory`) açıkken her oturumun son mesajları `runs/small_lm/memory.json` içine oturum kimliğiyle yazılır; kapalıyken her şey yalnızca RAM'dedir. Web sunucusu tek iş parçacıklıdır — istekler sırayla işlenir; bu aynı zamanda bazı CUDA build'lerinde threaded inference'ın segfault vermesini de önler. Web araştırması ise ayrı bir iş kuyruğunda (`GET /api/web_research` ile sonuçlar alınır), kısa süreli önbellek ve toplam zaman aşımı sınırıyla çalışır; yavaş bir ağ isteği diğer sohbet isteklerini bloklamaz. `BIRDIL_DEVICE` ortam değişkeni kalıcı ayarı geçersiz kılar (test/CI için).
+**Hafıza modeli:** Her tarayıcı sekmesi kendi `X-Session-Id` kimliğini `localStorage`'da tutar; sunucu bu kimliğe özel bir `ConversationContext` bağlar. Kalıcı hafıza açıksa kayıtlar `runs/small_lm/memory.json` içine yazılır. FastAPI/uvicorn sunucusu çıkarımı güvenli biçimde sıraya alır; web araştırması ayrı bir iş kuyruğu ve zaman aşımıyla çalışır. Web ve CLI ayarları `runs/small_lm/settings.json` dosyasını paylaşır.
 
 Matematik ifadeleri (`2+3 = 5 midir?`, `sin(pi/2) kaç?`), uzunluk/kütle/zaman/hacim birim dönüşümleri (`2 km kaç metre?`, `5 kg kaç gram?`), temel hız ve yoğunluk hesapları (`100 m / 20 s`, `200 g / 50 ml`) ve kelime soruları (`merhaba kelimesinde kaç harf/sesli harf var?`, `hello 2nd letter`) Transformer’a gönderilmeden güvenli çözücülerle yanıtlanır. Hesaplanan sonuç ve işlem ayrıntıları web ve CLI’da gösterilir. Desteklenmeyen veya geçersiz işlemler için model tahmini/`bilmiyorum` kullanılır.
 
@@ -181,13 +181,13 @@ Not: Veri kümesi artık dördüne ayrılmıştır — **validation** erken durd
 |---|---|---|
 | `GET` | `/` | Web UI (SPA) |
 | `GET` | `/favicon.ico` | Site simgesi (`icon.svg`) |
-| `GET` | `/api/health` | Sunucu sağlık durumu (model, cihaz, port, pid) |
-| `GET` | `/api/model-metrics` | Model metrikleri (doğruluk, kalibrasyon, kuyruk) |
+| `GET` | `/api/health` | Model, cihaz, kuyruk, oturum ve bellek durumu |
+| `GET` | `/api/model-metrics` | Sürüm bazlı değerlendirme ve son A/B karşılaştırması |
 | `GET` | `/api/settings` | Mevcut ayarlar |
 | `POST` | `/api/settings` | Ayarları günceller |
 | `GET` | `/api/memory` | Konuşma hafızası |
 | `POST` | `/api/chat` | Soru sınıflandırma |
-| `POST` | `/api/feedback` | Geri bildirim kaydı (olumlu/olumsuz) |
+| `POST` | `/api/feedback` | İnsan onayı bekleyen olumlu/olumsuz geri bildirim kaydı |
 | `GET` | `/api/web_research` | Web araştırma işi durumu (`job_id` parametreli) |
 | `POST` | `/api/reset` | Hafızayı temizleme |
 

@@ -76,12 +76,19 @@ larger multilingual pretrained model with a bigger, more diverse dataset.
 - `label_names.json` — class labels
 - `settings.json` — app defaults (device, confidence threshold, memory size)
 
+Web ve CLI aynı `settings.json` dosyasını kullanır. Geri bildirimler
+`feedback.json` içinde insan onayı bekleyen havuz olarak saklanır ve otomatik
+model eğitimi tetiklemez.
+
 ## Usage
 
 ```bash
 python -m pip install -r requirements.txt
 python run_web.py   # or: python run_cli.py
 ```
+
+`/api/health` model, kuyruk ve bellek durumunu; `/api/model-metrics` ise sürüm
+bazlı değerlendirme ve son A/B karşılaştırmasını raporlar.
 
 The app loads model files from `runs/small_lm/`. To use the Hub copy instead,
 download this folder's contents into `runs/small_lm/`:

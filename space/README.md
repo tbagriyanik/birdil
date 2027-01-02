@@ -25,6 +25,11 @@ Matematik ifadeleri, birim dönüşümleri ve kelime soruları modelden önce
 deterministik çözücülerle yanıtlanır. Güven eşiği altındaki tahminler
 `bilmiyorum/unsure` olarak gösterilir.
 
+Web ve CLI ayarları `runs/small_lm/settings.json` dosyasını paylaşır. Web
+geri bildirimleri otomatik eğitim verisine dönüştürülmez; insan incelemesi
+bekleyen ayrı bir havuzda tutulur. Web API model durumunu `/api/health`,
+değerlendirme ve A/B özetini `/api/model-metrics` ile sağlar.
+
 Site simgesi (`/favicon.ico`) `icon.svg` ile sunulur. Bilinmeyen sayfa
 istekleri `index.html` (SPA) ile karşılaşılarak istemci tarafı
 yönlendirme çalışır; `/offline` sayfası ana sayfa ile aynı stil
