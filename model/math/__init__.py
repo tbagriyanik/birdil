@@ -95,7 +95,7 @@ def solve_math_text(text: str) -> Optional[dict]:
         lambda match: match.group(0).upper(),
         normalized,
     )
-    word_result = _solve_word_question(normalized, english)
+    word_result = _solve_word_question(normalized, english, raw=raw)
     if word_result is not None:
         return word_result
     text_result = _solve_text_analysis(normalized, english, raw=raw)
@@ -217,7 +217,7 @@ def solve_math_text(text: str) -> Optional[dict]:
                 return None
             return _invalid_math_result()
 
-    word_result = _solve_word_question(normalized, english)
+    word_result = _solve_word_question(normalized, english, raw=raw)
     if word_result is not None:
         return word_result
     conversion_result = _solve_unit_conversion(normalized, english)

@@ -35,7 +35,7 @@ def _is_palindrome(letters: str) -> bool:
     return len(folded) > 1 and folded == folded[::-1]
 
 
-def _solve_word_question(normalized: str, english: bool) -> Optional[dict]:
+def _solve_word_question(normalized: str, english: bool, raw: str = "") -> Optional[dict]:
     is_english = english or bool(re.search(r"\b(letter|letters|word)\b", normalized))
     if is_english:
         match = re.match(r"^(?P<word>.+?)\s+(?P<index>\d+)(?:st|nd|rd|th)\s+letter$", normalized)
@@ -139,7 +139,9 @@ def _solve_word_question(normalized: str, english: bool) -> Optional[dict]:
 
     match = _POSITION_RE.match(normalized)
     if match:
-        word = match.group("word").strip(" \t'\"“”‘’. ,?!")
+        raw_match = _POSITION_RE.match(raw) if raw else None
+        source_word = (raw_match.group("word") if raw_match else match.group("word"))
+        word = source_word.strip(" \t'\"“”‘’. ,?!")
         letters = [char for char in word if char.isalpha()]
         index = int(match.group("index"))
         if 1 <= index <= len(letters):

@@ -74,14 +74,14 @@ def ab_summary(reports_dir: Path) -> dict:
     if len(reports) < 2:
         return {"baseline": None, "candidate": None, "delta": {}, "reason": "insufficient_reports"}
 
-    # Prefer the most recent pair sharing dataset_id (and matching dataset_hash
-    # when present) with distinct, non-null model_version values.
+    # Prefer the most recent pair sharing dataset_id and matching non-null
+    # dataset_hash with distinct, non-null model_version values.
     for i in range(len(reports) - 1, -1, -1):
         cand = reports[i]
         cand_ds = cand.get("dataset_id")
         cand_hash = cand.get("dataset_hash")
         cand_ver = cand.get("model_version")
-        if cand_ds is None or cand_ver is None:
+        if cand_ds is None or cand_ver is None or cand_hash is None:
             continue
         for j in range(i - 1, -1, -1):
             base = reports[j]
@@ -91,7 +91,7 @@ def ab_summary(reports_dir: Path) -> dict:
             if base_ver is None or base_ver == cand_ver:
                 continue
             base_hash = base.get("dataset_hash")
-            if (cand_hash is not None or base_hash is not None) and base_hash != cand_hash:
+            if base_hash is None or base_hash != cand_hash:
                 continue
             return {
                 "baseline": base,

@@ -83,6 +83,7 @@ const I18N = {
     sourceReference: "Referans kaynak",
     sourceUnknown: "Kaynak güveni bilinmiyor",
     publishedYear: "Yıl",
+    sourceScoreNote: "Alan adı ve tarih bilgisinden hesaplanır; doğruluk yüzdesi değildir.",
     feedbackWarning: "Bu geri bildirim model tahminiyle çelişiyor; lütfen cevabı ayrıca doğrulayın.",
     copied: "Kopyalandı",
     wordCount: "Kelime bilgisi",
@@ -186,6 +187,7 @@ const I18N = {
     sourceReference: "Reference domain",
     sourceUnknown: "Source reliability unknown",
     publishedYear: "Year",
+    sourceScoreNote: "Estimated from domain type and date; not a factual accuracy percentage.",
     feedbackWarning: "This feedback conflicts with the model prediction; please verify the answer.",
     copied: "Copied",
     wordCount: "Word details",
@@ -435,7 +437,9 @@ function renderWebResults(card, data) {
         reliability = `✓ ${t.sourceReference}`;
       }
       meta.textContent = reliability
-        + (item.published_year ? ` · ${t.publishedYear}: ${item.published_year}` : "");
+        + (item.published_year ? ` · ${t.publishedYear}: ${item.published_year}` : "")
+        + ` (${t.sourceScoreNote})`;
+      meta.title = t.sourceScoreNote;
       body.appendChild(meta);
     }
   });
