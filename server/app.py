@@ -42,6 +42,7 @@ _STATIC = {
                               "application/manifest+json",
                               "public, max-age=3600"),
     "/icon.svg": ("icon.svg", "image/svg+xml", "public, max-age=86400"),
+    "/favicon.ico": ("icon.svg", "image/svg+xml", "public, max-age=86400"),
 }
 
 
@@ -58,20 +59,12 @@ for _url, _asset in _STATIC.items():
 
 @app.exception_handler(StarletteHTTPException)
 async def _http_error(request: Request, exc: StarletteHTTPException):
-    # API routes always get JSON; page routes get an HTML error page.
+    # Unknown page routes fall back to the SPA home page (index.html) so that
+    # client-side routing works; API routes keep returning JSON errors.
     wants_html = "text/html" in request.headers.get("accept", "")
     if exc.status_code == 404 and wants_html and not request.url.path.startswith("/api/"):
-        html = (
-            "<!DOCTYPE html><html lang=\"tr\"><head><meta charset=\"utf-8\"><title>404 — birdil</title>"
-            "<style>body{font-family:system-ui,sans-serif;background:var(--bg,#f2f5fa);color:var(--text,#262b38);"
-            "display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;margin:0;}"
-            "h1{font-size:48px;margin:0;}p{margin-top:12px;color:var(--text-2,#50586a);}"
-            "a{color:var(--text,#262b38);text-decoration:underline;}</style></head>"
-            "<body><h1>404</h1><p>Sayfa bulunamadı.</p>"
-            "<p><a href=\"/\">Ana sayfaya dön</a></p></body></html>"
-        )
-        from fastapi.responses import HTMLResponse
-        return HTMLResponse(html, status_code=404)
+        return FileResponse(STATIC_DIR / "index.html", media_type="text/html",
+                            headers={"Cache-Control": "no-cache"})
     return JSONResponse({"error": exc.detail}, status_code=exc.status_code)
 
 
