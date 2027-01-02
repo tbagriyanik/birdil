@@ -90,28 +90,14 @@
     isolation: isolate;
   }
 
-  /* Yumuşak gradient dolgu + rasgele dağılmış noktalar */
+  /* Yumuşak gradient dolgu (sabit) */
   body::before {
     content: "";
     position: fixed;
     inset: 0;
-    z-index: -1;
+    z-index: -2;
     pointer-events: none;
     background-image:
-      radial-gradient(circle at 12% 18%, rgba(56, 189, 248, 0.35) 0 1.5px, transparent 2px),
-      radial-gradient(circle at 27% 62%, rgba(99, 102, 241, 0.30) 0 1px, transparent 1.8px),
-      radial-gradient(circle at 41% 11%, rgba(56, 189, 248, 0.28) 0 2px, transparent 2.6px),
-      radial-gradient(circle at 58% 74%, rgba(99, 102, 241, 0.26) 0 1.2px, transparent 2px),
-      radial-gradient(circle at 73% 28%, rgba(56, 189, 248, 0.32) 0 1.6px, transparent 2.2px),
-      radial-gradient(circle at 86% 59%, rgba(99, 102, 241, 0.28) 0 2px, transparent 2.8px),
-      radial-gradient(circle at 93% 14%, rgba(56, 189, 248, 0.24) 0 1px, transparent 1.8px),
-      radial-gradient(circle at 8% 83%, rgba(99, 102, 241, 0.26) 0 1.4px, transparent 2px),
-      radial-gradient(circle at 34% 89%, rgba(56, 189, 248, 0.24) 0 1px, transparent 1.8px),
-      radial-gradient(circle at 64% 44%, rgba(99, 102, 241, 0.22) 0 1.8px, transparent 2.4px),
-      radial-gradient(circle at 79% 91%, rgba(56, 189, 248, 0.28) 0 1.2px, transparent 2px),
-      radial-gradient(circle at 19% 41%, rgba(99, 102, 241, 0.22) 0 1px, transparent 1.8px),
-      radial-gradient(circle at 48% 33%, rgba(56, 189, 248, 0.20) 0 1.3px, transparent 2px),
-      radial-gradient(circle at 89% 78%, rgba(99, 102, 241, 0.24) 0 1px, transparent 1.8px),
       radial-gradient(ellipse 70% 55% at 12% 8%, rgba(56, 189, 248, 0.16), transparent 70%),
       radial-gradient(ellipse 65% 60% at 88% 22%, rgba(129, 140, 248, 0.16), transparent 70%),
       radial-gradient(ellipse 80% 60% at 50% 100%, rgba(165, 180, 252, 0.14), transparent 70%),
@@ -120,24 +106,65 @@
   }
   [data-theme="dark"] body::before {
     background-image:
-      radial-gradient(circle at 12% 18%, rgba(125, 211, 252, 0.45) 0 1.5px, transparent 2px),
-      radial-gradient(circle at 27% 62%, rgba(165, 180, 252, 0.40) 0 1px, transparent 1.8px),
-      radial-gradient(circle at 41% 11%, rgba(125, 211, 252, 0.40) 0 2px, transparent 2.6px),
-      radial-gradient(circle at 58% 74%, rgba(165, 180, 252, 0.38) 0 1.2px, transparent 2px),
-      radial-gradient(circle at 73% 28%, rgba(125, 211, 252, 0.42) 0 1.6px, transparent 2.2px),
-      radial-gradient(circle at 86% 59%, rgba(165, 180, 252, 0.40) 0 2px, transparent 2.8px),
-      radial-gradient(circle at 93% 14%, rgba(125, 211, 252, 0.34) 0 1px, transparent 1.8px),
-      radial-gradient(circle at 8% 83%, rgba(165, 180, 252, 0.36) 0 1.4px, transparent 2px),
-      radial-gradient(circle at 34% 89%, rgba(125, 211, 252, 0.34) 0 1px, transparent 1.8px),
-      radial-gradient(circle at 64% 44%, rgba(165, 180, 252, 0.32) 0 1.8px, transparent 2.4px),
-      radial-gradient(circle at 79% 91%, rgba(125, 211, 252, 0.38) 0 1.2px, transparent 2px),
-      radial-gradient(circle at 19% 41%, rgba(165, 180, 252, 0.32) 0 1px, transparent 1.8px),
-      radial-gradient(circle at 48% 33%, rgba(125, 211, 252, 0.30) 0 1.3px, transparent 2px),
-      radial-gradient(circle at 89% 78%, rgba(165, 180, 252, 0.34) 0 1px, transparent 1.8px),
       radial-gradient(ellipse 70% 55% at 12% 8%, rgba(56, 189, 248, 0.14), transparent 70%),
       radial-gradient(ellipse 65% 60% at 88% 22%, rgba(99, 102, 241, 0.16), transparent 70%),
       radial-gradient(ellipse 80% 60% at 50% 100%, rgba(79, 70, 229, 0.14), transparent 70%),
       linear-gradient(145deg, rgba(38, 45, 62, 0.45), rgba(27, 32, 48, 0.55));
+  }
+
+  /* Toz / yıldız gibi hafif kıpırdayan noktalar */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: -4%;
+    z-index: -1;
+    pointer-events: none;
+    will-change: transform, opacity;
+    background-image:
+      radial-gradient(circle at 12% 18%, rgba(56, 189, 248, 0.42) 0 1.6px, transparent 2.2px),
+      radial-gradient(circle at 27% 62%, rgba(99, 102, 241, 0.36) 0 1.2px, transparent 2px),
+      radial-gradient(circle at 41% 11%, rgba(56, 189, 248, 0.34) 0 2.1px, transparent 2.8px),
+      radial-gradient(circle at 58% 74%, rgba(99, 102, 241, 0.32) 0 1.3px, transparent 2.1px),
+      radial-gradient(circle at 73% 28%, rgba(56, 189, 248, 0.38) 0 1.7px, transparent 2.3px),
+      radial-gradient(circle at 86% 59%, rgba(99, 102, 241, 0.34) 0 2.1px, transparent 2.9px),
+      radial-gradient(circle at 93% 14%, rgba(56, 189, 248, 0.30) 0 1.2px, transparent 2px),
+      radial-gradient(circle at 8% 83%, rgba(99, 102, 241, 0.32) 0 1.5px, transparent 2.2px),
+      radial-gradient(circle at 34% 89%, rgba(56, 189, 248, 0.30) 0 1.2px, transparent 2px),
+      radial-gradient(circle at 64% 44%, rgba(99, 102, 241, 0.28) 0 1.9px, transparent 2.6px),
+      radial-gradient(circle at 79% 91%, rgba(56, 189, 248, 0.34) 0 1.3px, transparent 2.1px),
+      radial-gradient(circle at 19% 41%, rgba(99, 102, 241, 0.28) 0 1.2px, transparent 2px),
+      radial-gradient(circle at 48% 33%, rgba(56, 189, 248, 0.26) 0 1.4px, transparent 2.1px),
+      radial-gradient(circle at 89% 78%, rgba(99, 102, 241, 0.30) 0 1.2px, transparent 2px);
+    animation: dust-drift 18s ease-in-out infinite alternate, dust-twinkle 7s ease-in-out infinite alternate;
+  }
+  [data-theme="dark"] body::after {
+    background-image:
+      radial-gradient(circle at 12% 18%, rgba(125, 211, 252, 0.55) 0 1.6px, transparent 2.2px),
+      radial-gradient(circle at 27% 62%, rgba(165, 180, 252, 0.48) 0 1.2px, transparent 2px),
+      radial-gradient(circle at 41% 11%, rgba(125, 211, 252, 0.48) 0 2.1px, transparent 2.8px),
+      radial-gradient(circle at 58% 74%, rgba(165, 180, 252, 0.46) 0 1.3px, transparent 2.1px),
+      radial-gradient(circle at 73% 28%, rgba(125, 211, 252, 0.50) 0 1.7px, transparent 2.3px),
+      radial-gradient(circle at 86% 59%, rgba(165, 180, 252, 0.48) 0 2.1px, transparent 2.9px),
+      radial-gradient(circle at 93% 14%, rgba(125, 211, 252, 0.42) 0 1.2px, transparent 2px),
+      radial-gradient(circle at 8% 83%, rgba(165, 180, 252, 0.44) 0 1.5px, transparent 2.2px),
+      radial-gradient(circle at 34% 89%, rgba(125, 211, 252, 0.42) 0 1.2px, transparent 2px),
+      radial-gradient(circle at 64% 44%, rgba(165, 180, 252, 0.40) 0 1.9px, transparent 2.6px),
+      radial-gradient(circle at 79% 91%, rgba(125, 211, 252, 0.46) 0 1.3px, transparent 2.1px),
+      radial-gradient(circle at 19% 41%, rgba(165, 180, 252, 0.40) 0 1.2px, transparent 2px),
+      radial-gradient(circle at 48% 33%, rgba(125, 211, 252, 0.38) 0 1.4px, transparent 2.1px),
+      radial-gradient(circle at 89% 78%, rgba(165, 180, 252, 0.42) 0 1.2px, transparent 2px);
+  }
+  @keyframes dust-drift {
+    0%   { transform: translate3d(-1.4%, -1.0%, 0) rotate(0deg); }
+    50%  { transform: translate3d(0.6%, -1.6%, 0) rotate(0.4deg); }
+    100% { transform: translate3d(1.6%, 1.2%, 0) rotate(-0.3deg); }
+  }
+  @keyframes dust-twinkle {
+    0%   { opacity: 0.72; }
+    100% { opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    body::before, body::after { animation: none; }
   }
 
   /* Header */
@@ -411,6 +438,8 @@
     flex-wrap: wrap;
   }
   .answer-main {
+    display: inline;
+    margin: 0;
     font-size: 19px;
     font-weight: 650;
     letter-spacing: -0.02em;
