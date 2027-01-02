@@ -16,7 +16,7 @@ pipeline_tag: text-classification
 🤗 Hugging Face: https://huggingface.co/tbagriyanik/birdil-small-lm
 🌐 Live demo: https://birdil.onrender.com
 
-A small character-level Transformer encoder (~3,3M parameters) that classifies
+A small character-level Transformer encoder (~576K parameters) that classifies
 Turkish and English texts into three classes:
 
 - `evet / yes`
@@ -32,8 +32,8 @@ before the model is invoked.
 
 | Property | Value |
 |---|---|
-| Architecture | 6-layer Transformer encoder + linear head |
-| Parameters | 3,321,347 |
+| Architecture | 4-layer Transformer encoder + linear head |
+| Parameters | 576,515 |
 | Tokenizer | Character-level (vocab size 102), no external tokenizer needed |
 | Max input length | 64 characters (long inputs are chunked and averaged) |
 | Classes | 3 (`evet/yes`, `hayır/no`, `bilmiyorum/unsure`) |
