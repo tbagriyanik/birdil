@@ -17,13 +17,43 @@ Türkçe ve İngilizce metinleri üç sınıfa ayıran küçük Transformer'ın
 tarayıcıda çalışan demosu: **evet / hayır / bilmiyorum**.
 
 Model ağırlıkları: [tbagriyanik/birdil-small-lm](https://huggingface.co/tbagriyanik/birdil-small-lm)
-(~3,3M parametre, karakter tokenizer, MIT lisansı)
+(~576K parametre, karakter tokenizer, MIT lisansı)
 
 Canlı demo: https://birdil.onrender.com
 
 Matematik ifadeleri, birim dönüşümleri ve kelime soruları modelden önce
 deterministik çözücülerle yanıtlanır. Güven eşiği altındaki tahminler
 `bilmiyorum/unsure` olarak gösterilir.
+
+## Son eğitim (v20270102-140420)
+
+| Alan | Değer |
+|---|---|
+| Cihaz | CUDA |
+| Eğitim / validation / calibration / test | 16,614 / 1,189 / 1,189 / 1,189 örnek |
+| Vocab | 102 |
+| Sınıflar | 0 evet/yes, 1 hayır/no, 2 bilmiyorum/unsure |
+| Parametre | 576,515 |
+| Mimari | d_model=128, layers=4, ff=256, heads=8 |
+| En iyi validation acc | 0.8728 |
+| Ayrı test acc | 0.8907 (loss=0.4329, Brier=0.1595, ECE=0.0358) |
+| Kalibrasyon | temperature=1.119, min_confidence=0.44 |
+
+**Sınıf başına metrikler (test, n=1391):**
+
+| Sınıf | Precision | Recall | F1 | Support |
+|---|---:|---:|---:|---:|
+| evet / yes | 0.79 | 0.84 | 0.81 | 402 |
+| hayır / no | 0.89 | 0.86 | 0.87 | 638 |
+| bilmiyorum / unsure | 0.92 | 0.91 | 0.92 | 351 |
+
+**Kalibrasyon (önce → sonra):**
+
+| Metrik | Önce | Sonra |
+|---|---:|---:|
+| ECE | 0.0269 | 0.0261 |
+| Brier | 0.1704 | 0.1688 |
+| NLL | 0.3289 | 0.3251 |
 
 ## Çalıştırma
 
