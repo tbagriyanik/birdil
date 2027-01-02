@@ -40,6 +40,17 @@ WARMUP_RATIO = 0.1
 LABEL_SMOOTHING = 0.05
 EVAL_CHUNK = 256
 
+# Release gates are intentionally per evaluation set.  Overall accuracy can
+# hide a regression in the user-facing or long-context paths.
+EVAL_MIN_ACCURACY = {
+    "realistic": 0.80,
+    "adversarial": 0.80,
+    "long": 0.75,
+    "long_real": 0.75,
+    "user_curated": 0.80,
+    "user_synthetic": 0.80,
+}
+
 # Model capacity. Keep it moderate: the dataset is a few thousand short
 # examples, so anything much larger overfits on CPU.
 MODEL_CFG = {
@@ -439,6 +450,8 @@ def main():
     }
     eval_summary = None
     regressed = False
+    eval_failed = False
+    comparison_required = bool(args.compare_with)
     if not args.skip_eval and os.path.isfile(os.path.join(args.model_dir, "model.pt")):
         try:
             from data.eval_sets import get_eval_sets
@@ -467,7 +480,24 @@ def main():
             }
             print(f"\nPost-training eval (all sets): overall={new_overall:.3f} ({new_correct}/{new_total})")
 
-            if args.compare_with and os.path.isfile(os.path.join(args.compare_with, "model.pt")):
+            gate_failures = {
+                name: {"accuracy": result["accuracy"], "minimum": EVAL_MIN_ACCURACY[name]}
+                for name, result in new_results.items()
+                if result["accuracy"] < EVAL_MIN_ACCURACY.get(name, 0.0)
+            }
+            eval_summary["acceptance"] = {
+                "minimum_accuracy": EVAL_MIN_ACCURACY,
+                "failures": gate_failures,
+                "passed": not gate_failures,
+            }
+            if gate_failures:
+                regressed = True
+                print(f"Per-set acceptance failed: {gate_failures}")
+
+            if comparison_required:
+                if not os.path.isfile(os.path.join(args.compare_with, "model.pt")):
+                    raise FileNotFoundError(
+                        f"Comparison model not found: {args.compare_with}")
                 prev_model, prev_tok, _ = load_model(args.compare_with, device=str(device))
                 prev_results = {
                     name: evaluate_set(rows, prev_model, prev_tok, str(device))
@@ -477,21 +507,43 @@ def main():
                 prev_correct = sum(r["n"] - len(r["errors"]) for r in prev_results.values())
                 prev_overall = prev_correct / prev_total if prev_total else 0.0
                 delta = new_overall - prev_overall
+                set_deltas = {
+                    name: new_results[name]["accuracy"] - prev_results[name]["accuracy"]
+                    for name in eval_sets
+                }
+                regressed_sets = {
+                    name: value for name, value in set_deltas.items() if value < 0.0
+                }
                 eval_summary["comparison"] = {
                     "previous_model_dir": os.path.abspath(args.compare_with),
                     "previous_overall_accuracy": prev_overall,
                     "delta": delta,
-                    "regressed": delta < 0.0,
+                    "set_deltas": set_deltas,
+                    "regressed_sets": regressed_sets,
+                    "regressed": bool(regressed_sets),
                 }
                 print(
                     f"Model comparison vs {args.compare_with}: "
                     f"prev={prev_overall:.3f} new={new_overall:.3f} delta={delta:+.3f}"
                 )
-                if delta < 0.0:
+                if regressed_sets:
                     regressed = True
-                    print("Accuracy regressed; refusing to publish/archive the new model.")
+                    print(f"Per-set accuracy regressed; refusing to publish/archive: {regressed_sets}")
         except Exception as exc:
-            print(f"Post-training evaluation skipped: {exc}")
+            eval_failed = True
+            regressed = True
+            print(f"Post-training evaluation FAILED: {exc}")
+    else:
+        # An archive without a completed evaluation is not a publishable
+        # artifact, including an explicit --skip-eval invocation.
+        eval_failed = True
+        regressed = True
+        print("Post-training evaluation FAILED: evaluation was skipped or model.pt is missing.")
+
+    if comparison_required and not eval_summary:
+        eval_failed = True
+        regressed = True
+        print("Post-training evaluation FAILED: requested model comparison did not complete.")
 
     version_info["eval"] = eval_summary
     try:
@@ -511,8 +563,10 @@ def main():
         print(f"Report skipped: {exc}")
 
     if args.archive:
-        if regressed:
-            print("Archive blocked due to accuracy regression.")
+        if eval_failed:
+            print("Archive blocked: evaluation did not complete successfully.")
+        elif regressed:
+            print("Archive blocked: release acceptance/comparison gate failed.")
         else:
             try:
                 target = archive_model(args.model_dir, versions_dir(RUNS_DIR),
@@ -523,7 +577,7 @@ def main():
 
     print(f"\nBest validation accuracy: {best_val_acc:.4f}")
     print(f"Model saved to: {args.model_dir} (version {version})")
-    if regressed:
+    if eval_failed or regressed:
         raise SystemExit(1)
 
 

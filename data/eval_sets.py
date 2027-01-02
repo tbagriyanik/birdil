@@ -2,6 +2,8 @@
 
 import random
 
+from data.dataset import TRAIN_DATA
+
 LABEL_NAMES = {0: "evet/yes", 1: "hayır/no", 2: "bilmiyorum/unsure"}
 
 
@@ -159,7 +161,7 @@ LONG = _items([
 
 # Real-user style: messy spacing, typos, colloquial phrasing, mixed
 # TR/EN and math-flavoured questions like actual CLI/web traffic.
-USER = _items([
+USER_CURATED = _items([
     ("su 100 derecede kayniyormu", 0, "tr user typo"),
     ("Ankara türkiyenin başkenti mi", 0, "tr user lowercase"),
     ("2+2=4 dogru mu", 0, "tr user math"),
@@ -368,10 +370,11 @@ LONG_REAL = _items(_build_long_real_examples())
 
 
 def _build_user_examples(seed: int = 20270102, target_count: int = 600):
-    """Deterministically expand USER to 500-1,000 realistic TR/EN examples."""
+    """Build a separate deterministic synthetic user-traffic set."""
     rng = random.Random(seed)
-    examples = list(USER)
-    seen = {text.casefold() for text, _, _ in examples}
+    examples = []
+    seen = {text.casefold() for text, _, _ in USER_CURATED}
+    train_keys = {text.strip().casefold() for text, _ in TRAIN_DATA}
 
     tr_subjects = [
         "kargo", "fatura", "sunucu", "uygulama", "toplantı", "ödeme",
@@ -445,7 +448,7 @@ def _build_user_examples(seed: int = 20270102, target_count: int = 600):
         suf = rng.choice(suffixes)
         text = f"{tmpl.format(s=subj)}{suf}".strip()
         key = text.casefold()
-        if key in seen:
+        if key in seen or key in train_keys:
             continue
         seen.add(key)
         examples.append((text, label, note))
@@ -453,7 +456,7 @@ def _build_user_examples(seed: int = 20270102, target_count: int = 600):
     return examples
 
 
-USER = _items(_build_user_examples())
+USER_SYNTHETIC = _items(_build_user_examples())
 
 
 def get_eval_sets():
@@ -462,5 +465,8 @@ def get_eval_sets():
         "adversarial": ADVERSARIAL,
         "long": LONG,
         "long_real": LONG_REAL,
-        "user": USER,
+        # Keep hand-curated user-style examples separate from template-expanded
+        # data so release reports cannot hide a weakness behind synthetic volume.
+        "user_curated": USER_CURATED,
+        "user_synthetic": USER_SYNTHETIC,
     }

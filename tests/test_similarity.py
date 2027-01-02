@@ -9,7 +9,8 @@ Thresholds:
   because adversarial spacing/case/typo probes are *meant* to sit on top of
   training templates.
 - "long_real" set: 0.90 — long aggregator test texts must be genuinely held out.
-- "user" set: 0.90 — real-user phrasing must still be genuinely held out.
+- "user_curated" and "user_synthetic" sets: 0.90 — user phrasing must still
+  be genuinely held out.
 - internal TEST_DATA split: 0.95 — random split of 23k templated items makes
   punctuation-only neighbours ("...doing" vs "...doing?") unavoidable.
 """
@@ -30,7 +31,8 @@ MAX_SIMILARITY = {
     "adversarial": 0.90,
     "long": 0.90,
     "long_real": 0.90,
-    "user": 0.90,
+    "user_curated": 0.90,
+    "user_synthetic": 0.90,
 }
 
 

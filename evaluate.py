@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import re
 import sys
 from datetime import datetime, timezone
 
@@ -81,12 +82,12 @@ def calibration(probs, true_labels, bins=15):
 
 
 def categorize_error(text, expected, predicted, note=""):
-    """Automatically categorize a wrong prediction."""
+    """Classify using observable error evidence, not a single keyword."""
     low_text = (text or "").lower()
     low_note = (note or "").lower()
-    if "negation" in low_note or any(
-        tok in low_text for tok in ("değil", "degil", "yok", "not ", "n't", "hiç", "olamaz")
-    ):
+    negation_markers = re.findall(
+        r"\b(?:değil|degil|yok|not|never|hiç|hic|olamaz)\b|n't", low_text)
+    if "negation" in low_note and negation_markers:
         return "negation"
     if expected == "bilmiyorum/unsure" and predicted in ("evet/yes", "hayır/no"):
         return "open_ended_to_yn"
@@ -101,6 +102,20 @@ def categorize_error(text, expected, predicted, note=""):
     if any(tok in low_note for tok in ("typo", "slang", "colloquial", "user")):
         return "typo_or_slang"
     return "other"
+
+
+def error_evidence(text, expected, predicted, note=""):
+    """Return auditable signals used by the heuristic categorizer."""
+    low_text = (text or "").lower()
+    return {
+        "has_negation_marker": bool(re.search(
+            r"\b(?:değil|degil|yok|not|never|hiç|hic|olamaz)\b|n't", low_text)),
+        "is_long": len(text or "") > 64 or "long" in (note or "").lower(),
+        "has_user_noise": any(token in (note or "").lower()
+                               for token in ("typo", "slang", "colloquial", "user")),
+        "expected": expected,
+        "predicted": predicted,
+    }
 
 
 def evaluate_set(rows, model, tokenizer, device):
@@ -122,6 +137,8 @@ def evaluate_set(rows, model, tokenizer, device):
                 "probs": probs,
                 "note": note,
                 "category": category,
+                "category_evidence": error_evidence(
+                    text, LABELS[expected], LABELS[pred], note),
             })
     metrics, matrix = per_class_metrics(pairs)
     ece, brier = calibration(all_probs, [pair[0] for pair in pairs])

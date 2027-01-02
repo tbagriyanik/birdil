@@ -35,7 +35,7 @@ istekleri `index.html` (SPA) ile karşılaşılarak istemci tarafı
 yönlendirme çalışır; `/offline` sayfası ana sayfa ile aynı stil
 (`app.css`, favicon, tema rengi) kullanır.
 
-## Son eğitim (v20270102-140420)
+## Son eğitim (v20270102-161118)
 
 | Alan | Değer |
 |---|---|
@@ -64,6 +64,8 @@ yönlendirme çalışır; `/offline` sayfası ana sayfa ile aynı stil
 | ECE | 0.0269 | 0.0261 |
 | Brier | 0.1704 | 0.1688 |
 | NLL | 0.3289 | 0.3251 |
+
+**Hold-out değerlendirme:** realistic `0.746`, adversarial `0.789`, long `0.417`, long_real `0.856`, user_curated `0.547`, user_synthetic `0.503` accuracy. Kullanıcı kümeleri ayrı raporlanır; sentetik küme gerçek kullanıcı verisinin yerine geçmez.
 
 ## Çalıştırma
 

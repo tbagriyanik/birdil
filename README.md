@@ -147,7 +147,7 @@ Her `train.py` çalışması `runs/small_lm/version.json` içine sürüm kimliğ
 | Alan | Değer |
 |---|---|
 | Cihaz | CUDA |
-| Sürüm | `v20270102-155109` (`runs/small_lm/version.json`) |
+| Sürüm | `v20270102-161118` (`runs/small_lm/version.json`) |
 | Eğitim / validation / calibration / test | 19,436 / 1,391 / 1,391 / 1,391 örnek |
 | Vocab | 102 |
 | Sınıflar | 0 evet/yes, 1 hayır/no, 2 bilmiyorum/unsure |
@@ -173,7 +173,7 @@ Her `train.py` çalışması `runs/small_lm/version.json` içine sürüm kimliğ
 | Brier | 0.1704 | 0.1688 |
 | NLL | 0.3289 | 0.3251 |
 
-Not: Veri kümesi artık dördüne ayrılmıştır — **validation** erken durdurma ve model seçimi için, **calibration** sıcaklık ve güven eşiği uyarlaması için, **test** ise hiçbir eğitim veya tuning adımında kullanılmayan ayrı bir hold-out setidir. `evaluate.py`nin hold-out setleri (realistic/adversarial/long/user) bu iç splits'den bağımsızdır. Bu çalıştırma negasyon/fiil/argo/yazım-hatası üreticileri eklenmiş ~23K'lık veri kümesiyle yapıldı.
+Not: Veri kümesi artık dördüne ayrılmıştır — **validation** erken durdurma ve model seçimi için, **calibration** sıcaklık ve güven eşiği uyarlaması için, **test** ise hiçbir eğitim veya tuning adımında kullanılmayan ayrı bir hold-out setidir. `evaluate.py`nin hold-out setleri (realistic/adversarial/long/long_real/user_curated/user_synthetic) bu iç splits'den bağımsızdır. Kullanıcı sonuçları elle küratörlü ve sentetik olarak genişletilmiş kümelerde ayrı raporlanır. Bu çalıştırma negasyon/fiil/argo/yazım-hatası üreticileri eklenmiş ~23K'lık veri kümesiyle yapıldı.
 
 ## Web API
 
@@ -222,7 +222,8 @@ python evaluate.py --set adversarial --fail-under 0.80
 - `realistic`: günlük ve olgusal TR/EN soruları.
 - `adversarial`: olumsuzluk, parçacık, case/boşluk/typo ve cümle değil ifade kalıpları.
 - `long`: 64 karakter sınırını aşan girdiler; model girdiyi cümle sınırlarında böler, her parçaya önceki parçadan kısa bir bağlam öneki ekler ve parça olasılıklarını `aggregator.pt` içindeki öğrenilmiş birleştirme katmanıyla birleştirir (dosya yoksa karakter ağırlıklı ortalamaya düşer).
-- `user`: gerçek kullanıcı tarzı sorular — yazım hataları, eksik noktalama, argo, karışık TR/EN ve matematik içeren günlük girdiler.
+- `user_curated`: elle küratörlü gerçek-kullanıcı tarzı sorular — yazım hataları, eksik noktalama, argo, karışık TR/EN ve matematik içeren günlük girdiler.
+- `user_synthetic`: şablonlardan deterministik üretilen 600 kullanıcı tarzı örnek; gerçek kullanıcı verisinin yerine geçmez.
 
 Rapor, sınıf başına precision/recall/F1 ve karışım matrisini de verir. Eşik altında kalan tahminler `bilmiyorum/unsure` olarak düzeltilir; `force_prediction` bunu override eder. Değerlendirme LM'yi doğrudan ölçer; matematik çözücü ayrı taraftadır.
 
@@ -249,12 +250,13 @@ Güncel `runs/small_lm` modeliyle (`py evaluate.py` çıktısı):
 | adversarial | 57 | 0.789 | 0.790 | 0.139 | 0.361 |
 | long | 12 | 0.417 | 0.410 | 0.462 | 1.045 |
 | long_real | 500 | 0.856 | 0.856 | 0.164 | 0.192 |
-| user | 600 | 0.510 | 0.514 | 0.268 | 0.698 |
+| user_curated | 75 | 0.547 | 0.539 | 0.245 | 0.654 |
+| user_synthetic | 600 | 0.503 | 0.507 | 0.276 | 0.705 |
 | **overall** | **1236** | **0.675** | — | — | — |
 
 Uzun metinlerde soru işareti taşıyan son soru cümlesi filler metinden ayrılıp modele kısa giriş olarak yeniden verilir; soru işareti bulunmayan metinler mevcut aggregator yolunu kullanır.
 
-Kurgusal bu setler, eğitim şablonlarından ayrı olduğu için iç validation setinden daha düşük görünür. Kalan hatalar ağırlıklı olarak olgusal evet/hayır karışıklığı (model gerçek bilgiye göre değil soru biçimine göre cevap veriyor), tag-question ve `...değil mi` kalıpları, açık uçlu WH sorularının yes/no'ya kayması ve gerçek kullanıcı girdilerindeki (`user` seti) doğal dil varyasyonlarıdır. Uzun girdilerde tek cümlelik koşuşturmalar hâlâ zorlayıcıdır. Bu nedenle modeli üretim kullanımından önce bu setlerde iyileştirmek gerekir.
+Bu setler, eğitim şablonlarından ayrı olduğu için iç validation setinden daha düşük görünür. Kalan hatalar ağırlıklı olarak olgusal evet/hayır karışıklığı, tag-question ve `...değil mi` kalıpları, açık uçlu WH sorularının yes/no'ya kayması ve kullanıcı girdilerindeki doğal dil varyasyonlarıdır. Kullanıcı kümeleri özellikle yayın kabul kapısına tabidir; yeni build per-set eşiklerini geçmediği için arşivlenmemiştir. Uzun girdilerde tek cümlelik koşuşturmalar hâlâ zorlayıcıdır.
 
 ### Uzun girdi birleştirme katmanı
 
@@ -286,7 +288,7 @@ https://huggingface.co/tbagriyanik/birdil-small-lm (MIT lisansı)
 - Olumsuzluk + soru parçacığı kombinasyonları üreticilerle kapsanır: `değil mi/midir/miydi`, `hiç ... değil mi`, `-ebilir/-amaz` olasılık kalıpları (`olabilir mi` → unsure, `olamaz mı` → hayır), `ya`/`ki` vurgu ekleri ve kişi ekli fiil olumsuzları (`gelmiyor musun`, `bilmiyor muyuz` gibi 6 kişi kalıbı).
 - Yazım hatası ve günlük konuşma çeşitliliği için deterministik augmentasyon vardır: ünlü kaybı (`güzel→guzel`), `ı/i` karışıklığı, bitişik parçacık (`güzelmi?`), BÜYÜK HARF, kesme işareti kaybı (`dont`, `isnt`) ve argo/greeting listeleri (`eyw`, `tmm kanka`, `nbr naber`, `i dunno tbh`, `hard pass`).
 - Train/eval metin çakışması ve anlamsal benzerlik (`data/similarity.py`) kontrol edilir.
-- Eval kümesi sınıf başına dengeli tutulur; `realistic`, `adversarial`, `long` ve gerçek kullanıcı tarzı `user` setleri ayrıdır.
+- Eval kümesi sınıf başına dengeli tutulur; `realistic`, `adversarial`, `long`, `long_real`, `user_curated` ve `user_synthetic` setleri ayrıdır.
 - Karakter tabanlı tokenizer harici tokenizer gerektirmez.
 - Model 6 katmanlı Transformer encoder ve 3 sınıflı linear head kullanır.
 
@@ -296,7 +298,7 @@ https://huggingface.co/tbagriyanik/birdil-small-lm (MIT lisansı)
 birdil/
 ├── core/                 # Ortak pipeline, soru türü, belirsizlik algılama, takip-sorusu çözümleme, konuşma bağlamı, kalıcı hafıza deposu, ayarlar, pano, web araştırma ve rapor yazıcıları
 ├── data/dataset.py       # Veri kümesi ve veri üretimi (şablon + olumsuzluk/fiil/argo/yazım-hatası üreticileri)
-├── data/eval_sets.py     # Şablondan bağımsız değerlendirme setleri (realistic/adversarial/long/user)
+├── data/eval_sets.py     # Şablondan bağımsız değerlendirme setleri
 ├── data/similarity.py    # Train/eval anlamsal benzerlik denetimi
 ├── model/small_lm.py     # Tokenizer, model, kayıt/yükleme ve cihaz seçimi
 ├── model/calibration.py  # Temperature scaling ve güven eşiği seçimi

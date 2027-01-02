@@ -47,25 +47,27 @@ same styles (`app.css`, favicon, theme color) as the main page.
 ## Evaluation
 
 Hold-out sets that do not overlap with training templates, plus an adversarial
-set (negation, particles, casing/spacing/typo variants), a real-user-style set
-(typos, colloquial, missing punctuation), and a long-input set.
+set (negation, particles, casing/spacing/typo variants), separate curated and
+synthetic user-style sets, and long-input sets.
 Metrics use min-confidence thresholding to `unsure`.
 
 | Set | N | Accuracy | Macro-F1 | ECE |
 |---|---:|---:|---:|---:|
 | realistic (TR/EN) | 67 | 0.746 | 0.751 | 0.166 |
-| adversarial | 48 | 0.833 | 0.834 | 0.136 |
-| long | 6 | 0.500 | 0.389 | 0.494 |
-| long_real | 400 | 0.860 | 0.860 | 0.160 |
-| user (real-style) | 50 | 0.540 | 0.523 | 0.267 |
+| adversarial | 57 | 0.789 | 0.790 | 0.139 |
+| long | 12 | 0.417 | 0.410 | 0.462 |
+| long_real | 500 | 0.856 | 0.856 | 0.164 |
+| user_curated | 75 | 0.547 | 0.539 | 0.245 |
+| user_synthetic | 600 | 0.503 | 0.507 | 0.276 |
 
-Hold-out sets evaluated with `evaluate.py` on `runs/small_lm` (`v20270102-140420`).
-Note: `data/eval_sets.py` (`LONG_REAL`) was later bumped from `400` to `500` examples;
-re-run `python evaluate.py` to refresh the `long_real` row.
+Hold-out sets evaluated with `evaluate.py` on `runs/small_lm` (`v20270102-161118`).
+The curated user set contains hand-prepared user-style examples; the synthetic
+set is generated from templates and must not be treated as a substitute for
+real user feedback.
 
 Trained on ~23K generated examples covering Turkish/English negation,
 question particles, verb negation, typos and colloquial usage
-(v20270102-140420). This is a small demo model — for production use, prefer a
+(v20270102-161118). This is a small demo model — for production use, prefer a
 larger multilingual pretrained model with a bigger, more diverse dataset.
 
 ## Files
