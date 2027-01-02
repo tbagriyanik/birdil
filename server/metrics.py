@@ -1,9 +1,10 @@
 """Read-only model evaluation summaries for operators."""
 
+import html
 import json
 from pathlib import Path
 
-_META_KEYS = {"report", "model_version", "dataset_id", "timestamp"}
+_META_KEYS = {"report", "model_version", "dataset_id", "dataset_hash", "timestamp"}
 
 
 def _is_number(value) -> bool:
@@ -26,6 +27,7 @@ def _load_reports(reports_dir: Path) -> list:
             "report": path.name,
             "model_version": data.get("model_version"),
             "dataset_id": data.get("dataset_id") or data.get("dataset"),
+            "dataset_hash": data.get("dataset_hash"),
             "timestamp": data.get("timestamp") or data.get("created_at") or mtime,
         }
         has_metrics = False
@@ -72,18 +74,24 @@ def ab_summary(reports_dir: Path) -> dict:
     if len(reports) < 2:
         return {"baseline": None, "candidate": None, "delta": {}, "reason": "insufficient_reports"}
 
-    # Prefer the most recent pair sharing dataset_id with distinct model_version.
+    # Prefer the most recent pair sharing dataset_id (and matching dataset_hash
+    # when present) with distinct, non-null model_version values.
     for i in range(len(reports) - 1, -1, -1):
         cand = reports[i]
         cand_ds = cand.get("dataset_id")
+        cand_hash = cand.get("dataset_hash")
         cand_ver = cand.get("model_version")
-        if cand_ds is None:
+        if cand_ds is None or cand_ver is None:
             continue
         for j in range(i - 1, -1, -1):
             base = reports[j]
+            base_ver = base.get("model_version")
             if base.get("dataset_id") != cand_ds:
                 continue
-            if cand_ver is not None and base.get("model_version") == cand_ver:
+            if base_ver is None or base_ver == cand_ver:
+                continue
+            base_hash = base.get("dataset_hash")
+            if (cand_hash is not None or base_hash is not None) and base_hash != cand_hash:
                 continue
             return {
                 "baseline": base,
@@ -99,13 +107,28 @@ def performance_history_svg(reports_dir: Path, metric: str = "accuracy") -> str:
     rows = evaluation_summary(reports_dir)
     points = []
     for row in rows:
-        values = [
-            v[metric] for k, v in row.items()
-            if k not in _META_KEYS and isinstance(v, dict) and _is_number(v.get(metric))
-        ]
-        if values:
-            label = str(row.get("model_version") or row.get("report") or "")
-            points.append((label, sum(values) / len(values)))
+        weighted_sum = 0.0
+        weight_total = 0
+        fallback_values = []
+        for k, v in row.items():
+            if k in _META_KEYS or not isinstance(v, dict):
+                continue
+            val = v.get(metric)
+            if not _is_number(val):
+                continue
+            fallback_values.append(val)
+            n = v.get("n")
+            if _is_number(n) and n > 0:
+                weighted_sum += val * n
+                weight_total += n
+        if weight_total > 0:
+            score = weighted_sum / weight_total
+        elif fallback_values:
+            score = sum(fallback_values) / len(fallback_values)
+        else:
+            continue
+        label = str(row.get("model_version") or row.get("report") or "")
+        points.append((label, score))
 
     width, height, pad = 640, 220, 40
     if not points:
@@ -125,9 +148,10 @@ def performance_history_svg(reports_dir: Path, metric: str = "accuracy") -> str:
     polyline = " ".join(f"{x:.1f},{y:.1f}" for x, y in coords)
     circles = "".join(
         f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" fill="#2563eb">'
-        f'<title>{label}: {val:.3f}</title></circle>'
+        f'<title>{html.escape(label, quote=True)}: {val:.3f}</title></circle>'
         for (x, y), (label, val) in zip(coords, points)
     )
+    safe_metric = html.escape(metric, quote=True)
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
         f'viewBox="0 0 {width} {height}">'
@@ -135,7 +159,7 @@ def performance_history_svg(reports_dir: Path, metric: str = "accuracy") -> str:
         f'<line x1="{pad}" y1="{pad}" x2="{pad}" y2="{height - pad}" stroke="#cbd5e1"/>'
         f'<line x1="{pad}" y1="{height - pad}" x2="{width - pad}" y2="{height - pad}" stroke="#cbd5e1"/>'
         f'<text x="{pad}" y="22" font-family="sans-serif" font-size="13" fill="#0f172a">'
-        f'Model {metric} history ({len(points)} reports)</text>'
+        f'Model {safe_metric} history ({len(points)} reports)</text>'
         f'<polyline fill="none" stroke="#2563eb" stroke-width="2" points="{polyline}"/>'
         f'{circles}</svg>'
     )

@@ -128,7 +128,7 @@ def _wiki_search(base: str, lang: str, query: str, timeout: float,
         "format": "json",
         "utf8": 1,
         "srlimit": max_results,
-        "srprop": "snippet",
+        "srprop": "snippet|timestamp",
     }
     url = base + "?" + urllib.parse.urlencode(params)
     request = urllib.request.Request(url, headers={
@@ -147,7 +147,10 @@ def _wiki_search(base: str, lang: str, query: str, timeout: float,
         snippet = _clean(item.get("snippet") or "")
         page_title = (item.get("title") or "").replace(" ", "_")
         page_url = f"https://{host}/wiki/" + urllib.parse.quote(page_title)
-        results.append({"title": title, "url": page_url, "snippet": snippet})
+        entry = {"title": title, "url": page_url, "snippet": snippet}
+        if item.get("timestamp"):
+            entry["published_at"] = item["timestamp"]
+        results.append(entry)
     return results
 
 
@@ -481,7 +484,11 @@ def _extract_published_year(item: dict) -> int | None:
 
 
 def _source_score(reliability: str, date_checked: bool) -> float:
-    """Compute a conservative heuristic score in [0.0, 1.0] for a web source."""
+    """Compute a conservative domain/date heuristic score in [0.0, 1.0].
+
+    Note: This does not measure factual accuracy and must not be presented
+    to users as a truth or confidence percentage.
+    """
     base = {
         "official_domain": 0.8,
         "reference_domain": 0.7,

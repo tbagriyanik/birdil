@@ -79,6 +79,8 @@ const I18N = {
     feedbackRecorded: "Geri bildirim: kaydedildi",
     feedbackTotals: "👍 {positive}% · 👎 {negative}%",
     sourceHigh: "Güvenilir kaynak",
+    sourceOfficial: "Resmi alan adı",
+    sourceReference: "Referans kaynak",
     sourceUnknown: "Kaynak güveni bilinmiyor",
     publishedYear: "Yıl",
     feedbackWarning: "Bu geri bildirim model tahminiyle çelişiyor; lütfen cevabı ayrıca doğrulayın.",
@@ -180,6 +182,8 @@ const I18N = {
     feedbackRecorded: "Feedback: recorded",
     feedbackTotals: "👍 {positive}% · 👎 {negative}%",
     sourceHigh: "Trusted source",
+    sourceOfficial: "Official domain",
+    sourceReference: "Reference domain",
     sourceUnknown: "Source reliability unknown",
     publishedYear: "Year",
     feedbackWarning: "This feedback conflicts with the model prediction; please verify the answer.",
@@ -424,8 +428,12 @@ function renderWebResults(card, data) {
     if (item.source_reliability || item.published_year) {
       const meta = document.createElement("div");
       meta.className = "wr-url";
-      const reliability = item.source_reliability === "high"
-        ? `✓ ${t.sourceHigh}` : `? ${t.sourceUnknown}`;
+      let reliability = `? ${t.sourceUnknown}`;
+      if (item.source_reliability === "official_domain") {
+        reliability = `✓ ${t.sourceOfficial}`;
+      } else if (item.source_reliability === "reference_domain") {
+        reliability = `✓ ${t.sourceReference}`;
+      }
       meta.textContent = reliability
         + (item.published_year ? ` · ${t.publishedYear}: ${item.published_year}` : "");
       body.appendChild(meta);

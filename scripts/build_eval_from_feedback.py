@@ -25,7 +25,7 @@ def build_eval_dataset(feedback_path: Path, output_path: Path,
             continue
         if rating != "positive":
             continue
-        if not include_unreviewed and evaluation == "unreviewed":
+        if not include_unreviewed and evaluation not in {"approved", "verified"}:
             continue
         key = question.casefold()
         if key in seen:
