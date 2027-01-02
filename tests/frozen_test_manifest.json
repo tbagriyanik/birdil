@@ -1,1279 +1,47 @@
 {
   "version": 1,
   "description": "Frozen held-out TEST_DATA rows for pipeline evaluation.",
-  "count": 1189,
-  "sha256": "5c7bcb08b52cb094fef0a55aff45e50e2b761e15d1233e1e2bec87590a9c2ae0",
+  "count": 1391,
+  "sha256": "6190d175bec5ef90301d68acf649e40d80f481a377fba0006d6fc2a82f45b348",
   "rows": [
-    [
-      "kayıt yok mu",
-      1
-    ],
-    [
-      "What was the final score?",
-      2
-    ],
-    [
-      "Bu gerçekten açık mı?",
-      0
-    ],
-    [
-      "model mü değil",
-      1
-    ],
-    [
-      "Bu renk geçersiz müydü?",
-      1
-    ],
-    [
-      "who is the address?",
-      2
-    ],
-    [
-      "Kahve icmez misin?",
-      1
-    ],
-    [
-      "The water is empty, isn't it?",
-      1
-    ],
-    [
-      "The food is not cheap, is it?",
-      1
-    ],
-    [
-      "Sen hala yapmıyor musun?",
-      1
-    ],
-    [
-      "Bu hiç hızlı değil mıydı?",
-      1
-    ],
-    [
-      "The water is not big, is it?",
-      1
-    ],
-    [
-      "Telefon mümkün olamaz mı?",
-      1
-    ],
-    [
-      "not interested",
-      1
-    ],
-    [
-      "Biz olmadı müdür?",
-      1
-    ],
-    [
-      "13+13 = 25?",
-      1
-    ],
-    [
-      "Macı kim kazanır?",
-      2
-    ],
-    [
-      "Kuslar kanatlı mıdır?",
-      0
-    ],
-    [
-      "Is 5-5 equal to 1?",
-      1
-    ],
-    [
-      "how many is the model?",
-      2
-    ],
-    [
-      "Bu saat nasıl?",
-      2
-    ],
-    [
-      "imkansız ya",
-      1
-    ],
-    [
-      "Bu gerçekten lezzetli mudur?",
-      0
-    ],
-    [
-      "Bu yeni mü?",
-      0
-    ],
-    [
-      "Bilgisayar hızlı değil miydi?",
-      1
-    ],
-    [
-      "Film emin değil midir?",
-      1
-    ],
-    [
-      "Kapı doğru olabilir mi?",
-      2
-    ],
-    [
-      "Dünya düz bir yüzey değil mi?",
-      0
-    ],
-    [
-      "Telefon hazır değil mi ki?",
-      1
-    ],
-    [
-      "Bu model nerede?",
-      2
-    ],
-    [
-      "7-2 5 mu?",
-      0
-    ],
-    [
-      "Tekrar edeyım mı?",
-      0
-    ],
-    [
-      "Which number do we need?",
-      2
-    ],
-    [
-      "somewhat unsure",
-      2
-    ],
-    [
-      "Hava cok guzel",
-      2
-    ],
-    [
-      "The meeting is not early, is it?",
-      1
-    ],
-    [
-      "Toplantı yakın değil midir?",
-      1
-    ],
-    [
-      "Hava güvenli olamaz mı?",
-      1
-    ],
-    [
-      "The meeting is big, isn't it?",
-      0
-    ],
-    [
-      "do fish breathe with gills?",
-      0
-    ],
-    [
-      "Telefon kayıtlı değil mi ya?",
-      1
-    ],
-    [
-      "Su 0 derecede buharlaşır mı?",
-      1
-    ],
-    [
-      "The meeting is incorrect, isn't it?",
-      1
-    ],
-    [
-      "Bu faydalı değil müdür?",
-      1
-    ],
-    [
-      "Film aktif olmayabilir mi?",
-      2
-    ],
-    [
-      "Bu lezzetsiz mıydı?",
-      1
-    ],
-    [
-      "Kapı faydalı olmayabilir mi?",
-      2
-    ],
-    [
-      "highly unlikely",
-      1
-    ],
-    [
-      "Bu uygun müdür?",
-      0
-    ],
-    [
-      "Siz reddettim mıydı?",
-      1
-    ],
-    [
-      "Bir hafta yedi gün değil mi?",
-      1
-    ],
-    [
-      "Oynamıyor musun?",
-      1
-    ],
-    [
-      "Telefon hiç temiz değil mi?",
-      1
-    ],
-    [
-      "Does a day not have 24 hours?",
-      1
-    ],
-    [
-      "SINAVI GEÇTIN MI?",
-      0
-    ],
-    [
-      "Telefon yakın değil mi ki?",
-      1
-    ],
-    [
-      "Bilgisayar faydalı değil mi?",
-      1
-    ],
-    [
-      "Bu süre kime ait?",
-      2
-    ],
-    [
-      "Toplantı güzel değil midir?",
-      1
-    ],
-    [
-      "geçmez",
-      1
-    ],
-    [
-      "Bilgisayar kolay değil mi?",
-      1
-    ],
-    [
-      "Telefon hazır değil mi?",
-      1
-    ],
-    [
-      "i have to research that",
-      2
-    ],
-    [
-      "Bu uygun muydu?",
-      0
-    ],
-    [
-      "Yemek lezzetli olmayabilir mi?",
-      2
-    ],
-    [
-      "Ben kaybedemiyor muyum?",
-      1
-    ],
-    [
-      "İstanbul Türkıye'nın başkentı mı?",
-      1
-    ],
-    [
-      "8-2 5 muydu?",
-      1
-    ],
-    [
-      "SPOR YAPIYOR MUSUN?",
-      0
-    ],
-    [
-      "Bu zor değil mü?",
-      1
-    ],
-    [
-      "Biz hazır müydü?",
-      0
-    ],
-    [
-      "Toplantı pahalı değil mi?",
-      1
-    ],
-    [
-      "Toplantı erken değil mi ya?",
-      1
-    ],
-    [
-      "Yemek açık değil mi ya?",
-      1
-    ],
-    [
-      "Yetkin var mı?",
-      0
-    ],
-    [
-      "Bu şehir yok mu?",
-      1
-    ],
-    [
-      "what is the reason?",
-      2
-    ],
-    [
-      "Yemek ucuz değil mi ki?",
-      1
-    ],
-    [
-      "O kaydediyor mu?",
-      0
-    ],
-    [
-      "Bu büyük mıydı?",
-      0
-    ],
-    [
-      "2*2 4 mi?",
-      0
-    ],
-    [
-      "Bu yavaş muydu?",
-      1
-    ],
-    [
-      "8-2 5 mudur?",
-      1
-    ],
-    [
-      "olabilir bence",
-      0
-    ],
-    [
-      "Beğeniyor mu?",
-      0
-    ],
-    [
-      "11+4 = 15 mi?",
-      0
-    ],
-    [
-      "Telefon hiç hazır değil mi?",
-      1
-    ],
-    [
-      "Bu adres gönderilmedi midir?",
-      1
-    ],
-    [
-      "O bilmiyor mu?",
-      1
-    ],
-    [
-      "ask me later",
-      2
-    ],
-    [
-      "who is the game?",
-      2
-    ],
-    [
-      "Bu yeni müydü?",
-      0
-    ],
-    [
-      "5+5 10 miydi?",
-      0
-    ],
-    [
-      "zero chance",
-      1
-    ],
-    [
-      "Bu uygun değil müdür?",
-      1
-    ],
-    [
-      "Hava bitti olamaz mı?",
-      1
-    ],
-    [
-      "Bu gerekli değil mu?",
-      1
-    ],
-    [
-      "Beklemedım",
-      1
-    ],
-    [
-      "Whose drink is this?",
-      2
-    ],
-    [
-      "Telefon mutlu olabilir mi?",
-      2
-    ],
-    [
-      "Bilgisayar erken mi ya?",
-      0
-    ],
-    [
-      "The weather is dangerous, isn't it?",
-      1
-    ],
-    [
-      "Bir fikrim yok",
-      2
-    ],
-    [
-      "Kapı emin değil mi?",
-      1
-    ],
-    [
-      "Dünya yuvarlak değil mi?",
-      1
-    ],
-    [
-      "Yemek önemli değil mi?",
-      1
-    ],
-    [
-      "Kapı açık müdür?",
-      0
-    ],
-    [
-      "Bu gerçekten büyük mi?",
-      0
-    ],
-    [
-      "Telefon önemli olabilir mi?",
-      2
-    ],
-    [
-      "2+7 = 7 midir?",
-      1
-    ],
-    [
-      "20/2 = 8 mudur?",
-      1
-    ],
-    [
-      "Biz uygun değil mu?",
-      1
-    ],
-    [
-      "That's right",
-      0
-    ],
-    [
-      "Siz buluşmuyor musunuz?",
-      1
-    ],
-    [
-      "Could it not be early?",
-      1
-    ],
-    [
-      "Bu gerçekten gerekli mıdır?",
-      0
-    ],
-    [
-      "Is 36/3 equal to 12?",
-      0
-    ],
-    [
-      "Toplantı mümkün mü ya?",
-      0
-    ],
-    [
-      "Bu güvenli müydü?",
-      0
-    ],
-    [
-      "Bu yemek değil miydi?",
-      1
-    ],
-    [
-      "3*4 = 11 mıdır?",
-      1
-    ],
-    [
-      "per situation",
-      2
-    ],
-    [
-      "Which game is better?",
-      2
-    ],
-    [
-      "Biz bitirdim mu?",
-      0
-    ],
-    [
-      "Bu hiç büyük değil müdür?",
-      1
-    ],
-    [
-      "O hala görmüyor mu?",
-      1
-    ],
-    [
-      "Biz bitirdim müydü?",
-      0
-    ],
-    [
-      "Ben kazanıyor muyum?",
-      0
-    ],
-    [
-      "Yemek güzel olabilir mi?",
-      2
-    ],
-    [
-      "Bu eski müydü?",
-      1
-    ],
-    [
-      "Bu hiç temiz değil midir?",
-      1
-    ],
-    [
-      "Bilgisayar güvenli olamaz mı?",
-      1
-    ],
-    [
-      "Sunucu çalışıyor değıl mı",
-      2
-    ],
-    [
-      "yo",
-      2
-    ],
-    [
-      "NEREDEN ALIRIM?",
-      2
-    ],
-    [
-      "Bu konu değil mudur?",
-      1
-    ],
-    [
-      "Bu açık değil muydu?",
-      1
-    ],
-    [
-      "2*2 = 4 müydü?",
-      0
-    ],
-    [
-      "Hangi adres daha iyi?",
-      2
-    ],
-    [
-      "5+5 = 11 mı?",
-      1
-    ],
-    [
-      "Telefon lezzetli değil mi?",
-      1
-    ],
-    [
-      "Hava temiz mi ya?",
-      0
-    ],
-    [
-      "Türkıye'nın başkentı Ankara mıdır?",
-      0
-    ],
-    [
-      "Bu mutlu mi?",
-      0
-    ],
-    [
-      "Are cats not mammals?",
-      1
-    ],
-    [
-      "Sınav açık olabilir mi?",
-      2
-    ],
-    [
-      "Toplantı soğuk mu?",
-      1
-    ],
-    [
-      "The door is not near, is it?",
-      1
-    ],
-    [
-      "why is the time?",
-      2
-    ],
-    [
-      "Hava sağlıklı değil midir?",
-      1
-    ],
-    [
-      "Telefon yeni değil miydi?",
-      1
-    ],
-    [
-      "Toplantı güvenli olabilir mi?",
-      2
-    ],
-    [
-      "Türkiye'nin başkenti Ankara mıdır?",
-      0
-    ],
-    [
-      "Yemek temiz değil mi ya?",
-      1
-    ],
-    [
-      "The film is easy, isn't it?",
-      1
-    ],
-    [
-      "great",
-      0
-    ],
-    [
-      "Ödevini bitirmedinmi?",
-      1
-    ],
-    [
-      "depends on context",
-      2
-    ],
-    [
-      "Is the light not on?",
-      1
-    ],
-    [
-      "Sen hala gelmiyor musun?",
-      1
-    ],
-    [
-      "Vatandaşlığın ne?",
-      2
-    ],
-    [
-      "i am not sure",
-      2
-    ],
-    [
-      "Telefon imkansız değil mi?",
-      1
-    ],
-    [
-      "The water is not correct, is it?",
-      1
-    ],
-    [
-      "Biz bitmiyor muyuz?",
-      1
-    ],
-    [
-      "2*2 = 5 mı?",
-      1
-    ],
-    [
-      "GÜZEL",
-      0
-    ],
-    [
-      "Bu hiç lezzetli değil mıydı?",
-      1
-    ],
-    [
-      "1+1 = 2 mü?",
-      0
-    ],
-    [
-      "Hava yakın olmayabilir mi?",
-      2
-    ],
-    [
-      "7-2 = 5 mı?",
-      0
-    ],
-    [
-      "The test is long, isn't it?",
-      0
-    ],
-    [
-      "1*7 = 7 müdür?",
-      0
-    ],
-    [
-      "don't care really",
-      2
-    ],
-    [
-      "Sen tam mıdır?",
-      0
-    ],
-    [
-      "Film dolu mu?",
-      0
-    ],
-    [
-      "Kahve içer misin?",
-      0
-    ],
-    [
-      "O onayladım mi?",
-      0
-    ],
-    [
-      "Hangı fılmı ızledın?",
-      2
-    ],
     [
       "Toplantı pahalı mı?",
       1
     ],
     [
-      "Belli değil",
+      "Why is this map like that?",
       2
     ],
     [
-      "What is this used for?",
+      "Bildirim çalışıyor mu?",
+      0
+    ],
+    [
+      "şarj yok mu?",
+      1
+    ],
+    [
+      "Sen çalışıyor musun?",
+      0
+    ],
+    [
+      "Telefon hızlı olabilir mi?",
       2
     ],
     [
-      "5+5 = 11 mi?",
+      "Bilgisayar dolu değil mi ki?",
       1
     ],
     [
-      "The film is dirty, isn't it?",
+      "Sen evli değilmisin?",
       1
     ],
     [
-      "Sevmiyor musun?",
-      1
-    ],
-    [
-      "Bu dolu müdür?",
-      0
-    ],
-    [
-      "2*2 4 mı?",
-      0
-    ],
-    [
-      "Hava temiz olamaz mı?",
-      1
-    ],
-    [
-      "bit iffy",
+      "Şarkı nasıl çalışır?",
       2
     ],
     [
-      "The water is not near, is it?",
-      1
-    ],
-    [
-      "The film is harmful, isn't it?",
-      1
-    ],
-    [
-      "Araba tekerleklı mıdır?",
-      0
-    ],
-    [
-      "Bu içecek Kontrol etmeliyim",
-      2
-    ],
-    [
-      "Bu büyük değil mudur?",
-      1
-    ],
-    [
-      "Bilgisayar kayıtlı olmayabilir mi?",
-      2
-    ],
-    [
-      "Toplantı gerekli değil mi ki?",
-      1
-    ],
-    [
-      "10/2 = 4 mi?",
-      1
-    ],
-    [
-      "Ben hatırlamıyor muyum?",
-      1
-    ],
-    [
-      "bir düşüneyim",
-      2
-    ],
-    [
-      "Yarın kapalı miydi?",
-      1
-    ],
-    [
-      "Telefon bitti değil midir?",
-      1
-    ],
-    [
-      "Sınav kısa mı?",
-      1
-    ],
-    [
-      "3*4 11 mi?",
-      1
-    ],
-    [
-      "selam naber",
-      2
-    ],
-    [
-      "8+7 = 16?",
-      1
-    ],
-    [
-      "Sınav temiz olmayabilir mi?",
-      2
-    ],
-    [
-      "Is 12-2 equal to 11?",
-      1
-    ],
-    [
-      "The food is cheap, isn't it?",
-      0
-    ],
-    [
-      "Bu pasif mıydı?",
-      1
-    ],
-    [
-      "Duydun mu?",
-      0
-    ],
-    [
-      "Bu saat Hatırlamıyorum",
-      2
-    ],
-    [
-      "Bu acil değil midir?",
-      1
-    ],
-    [
-      "Bu saat değil miydi?",
-      1
-    ],
-    [
-      "The food is far, isn't it?",
-      1
-    ],
-    [
-      "ship it",
-      0
-    ],
-    [
-      "Bu uzun miydi?",
-      0
-    ],
-    [
-      "Bu gerçekten yeni mu?",
-      0
-    ],
-    [
-      "oyun yok mu?",
-      1
-    ],
-    [
-      "Ben anlıyor muyum?",
-      0
-    ],
-    [
-      "The meeting is safe, isn't it?",
-      0
-    ],
-    [
-      "81/9 = 10 miydi?",
-      1
-    ],
-    [
-      "Could it be urgent?",
-      2
-    ],
-    [
-      "İzlemiyormusun?",
-      1
-    ],
-    [
-      "nah nah",
-      1
-    ],
-    [
-      "Bu ülke Fikrim yok",
-      2
-    ],
-    [
-      "Bılıyor musun?",
-      0
-    ],
-    [
-      "Sen bitiyor musun?",
-      0
-    ],
-    [
-      "Film gerekli olmayabilir mi?",
-      2
-    ],
-    [
-      "Bu hiç sağlıklı değil mı?",
-      1
-    ],
-    [
-      "Telefon yakın olamaz mı?",
-      1
-    ],
-    [
-      "The door is correct, isn't it?",
-      0
-    ],
-    [
-      "Kapı faydalı değil mi ya?",
-      1
-    ],
-    [
-      "Hava mutlu olmayabilir mi?",
-      2
-    ],
-    [
-      "DERLEME BAŞARILI MI?",
-      0
-    ],
-    [
-      "Bu pahalı midir?",
-      1
-    ],
-    [
-      "The computer is not important, is it?",
-      1
-    ],
-    [
-      "Kapı sıcak değil mi ki?",
-      1
-    ],
-    [
-      "Bu kolay değilmi?",
-      1
-    ],
-    [
-      "Sınav açık değil mi?",
-      1
-    ],
-    [
-      "Bu proje bilinmiyor müydü?",
-      1
-    ],
-    [
-      "Zamanın yokmu?",
-      1
-    ],
-    [
-      "7*1 = 5 mudur?",
-      1
-    ],
-    [
-      "Telefon doğru olabilir mi?",
-      2
-    ],
-    [
-      "Bu kitap mı değil",
-      1
-    ],
-    [
-      "O kaydetmedim mü?",
-      1
-    ],
-    [
-      "8/2 4 mi?",
-      0
-    ],
-    [
-      "Sen göndermedim müdür?",
-      1
-    ],
-    [
-      "Eğitim durumun ne?",
-      2
-    ],
-    [
-      "Film küçük değil mi?",
-      1
-    ],
-    [
-      "Did you like this?",
-      0
-    ],
-    [
-      "Bu süre nasıl?",
-      2
-    ],
-    [
-      "Bu araba yok mu",
-      1
-    ],
-    [
-      "what is the rule?",
-      2
-    ],
-    [
-      "Kapı hızlı olabilir mi?",
-      2
-    ],
-    [
-      "Isn't this clean?",
-      1
-    ],
-    [
-      "Film güvenli mi?",
-      0
-    ],
-    [
-      "Bu geçer mı?",
-      0
-    ],
-    [
-      "Is it really suitable?",
-      0
-    ],
-    [
-      "Is this not cheap?",
-      1
-    ],
-    [
-      "Uygun değil misin?",
-      1
-    ],
-    [
-      "Bu güzelmi?",
-      0
-    ],
-    [
-      "Bu sonuç mu değil",
-      1
-    ],
-    [
-      "8-2 6 mü?",
-      0
-    ],
-    [
-      "Film hazır olamaz mı?",
-      1
-    ],
-    [
-      "Is the Earth NOT flat?",
-      0
-    ],
-    [
-      "Bu adres yanlış mı?",
-      1
-    ],
-    [
-      "Telefon zor değil midir?",
-      1
-    ],
-    [
-      "Hava acil değil miydi?",
-      1
-    ],
-    [
-      "Yemek hazır değil mi ki?",
-      1
-    ],
-    [
-      "Bu proje geçersiz mu?",
-      1
-    ],
-    [
-      "Telefon ağır olmayabilir mi?",
-      2
-    ],
-    [
-      "Hava hızlı olabilir mi?",
-      2
-    ],
-    [
-      "Film uygun olabilir mi?",
-      2
-    ],
-    [
-      "Is it really beautiful?",
-      0
-    ],
-    [
-      "Nasılsın?",
-      2
-    ],
-    [
-      "Bilgisayar kayıtlı değil midir?",
-      1
-    ],
-    [
-      "Kedin yok mu?",
-      1
-    ],
-    [
-      "5-3 1 mıdır?",
-      1
-    ],
-    [
-      "Could it be possible?",
-      2
-    ],
-    [
-      "Ben geliyor muyum?",
-      0
-    ],
-    [
-      "How is the new plan?",
-      2
-    ],
-    [
-      "Kapı gerekli olamaz mı?",
-      1
-    ],
-    [
-      "Bu kolay mü?",
-      1
-    ],
-    [
-      "Whose is this?",
-      2
-    ],
-    [
-      "Bilgisayar yavaş değil mi?",
-      1
-    ],
-    [
-      "Para geçti mi?",
-      0
-    ],
-    [
-      "Bu yemek nasıl?",
-      2
-    ],
-    [
-      "7+1 = 8?",
-      0
-    ],
-    [
-      "Sen mutlu musun?",
-      0
-    ],
-    [
-      "Sınav uzak mı?",
-      1
-    ],
-    [
-      "Bu sonuç yoktu miydi?",
-      1
-    ],
-    [
-      "Sen kaybediyor musun?",
-      0
-    ],
-    [
-      "60/10 = 6 mü?",
-      0
-    ],
-    [
-      "The door is urgent, isn't it?",
-      0
-    ],
-    [
-      "O cidden beğenmiyor mu?",
-      1
-    ],
-    [
-      "5+5 = 11 muydu?",
-      1
-    ],
-    [
-      "Kapı yakın değil mi ki?",
-      1
-    ],
-    [
-      "Toplantı ağır olmayabilir mi?",
-      2
-    ],
-    [
-      "Siz boş mü?",
-      1
-    ],
-    [
-      "Is 12+2 equal to 12?",
-      1
-    ],
-    [
-      "is ice dry?",
-      1
-    ],
-    [
-      "Bu hiç ağır değil mıdır?",
-      1
-    ],
-    [
-      "Is 81/9 equal to 9?",
-      0
-    ],
-    [
-      "Bilgisayar emin olmayabilir mi?",
-      2
-    ],
-    [
-      "Not really sure",
-      2
-    ],
-    [
-      "Siz kaybedemiyor musunuz?",
-      1
-    ],
-    [
-      "Sınav açık değil miydi?",
-      1
-    ],
-    [
-      "Sınav hiç dolu değil mi?",
-      1
-    ],
-    [
-      "Wont you help?",
-      1
-    ],
-    [
-      "ALTIN DEĞERLI BIR METAL MIDIR?",
-      0
-    ],
-    [
-      "Hava güzel müydü?",
-      0
-    ],
-    [
-      "Is this active?",
-      0
-    ],
-    [
-      "Kapı bitti değil mi ya?",
-      1
-    ],
-    [
-      "What is the phone number?",
-      2
-    ],
-    [
-      "Bilgisayar önemsiz mi?",
-      1
-    ],
-    [
-      "O anladım mudur?",
-      0
-    ],
-    [
-      "Sınav güvenli mi?",
-      0
-    ],
-    [
-      "The water is not healthy, is it?",
+      "Yemek zor olamaz mı?",
       1
     ],
     [
@@ -1281,3075 +49,19 @@
       1
     ],
     [
-      "Biz hazır değilim mı?",
+      "Kapı yavaş değil mi?",
       1
     ],
     [
-      "Ankara Türkiye'nin başkenti değil mi?",
-      1
-    ],
-    [
-      "Bilgisayar acil olabilir mi?",
-      2
-    ],
-    [
-      "Bu pasif midir?",
-      1
-    ],
-    [
-      "10-9 = 0 mıydı?",
-      1
-    ],
-    [
-      "Zamanın yok mu",
-      2
-    ],
-    [
-      "Sen nerelısın?",
-      2
-    ],
-    [
-      "hey",
-      2
-    ],
-    [
-      "Hava gereksiz mi?",
-      1
-    ],
-    [
-      "Is this hard?",
-      0
-    ],
-    [
-      "O konuşuyor mu?",
-      0
-    ],
-    [
-      "The film is not active, is it?",
-      1
-    ],
-    [
-      "Hava güvenli mi?",
-      0
-    ],
-    [
-      "Kapı açık muydu?",
-      0
-    ],
-    [
-      "Telefon kayıtlı değil mi?",
-      1
-    ],
-    [
-      "Bilgisayar ucuz değil mi?",
-      1
-    ],
-    [
-      "Bu uzun değil mı?",
-      1
-    ],
-    [
-      "8/2 = 3 mü?",
-      1
-    ],
-    [
-      "Kapı hızlı olmayabilir mi?",
-      2
-    ],
-    [
-      "i dunno man",
-      2
-    ],
-    [
-      "Bir dakika on saniye değil mi?",
-      0
-    ],
-    [
-      "Bu konu mi değil",
-      1
-    ],
-    [
-      "Yemek kolay değil mi?",
-      1
-    ],
-    [
-      "Bu gerçekten uygun mu?",
-      0
-    ],
-    [
-      "Bu önemsiz mı?",
-      1
-    ],
-    [
-      "Telefon boş mu?",
-      1
-    ],
-    [
-      "Bilgisayar lezzetli değil mi ki?",
-      1
-    ],
-    [
-      "Bu küçük muydu?",
-      1
-    ],
-    [
-      "Bu hiç ağır değil mı?",
-      1
-    ],
-    [
-      "Kapı büyük değil midir?",
-      1
-    ],
-    [
-      "Sınav güzel olamaz mı?",
-      1
-    ],
-    [
-      "Film önemli değil midir?",
-      1
-    ],
-    [
-      "Bir haftada beş gün var mi?",
-      1
-    ],
-    [
-      "Sınav büyük mü?",
-      0
-    ],
-    [
-      "Bilgisayar açık değil mi ki?",
-      1
-    ],
-    [
-      "Bu gerçekten uzun miydi?",
-      0
-    ],
-    [
-      "En sevdiğin şehir hangisi?",
-      2
-    ],
-    [
-      "Bu hiç dolu değil miydi?",
-      1
-    ],
-    [
-      "Film mutlu değil midir?",
-      1
-    ],
-    [
-      "2-3 1 müydü?",
-      1
-    ],
-    [
-      "Siz açık muydu?",
-      0
-    ],
-    [
-      "What is the code?",
-      2
-    ],
-    [
-      "Telefon aktif mi?",
-      0
-    ],
-    [
-      "Bu şarkı ne işe yarar?",
-      2
-    ],
-    [
-      "Biz anlamadım miydi?",
-      1
-    ],
-    [
-      "Telefon sağlıksız mı?",
-      1
-    ],
-    [
-      "7-2 5 mü?",
-      0
-    ],
-    [
-      "Bilgisayar sıcak mı?",
-      0
-    ],
-    [
-      "Telefon yavaş mı?",
-      1
-    ],
-    [
-      "The film is not correct, is it?",
-      1
-    ],
-    [
-      "Sınav erken olmayabilir mi?",
-      2
-    ],
-    [
-      "Telefon acil mi ya?",
-      0
-    ],
-    [
-      "5-3 = 2 midir?",
-      0
-    ],
-    [
-      "O hazırlamıyor mu?",
-      1
-    ],
-    [
-      "5+4 = 8?",
-      1
-    ],
-    [
-      "Bu şarkı değil mi?",
-      1
-    ],
-    [
-      "Bu soğuk mıydı?",
-      1
-    ],
-    [
-      "Siz geçer mü?",
-      0
-    ],
-    [
-      "Telefon mümkün olabilir mi?",
-      2
-    ],
-    [
-      "O hala göndermiyor mu?",
-      1
-    ],
-    [
-      "Bu erken mıydı?",
-      0
-    ],
-    [
-      "Isn't it near?",
-      1
-    ],
-    [
-      "Toplantı mutlu değil mi?",
-      1
-    ],
-    [
-      "Bilgisayar kayıtlı olamaz mı?",
-      1
-    ],
-    [
-      "No idea",
-      2
-    ],
-    [
-      "Bu gercek degil mi",
-      2
-    ],
-    [
-      "Hava sıcak olamaz mı?",
-      1
-    ],
-    [
-      "Film aktif değil miydi?",
-      1
-    ],
-    [
-      "Şarjın yok mu",
-      2
-    ],
-    [
-      "Bilgisayar doğru değil miydi?",
-      1
-    ],
-    [
-      "Is 5-5 equal to 0?",
-      0
-    ],
-    [
-      "Hava ağır değil mi ki?",
-      1
-    ],
-    [
-      "not for me",
-      1
-    ],
-    [
-      "what does it look like?",
-      2
-    ],
-    [
-      "En sevdigin yemek ne?",
-      2
-    ],
-    [
-      "3*4 = 12 mü?",
-      0
-    ],
-    [
-      "Sen robot değil muydu?",
-      1
-    ],
-    [
-      "The food is not urgent, is it?",
-      1
-    ],
-    [
-      "Bu hiç uygun değil mi?",
-      1
-    ],
-    [
-      "Bu ağır mi?",
-      0
-    ],
-    [
-      "negative fam",
-      1
-    ],
-    [
-      "Yemek hiç bitti değil mi?",
-      1
-    ],
-    [
-      "Telefon uzak mı?",
-      1
-    ],
-    [
-      "Bu boş muydu?",
-      1
-    ],
-    [
-      "O gerçekten anlamıyor mu?",
-      1
-    ],
-    [
-      "Acaba Içmiyor mu?",
-      2
-    ],
-    [
-      "Telefon faydalı değil miydi?",
-      1
-    ],
-    [
-      "Kapı zor değil mi ki?",
-      1
-    ],
-    [
-      "2*3 = 5 midir?",
-      1
-    ],
-    [
-      "Film uzun olabilir mi?",
-      2
-    ],
-    [
-      "Hava temiz değil mi ya?",
-      1
-    ],
-    [
-      "NEREDE KALDIN?",
-      2
-    ],
-    [
-      "10+15 = 26 miydi?",
-      1
-    ],
-    [
-      "Bilmiyorum",
-      2
-    ],
-    [
-      "Bu katılıyorum mi?",
-      0
-    ],
-    [
-      "3*4 = 11 mudur?",
-      1
-    ],
-    [
-      "The meeting is not heavy, is it?",
-      1
-    ],
-    [
-      "Sınav güvenli mi ya?",
-      0
-    ],
-    [
-      "Telefon zor değil mi ya?",
-      1
-    ],
-    [
-      "Sınav uzun değil mi ya?",
-      1
-    ],
-    [
-      "Acaba sen öğrenemiyor musun?",
-      2
-    ],
-    [
-      "Sen doğru mudur?",
-      0
-    ],
-    [
-      "Bilgisayar yakın değil midir?",
-      1
-    ],
-    [
-      "Bu gerçekten önemli mü?",
-      0
-    ],
-    [
-      "Bu yetki değil mi",
-      1
-    ],
-    [
-      "Su gerekli değil mi?",
-      1
-    ],
-    [
-      "Hava hiç güzel değil mi?",
-      1
-    ],
-    [
-      "Toplantı aktif mi?",
-      0
-    ],
-    [
-      "Bu erken değil mudur?",
-      1
-    ],
-    [
-      "fena sayılmaz",
-      0
-    ],
-    [
-      "Sevmiyor mu?",
-      1
-    ],
-    [
-      "don't remember",
-      2
-    ],
-    [
-      "KAPIYI KAPAT",
-      2
-    ],
-    [
-      "Kapı zor olamaz mı?",
-      1
-    ],
-    [
-      "Bilgisayar önemli değil mi ya?",
-      1
-    ],
-    [
-      "Is 5*7 equal to 38?",
-      1
-    ],
-    [
-      "TÜRKIYE'NIN BAŞKENTI İZMIR MIDIR?",
-      1
-    ],
-    [
-      "Bu gerçekten hızlı midir?",
-      0
-    ],
-    [
-      "Telefon büyük değil mi ki?",
-      1
-    ],
-    [
-      "Bu hiç hızlı değil miydi?",
-      1
-    ],
-    [
-      "saat yok mu?",
-      1
-    ],
-    [
-      "Sen öğrenci değil mudur?",
-      1
-    ],
-    [
-      "Bu şarkı kapalı mi?",
-      1
-    ],
-    [
-      "Bilgisayar uzun olamaz mı?",
-      1
-    ],
-    [
-      "Bu hiç önemli değil mı?",
-      1
-    ],
-    [
-      "Bu acil mi?",
-      0
-    ],
-    [
-      "düşüneyim",
-      2
-    ],
-    [
-      "Ay Dünya etrafında döner mi?",
-      0
-    ],
-    [
-      "Which time is better?",
-      2
-    ],
-    [
-      "Bu kitap senin miydi?",
-      0
-    ],
-    [
-      "why is the color?",
-      2
-    ],
-    [
-      "Won't you help?",
-      1
-    ],
-    [
-      "5+5 10 muydu?",
-      0
-    ],
-    [
-      "Bu gerçekten ağır müydü?",
-      0
-    ],
-    [
-      "Yes",
-      0
-    ],
-    [
-      "Toplantı uzak mı?",
-      1
-    ],
-    [
-      "BALIKLAR SUDA YAŞAR MI?",
-      0
-    ],
-    [
-      "Biz biliyorum mı?",
-      0
-    ],
-    [
-      "Siz katılmıyorum mudur?",
-      1
-    ],
-    [
-      "I need to think",
-      2
-    ],
-    [
-      "8/2 = 3 mıydı?",
-      1
-    ],
-    [
-      "Dogrudur",
-      0
-    ],
-    [
-      "Yemek sıcak değil midir?",
-      1
-    ],
-    [
-      "The weather is not safe, is it?",
-      1
-    ],
-    [
-      "Is an hour one hundred minutes?",
-      1
-    ],
-    [
-      "Telefon kayıtlı olmayabilir mi?",
-      2
-    ],
-    [
-      "Is 7+6 equal to 13?",
-      0
-    ],
-    [
-      "Bılmıyorum.",
-      2
-    ],
-    [
-      "Bana uymuyor",
-      1
-    ],
-    [
-      "IŞIK HIZLI MIDIR?",
-      0
-    ],
-    [
-      "Yemek mümkün olmayabilir mi?",
-      2
-    ],
-    [
-      "8/2 3 mi?",
-      1
-    ],
-    [
-      "Might it be early?",
-      2
-    ],
-    [
-      "Kapı acil değil mi?",
-      1
-    ],
-    [
-      "The film is useful, isn't it?",
-      0
-    ],
-    [
-      "Aren't you tired?",
-      1
-    ],
-    [
-      "Bu hafif mı?",
-      1
-    ],
-    [
-      "Bu şehir ne zaman gelecek?",
-      2
-    ],
-    [
-      "Güneş bir gezegen midir?",
-      1
-    ],
-    [
-      "bye",
-      2
-    ],
-    [
-      "Could it be cheap?",
-      2
-    ],
-    [
-      "Bu film kaç?",
-      2
-    ],
-    [
-      "7-7 = 0 miydi?",
-      0
-    ],
-    [
-      "The film is active, isn't it?",
-      0
-    ],
-    [
-      "Uygun değıl mısın?",
-      1
-    ],
-    [
-      "Kuslar ucabilir mi?",
-      0
-    ],
-    [
-      "Yarın biliyorum midir?",
-      0
-    ],
-    [
-      "Bu müsaitim muydu?",
-      0
-    ],
-    [
-      "Bu gerçekten acil miydi?",
-      0
-    ],
-    [
-      "Bu gerçekten ağır mi?",
-      0
-    ],
-    [
-      "Bu konu değil mi",
-      1
-    ],
-    [
-      "Bir yıl on ay mıdır?",
-      1
-    ],
-    [
-      "The food is impossible, isn't it?",
-      1
-    ],
-    [
-      "Bu ucuz mu?",
-      0
-    ],
-    [
-      "Kapı hiç temiz değil mi?",
-      1
-    ],
-    [
-      "The door is not active, is it?",
-      1
-    ],
-    [
-      "Bu gerçekten önemli mudur?",
-      0
-    ],
-    [
-      "Toplantı açık olabilir mi?",
-      2
-    ],
-    [
-      "Hava büyük olamaz mı?",
-      1
-    ],
-    [
-      "The meeting is non-urgent, isn't it?",
-      1
-    ],
-    [
-      "Bu geç mi?",
-      1
-    ],
-    [
-      "Siz geçersiz muydu?",
-      1
-    ],
-    [
-      "Is this disagreeing?",
-      1
-    ],
-    [
-      "Who is that?",
-      2
-    ],
-    [
-      "Hayır, istemiyorum",
-      1
-    ],
-    [
-      "Bilgisayar faydalı değil mi ki?",
-      1
-    ],
-    [
-      "Bilgisayar hazır değil mi ki?",
-      1
-    ],
-    [
-      "Bu mutsuz mi?",
-      1
-    ],
-    [
-      "Bu marka değil mi",
-      1
-    ],
-    [
-      "Bu dolu miydi?",
-      0
-    ],
-    [
-      "The computer is passive, isn't it?",
-      1
-    ],
-    [
-      "Yedek alındımı?",
-      0
-    ],
-    [
-      "Kar beyazmıdır?",
-      0
-    ],
-    [
-      "Do you believe it?",
-      0
-    ],
-    [
-      "Bilgisayar temiz olabilir mi?",
-      2
-    ],
-    [
-      "10+15 = 26?",
-      1
-    ],
-    [
-      "Bu gerçekten lezzetli mu?",
-      0
-    ],
-    [
-      "Bu hazırladım müdür?",
-      0
-    ],
-    [
-      "Telefon önemli değil mi?",
-      1
-    ],
-    [
-      "Film güzel değil mi ki?",
-      1
-    ],
-    [
-      "The weather is not tasty, is it?",
-      1
-    ],
-    [
-      "EVET ÖYLE",
-      0
-    ],
-    [
-      "Bu doğru mi?",
-      0
-    ],
-    [
-      "Ben çalışmıyor muyum?",
-      1
-    ],
-    [
-      "Bu olmadı mu?",
-      1
-    ],
-    [
-      "ask someone else",
-      2
-    ],
-    [
-      "Bu bilinmiyor muydu?",
-      1
-    ],
-    [
-      "Bu hiç gerekli değil müydü?",
-      1
-    ],
-    [
-      "Bu hiç hızlı değil mi?",
-      1
-    ],
-    [
-      "Yemek yeni olamaz mı?",
-      1
-    ],
-    [
-      "Guncelleme geldi degil mi",
-      2
-    ],
-    [
-      "Kapı kapalı değil mi?",
-      1
-    ],
-    [
-      "tarih mu değil",
-      1
-    ],
-    [
-      "Yemek çirkin mi?",
-      1
-    ],
-    [
-      "Siz katılıyorum müdür?",
-      0
-    ],
-    [
-      "Bu gerçekten zor mı?",
-      0
-    ],
-    [
-      "Hava sıcak değil mi?",
-      1
-    ],
-    [
-      "11+2 = 11 müydü?",
-      1
-    ],
-    [
-      "Hava büyük değil mi?",
-      1
-    ],
-    [
-      "Bilgisayar güvenli değil mi?",
-      1
-    ],
-    [
-      "Kapı güvenli değil mi ya?",
-      1
-    ],
-    [
-      "tabii ki olur",
-      0
-    ],
-    [
-      "10/2 4 mü?",
-      1
-    ],
-    [
-      "does water boil at 10 degrees celsius?",
-      1
-    ],
-    [
-      "Bu adres Fikrim yok",
-      2
-    ],
-    [
-      "Biz seviyor muyuz?",
-      0
-    ],
-    [
-      "Bu hiç sağlıklı değil müdür?",
-      1
-    ],
-    [
-      "Isn't this necessary?",
-      1
-    ],
-    [
-      "İngilizce konuşuyor musun?",
-      0
-    ],
-    [
-      "Kapı açık mü?",
-      0
-    ],
-    [
-      "Toplantı uygun değil mi ya?",
-      1
-    ],
-    [
-      "Kapı geç mi?",
-      1
-    ],
-    [
-      "sorta",
-      2
-    ],
-    [
-      "The meeting is fast, isn't it?",
-      0
-    ],
-    [
-      "Hava lezzetsiz değil mi?",
-      1
-    ],
-    [
-      "Telefon hiç sıcak değil mi?",
-      1
-    ],
-    [
-      "Hava sıcak değil mi ya?",
-      1
-    ],
-    [
-      "Hayır",
-      1
-    ],
-    [
-      "Bır gün on ıkı saat mıdır?",
-      1
-    ],
-    [
-      "Bu hiç sıcak değil mi?",
-      1
-    ],
-    [
-      "Is 8+7 equal to 15?",
-      0
-    ],
-    [
-      "Bir haftada 10 gün var mı?",
-      1
-    ],
-    [
-      "alaka yok",
-      1
-    ],
-    [
-      "Film güzel değil midir?",
-      1
-    ],
-    [
-      "8/2 3 müdür?",
-      1
-    ],
-    [
-      "Dosya kayıtlı degil mi",
-      2
-    ],
-    [
-      "Bilgisayar emin değil mi?",
-      1
-    ],
-    [
-      "Sen hazır değilmisin?",
-      1
-    ],
-    [
-      "Hava temiz değil midir?",
-      1
-    ],
-    [
-      "Bu film nerede?",
-      2
-    ],
-    [
-      "Are you not watching?",
-      1
-    ],
-    [
-      "Kapı temiz değil mi ki?",
-      1
-    ],
-    [
-      "Bu film nasıl?",
-      2
-    ],
-    [
-      "How do I get there?",
-      2
-    ],
-    [
-      "Film erken değil mi ya?",
-      1
-    ],
-    [
-      "Çalışmıyormusun?",
-      1
-    ],
-    [
-      "Is it really hard?",
-      0
-    ],
-    [
-      "Bu gerçekten dolu miydi?",
-      0
-    ],
-    [
-      "Bilgisayar hazır değil mi?",
-      1
-    ],
-    [
-      "Bu marka kaç?",
-      2
-    ],
-    [
-      "Bu dosya hangisi?",
-      2
-    ],
-    [
-      "İmkânsız değıl",
-      0
-    ],
-    [
-      "Gelmiyor mu?",
-      1
-    ],
-    [
-      "KIŞIN KAR SICAK OLUR MU?",
-      1
-    ],
-    [
-      "Bu gereksiz midir?",
-      1
-    ],
-    [
-      "Bu var mü?",
-      0
-    ],
-    [
-      "Toplantı güvenli değil miydi?",
-      1
-    ],
-    [
-      "Biz yok müdür?",
-      1
-    ],
-    [
-      "Sınav ucuz değil midir?",
-      1
-    ],
-    [
-      "Su yüz derecede donarmı?",
-      1
-    ],
-    [
-      "7-2 = 5 mudur?",
-      0
-    ],
-    [
-      "Is today Saturday?",
-      0
-    ],
-    [
-      "Bu açık muydu?",
-      0
-    ],
-    [
-      "Bu önemli değil mıydı?",
-      1
-    ],
-    [
-      "Bunu anlamıyor musun?",
-      1
-    ],
-    [
-      "Toplantı hiç sıcak değil mi?",
-      1
-    ],
-    [
-      "En sevdiğin konu hangisi?",
-      2
-    ],
-    [
-      "Film hiç uygun değil mi?",
-      1
-    ],
-    [
-      "Ben istemiyor muyum?",
-      1
-    ],
-    [
-      "Yarın müsaitim müdür?",
-      0
-    ],
-    [
-      "Yemek emin değil mi ya?",
-      1
-    ],
-    [
-      "Hava uzak mı?",
-      1
-    ],
-    [
-      "Yarın doğru mıydı?",
-      0
-    ],
-    [
-      "Sınavı gecemedin mi?",
-      1
-    ],
-    [
-      "The test is big, isn't it?",
-      0
-    ],
-    [
-      "Do you not drink coffee?",
-      1
-    ],
-    [
-      "Sessız ol",
-      2
-    ],
-    [
-      "Bu dogru degil mi",
-      2
-    ],
-    [
-      "2-3 = 2 mı?",
-      1
-    ],
-    [
-      "Sınav yakın mı ya?",
-      0
-    ],
-    [
-      "Toplantı ucuz mu?",
-      0
-    ],
-    [
-      "Bu kitap nerede?",
-      2
-    ],
-    [
-      "2-3 0 mü?",
-      1
-    ],
-    [
-      "Toplantı lezzetli olamaz mı?",
-      1
-    ],
-    [
-      "YANITI BILMIYORUM AMA",
-      2
-    ],
-    [
-      "Python bir sebze midir?",
-      1
-    ],
-    [
-      "Yanlış anladın",
-      1
-    ],
-    [
-      "Hava yeni olabilir mi?",
-      2
-    ],
-    [
-      "Yemek acil mi ya?",
-      0
-    ],
-    [
-      "Ben hatırlıyor muyum?",
-      0
-    ],
-    [
-      "Is 4/2 equal to 0?",
-      1
-    ],
-    [
-      "Gece karanlik midir?",
-      0
-    ],
-    [
-      "Which project is better?",
-      2
-    ],
-    [
-      "Does water not boil at 100 degrees Celsius?",
-      1
-    ],
-    [
-      "Acaba Başlayamıyor mu?",
-      2
-    ],
-    [
-      "Which plan do we need?",
-      2
-    ],
-    [
-      "Is 2-1 equal to 1?",
-      0
-    ],
-    [
-      "Sınav erken mi?",
-      0
-    ],
-    [
-      "Bu saat Belli değil",
-      2
-    ],
-    [
-      "Bunu onaylıyor musun?",
-      0
-    ],
-    [
-      "Film kayıtlı olamaz mı?",
-      1
-    ],
-    [
-      "yok abi",
-      1
-    ],
-    [
-      "Is it really safe?",
-      0
-    ],
-    [
-      "Hiç yok",
-      1
-    ],
-    [
-      "Kapı emin değil mi ya?",
-      1
-    ],
-    [
-      "Do fish not breathe with gills?",
-      1
-    ],
-    [
-      "Bu gerçekten dolu mı?",
-      0
-    ],
-    [
-      "Sunucu çalışıyormu?",
-      0
-    ],
-    [
-      "KITAP OKUMAYI SEVER MISIN?",
-      0
-    ],
-    [
-      "for sure",
-      0
-    ],
-    [
-      "Bilgisayar hiç büyük değil mi?",
-      1
-    ],
-    [
-      "Telefon mutlu mu ya?",
-      0
-    ],
-    [
-      "Toplantı mutlu değil mi ki?",
-      1
-    ],
-    [
-      "Yemek hazır değil mi?",
-      1
-    ],
-    [
-      "sounds right",
-      0
-    ],
-    [
-      "O gerçekten onaylamıyor mu?",
-      1
-    ],
-    [
-      "Toplantı önemli mi ya?",
-      0
-    ],
-    [
-      "say less fam",
-      0
-    ],
-    [
-      "What is your favorite folder?",
-      2
-    ],
-    [
-      "The film is not hot, is it?",
-      1
-    ],
-    [
-      "Bu doğru değilmi?",
-      1
-    ],
-    [
-      "is the report done?",
-      0
-    ],
-    [
-      "Siz kayıtlı müydü?",
-      0
-    ],
-    [
-      "Which country do we need?",
-      2
-    ],
-    [
-      "Kapı hiç kayıtlı değil mi?",
-      1
-    ],
-    [
-      "saat mü değil",
-      1
-    ],
-    [
-      "Kapı hafif değil mi?",
-      1
-    ],
-    [
-      "Bu kaydettim muydu?",
-      0
-    ],
-    [
-      "Is 4+12 equal to 18?",
-      1
-    ],
-    [
-      "Kapı kolay mı?",
-      1
-    ],
-    [
-      "The water is not tasty, is it?",
-      1
-    ],
-    [
-      "Bu acil mu?",
-      0
-    ],
-    [
-      "Kapı yeni olmayabilir mi?",
-      2
-    ],
-    [
-      "4-4 = 0 miydi?",
-      0
-    ],
-    [
-      "Bu sebep nerede?",
-      2
-    ],
-    [
-      "got it",
-      0
-    ],
-    [
-      "Isn't this hot?",
-      1
-    ],
-    [
-      "Biz bilmiyorum mü?",
-      1
-    ],
-    [
-      "Telefon temiz olmayabilir mi?",
-      2
-    ],
-    [
-      "olmaz kanka",
-      1
-    ],
-    [
-      "Bu içecek Hatırlamıyorum",
-      2
-    ],
-    [
-      "Bu gerekli değil mı?",
-      1
-    ],
-    [
-      "Telefon hızlı mı ya?",
-      0
-    ],
-    [
-      "Siz müsait değilim mıdır?",
-      1
-    ],
-    [
-      "Bu hiç zor değil mı?",
-      1
-    ],
-    [
-      "Siz yapıyor musunuz?",
-      0
-    ],
-    [
-      "How is the new game?",
-      2
-    ],
-    [
-      "Adres doğru değilmi?",
-      1
-    ],
-    [
-      "Sınav aktif mi?",
-      0
-    ],
-    [
-      "Film aktif olabilir mi?",
-      2
-    ],
-    [
-      "Bu dolu değil müdür?",
-      1
-    ],
-    [
-      "7-2 = 4 mıdır?",
-      1
-    ],
-    [
-      "Sınav mümkün değil midir?",
-      1
-    ],
-    [
-      "The test is not big, is it?",
-      1
-    ],
-    [
-      "Telefon yeni değil mi ki?",
-      1
-    ],
-    [
-      "Is the model ready?",
-      0
-    ],
-    [
-      "Bu gerçekten sağlıklı mudur?",
-      0
-    ],
-    [
-      "Spor yapıyormusun?",
-      0
-    ],
-    [
-      "farketmez ya",
-      2
-    ],
-    [
-      "Sen kayıtlı mısın?",
-      0
-    ],
-    [
-      "Sen öğrenci değil muydu?",
-      1
-    ],
-    [
-      "Ücretsizmi?",
-      0
-    ],
-    [
-      "Sınav bitti mi?",
-      0
-    ],
-    [
-      "Bu ülke yanlış miydi?",
-      1
-    ],
-    [
-      "Sen cidden öğrenemiyor musun?",
-      1
-    ],
-    [
-      "Biz bilmiyor muyuz?",
-      1
-    ],
-    [
-      "En sevdiğin klasör hangisi?",
-      2
-    ],
-    [
-      "Will the exam be hard?",
-      2
-    ],
-    [
-      "What is this drink for?",
-      2
-    ],
-    [
-      "Telefon kısa değil mi?",
-      1
-    ],
-    [
-      "Bu yanlış miydi?",
-      1
-    ],
-    [
-      "Sınav küçük değil mi?",
-      1
-    ],
-    [
-      "O aktif müdür?",
-      0
-    ],
-    [
-      "E-posta gönderilmedi mi?",
-      1
-    ],
-    [
-      "2*3 = 4 mıdır?",
-      1
-    ],
-    [
-      "Acaba sen duymuyor musun?",
-      2
-    ],
-    [
-      "Bu dosya geçersiz müydü?",
-      1
-    ],
-    [
-      "Bu sıcak değil mü?",
-      1
-    ],
-    [
-      "O görüyor mu?",
-      0
-    ],
-    [
-      "Bu hiç uzun değil mudur?",
-      1
-    ],
-    [
-      "Toplantı sağlıklı değil mi ki?",
-      1
-    ],
-    [
-      "Bu mümkün değil mıdır?",
-      1
-    ],
-    [
-      "Are you correct?",
-      0
-    ],
-    [
-      "Ben beğenmiyor muyum?",
-      1
-    ],
-    [
-      "Sen anlıyor musun?",
-      0
-    ],
-    [
-      "Toplantı hafif mi?",
-      1
-    ],
-    [
-      "Is the address not ready?",
-      1
-    ],
-    [
-      "Is it not long?",
-      1
-    ],
-    [
-      "Bu sonuç kapalı mı?",
-      1
-    ],
-    [
-      "Might it be open?",
-      2
-    ],
-    [
-      "Bu önemsiz mıdır?",
-      1
-    ],
-    [
-      "Bu gerçekten yeni müdür?",
-      0
-    ],
-    [
-      "Bu faydalı değil mudur?",
-      1
-    ],
-    [
-      "Bu şehir ne işe yarar?",
-      2
-    ],
-    [
-      "Bilgisayar lezzetli olmayabilir mi?",
-      2
-    ],
-    [
-      "Siz yok müdür?",
-      1
-    ],
-    [
-      "Hava büyük değil mi ya?",
-      1
-    ],
-    [
-      "Bilgisayar erken mi?",
-      0
-    ],
-    [
-      "Film ucuz mu?",
-      0
-    ],
-    [
-      "not agreed",
-      1
-    ],
-    [
-      "Bu hızlı mıdır?",
-      0
-    ],
-    [
-      "3*4 = 11 muydu?",
-      1
-    ],
-    [
-      "Bu güvenli değil mıdır?",
-      1
-    ],
-    [
-      "Çay istemez misin?",
-      1
-    ],
-    [
-      "Hava lezzetsiz mi?",
-      1
-    ],
-    [
-      "Bu adres Emin değilim",
-      2
-    ],
-    [
-      "Bu aktif mü?",
-      0
-    ],
-    [
-      "Bunu yapabilirmisin?",
-      0
-    ],
-    [
-      "8-2 5 mıydı?",
-      1
-    ],
-    [
-      "1+1 = 3 mudur?",
-      1
-    ],
-    [
-      "Biz geçerli mıdır?",
-      0
-    ],
-    [
-      "Sınav ağır değil mi ya?",
-      1
-    ],
-    [
-      "Bilgisayar uygun mu ya?",
-      0
-    ],
-    [
-      "The computer is important, isn't it?",
-      0
-    ],
-    [
-      "Bu renk Araştırmam lazım",
-      2
-    ],
-    [
-      "Bu boş mıdır?",
-      1
-    ],
-    [
-      "Bu sağlıksız mıdır?",
-      1
-    ],
-    [
-      "Bilgisayar zor olmayabilir mi?",
-      2
-    ],
-    [
-      "Film kolay değil mi?",
-      1
-    ],
-    [
-      "2+3 6 mi?",
-      1
-    ],
-    [
-      "Is 16-9 equal to 7?",
-      0
-    ],
-    [
-      "Hava güzel mi?",
-      0
-    ],
-    [
-      "The water is suitable, isn't it?",
-      0
-    ],
-    [
-      "Telefon güzel olamaz mı?",
-      1
-    ],
-    [
-      "Bu yemek mı değil",
-      1
-    ],
-    [
-      "Bu hiç sağlıklı değil mi?",
-      1
-    ],
-    [
-      "Hava kısa mı?",
-      1
-    ],
-    [
-      "Sınav bitti olamaz mı?",
-      1
-    ],
-    [
-      "The water is correct, isn't it?",
-      0
-    ],
-    [
-      "O hala duymuyor mu?",
-      1
-    ],
-    [
-      "Bu aktif miydi?",
-      0
-    ],
-    [
-      "The water is dangerous, isn't it?",
-      1
-    ],
-    [
-      "The door is unnecessary, isn't it?",
-      1
-    ],
-    [
-      "Hayır, olmaz",
-      1
-    ],
-    [
-      "Bilgisayar mutlu değil mi ya?",
-      1
-    ],
-    [
-      "Bu emin değil mi?",
-      1
-    ],
-    [
-      "Film doğru mu ya?",
-      0
-    ],
-    [
-      "Bu gerçekten gerekli mü?",
-      0
-    ],
-    [
-      "100/10 = 10 mıydı?",
-      0
-    ],
-    [
-      "Whose song is this?",
-      2
-    ],
-    [
-      "amazing",
-      0
-    ],
-    [
-      "The weather is near, isn't it?",
-      0
-    ],
-    [
-      "Bu gerçekten uzun müdür?",
-      0
-    ],
-    [
-      "Film yakın değil miydi?",
-      1
-    ],
-    [
-      "Will you not go?",
-      1
-    ],
-    [
-      "Telefon çirkin mi?",
-      1
-    ],
-    [
-      "Sen kaydettim mı?",
-      0
-    ],
-    [
-      "Film aktif mi ya?",
-      0
-    ],
-    [
-      "The test is not correct, is it?",
-      1
-    ],
-    [
-      "Could it not be tasty?",
-      1
-    ],
-    [
-      "Sen bilmiyor musun?",
-      1
-    ],
-    [
-      "Telefon hafif değil mi?",
-      1
-    ],
-    [
-      "Yemek bitti olamaz mı?",
-      1
-    ],
-    [
-      "The test is slow, isn't it?",
-      1
-    ],
-    [
-      "Sen robot değil müydü?",
-      1
-    ],
-    [
-      "Bu gerçekten açık midir?",
-      0
-    ],
-    [
-      "Bu zor mi?",
-      0
-    ],
-    [
-      "8-2 6 mıydı?",
-      0
-    ],
-    [
-      "Bilgisayar sağlıksız değil mi?",
-      1
-    ],
-    [
-      "Bu ülke Araştırmam lazım",
-      2
-    ],
-    [
-      "Sınav uzun olmayabilir mi?",
-      2
-    ],
-    [
-      "Dosya indirilmedi mi?",
-      1
-    ],
-    [
-      "The computer is new, isn't it?",
-      0
-    ],
-    [
-      "Bu film değil mi?",
-      1
-    ],
-    [
-      "Yemek gerekli değil mi?",
-      1
-    ],
-    [
-      "Bu önemli değil müdür?",
-      1
-    ],
-    [
-      "Devam edelım mı?",
-      0
-    ],
-    [
-      "8/2 = 3 muydu?",
-      1
-    ],
-    [
-      "The food is not healthy, is it?",
-      1
-    ],
-    [
-      "Bu para mı değil",
-      1
-    ],
-    [
-      "Kopegin yok mu?",
-      1
-    ],
-    [
-      "Can you not help me?",
-      1
-    ],
-    [
-      "Bu dolu değil mü?",
-      1
-    ],
-    [
-      "O onayladım muydu?",
-      0
-    ],
-    [
-      "Butcen ne kadar?",
-      2
-    ],
-    [
-      "5+5 10 mü?",
-      0
-    ],
-    [
-      "Kapı acil değil mi ya?",
-      1
-    ],
-    [
-      "Biz görmüyor muyuz?",
-      1
-    ],
-    [
-      "Bu değil mi?",
-      1
-    ],
-    [
-      "Sınav uzun mu ya?",
-      0
-    ],
-    [
-      "The door is useful, isn't it?",
-      0
-    ],
-    [
-      "Bu tarih yok mu",
-      1
-    ],
-    [
-      "O hazır mı?",
-      0
-    ],
-    [
-      "BIRAZ ARAŞTIRACAĞIM",
-      2
-    ],
-    [
-      "Ne kadar surer?",
-      2
-    ],
-    [
-      "Bu yakın mü?",
-      0
-    ],
-    [
-      "Ben katılıyor muyum?",
-      0
-    ],
-    [
-      "Film kayıtlı değil mi?",
-      1
-    ],
-    [
-      "Kapı eski değil mi?",
-      1
-    ],
-    [
-      "O cidden yapmıyor mu?",
-      1
-    ],
-    [
-      "Where is the color?",
-      2
-    ],
-    [
-      "KESINLIKLE HAYIR",
-      1
-    ],
-    [
-      "why is the folder?",
-      2
-    ],
-    [
-      "Bu hiç yeni değil mı?",
-      1
-    ],
-    [
-      "14+4 = 18?",
-      0
-    ],
-    [
-      "2*3 = 4 müdür?",
-      1
-    ],
-    [
-      "Bilgisayar ağır olabilir mi?",
-      2
-    ],
-    [
-      "Biz vazgeçtim mıydı?",
-      1
-    ],
-    [
-      "Yarın tamamlanmadı mi?",
-      1
-    ],
-    [
-      "Bir gun yirmi dort saat midir?",
-      0
-    ],
-    [
-      "17-6 = 12 mıydı?",
-      1
-    ],
-    [
-      "Bu uzun değil müydü?",
-      1
-    ],
-    [
-      "Bu numara kime ait?",
-      2
-    ],
-    [
-      "Nah",
-      1
-    ],
-    [
-      "Bu gerçekten faydalı mu?",
-      0
-    ],
-    [
-      "Bu güvenli mı?",
-      0
-    ],
-    [
-      "Bu acil muydu?",
-      0
-    ],
-    [
-      "Hava sıcak olmayabilir mi?",
-      2
-    ],
-    [
-      "Sınav aktif değil mi?",
-      1
-    ],
-    [
-      "Bilgisayar gerekli olamaz mı?",
-      1
-    ],
-    [
-      "Bu gerçekten aktif mudur?",
-      0
-    ],
-    [
-      "Hava faydalı olmayabilir mi?",
-      2
-    ],
-    [
-      "Bu gerçekten önemli midir?",
-      0
-    ],
-    [
-      "Bu uzun değil midir?",
-      1
-    ],
-    [
-      "Is the number ready?",
-      0
-    ],
-    [
-      "Hava zor mu ya?",
-      0
-    ],
-    [
-      "Hava dolu olmayabilir mi?",
-      2
-    ],
-    [
-      "anlaştık kanka",
-      0
-    ],
-    [
-      "Toplantı mutlu değil midir?",
-      1
-    ],
-    [
-      "2*3 = 7 mıydı?",
-      1
-    ],
-    [
-      "Biz gelmiyor muyuz?",
-      1
-    ],
-    [
-      "The door is impossible, isn't it?",
-      1
-    ],
-    [
-      "Sen mutlu mısın?",
-      0
-    ],
-    [
-      "The computer is late, isn't it?",
-      1
-    ],
-    [
-      "Do you need help?",
-      0
-    ],
-    [
-      "Kapı uygun olamaz mı?",
-      1
-    ],
-    [
-      "Yedek alınmadımı?",
-      1
-    ],
-    [
-      "Öyle değil",
-      1
-    ],
-    [
-      "Ankara Fransa'nın başkenti mi?",
-      1
-    ],
-    [
-      "Bu hiç sağlıklı değil mıydı?",
-      1
-    ],
-    [
-      "The film is not long, is it?",
-      1
-    ],
-    [
-      "Bu süre mı değil",
-      1
-    ],
-    [
-      "Bu hiç dolu değil mıdır?",
-      1
-    ],
-    [
-      "Toplantı güvenli olmayabilir mi?",
-      2
-    ],
-    [
-      "O cidden izlemiyor mu?",
-      1
-    ],
-    [
-      "3*4 11 miydi?",
-      1
-    ],
-    [
-      "şaka mı bu",
-      1
-    ],
-    [
-      "Hava hiç sağlıklı değil mi?",
-      1
-    ],
-    [
-      "Yemek faydalı değil mi?",
-      1
-    ],
-    [
-      "Ödevini bitirdin mi?",
-      0
-    ],
-    [
-      "Bu acil mı?",
-      0
-    ],
-    [
-      "Siz anlamadım mudur?",
-      1
-    ],
-    [
-      "Bilgisayar emin değil miydi?",
-      1
-    ],
-    [
-      "Toplantı erken olmayabilir mi?",
-      2
-    ],
-    [
-      "YAZMIYOR MUSUN?",
-      1
-    ],
-    [
-      "Kabul edıyor musun?",
-      0
-    ],
-    [
-      "Yemek lezzetli değil midir?",
-      1
-    ],
-    [
-      "Yemek hiç temiz değil mi?",
-      1
-    ],
-    [
-      "Bu hızlı mudur?",
-      0
-    ],
-    [
-      "Bu uygun müydü?",
-      0
-    ],
-    [
-      "Bu zararlı müdür?",
-      1
-    ],
-    [
-      "The water is not useful, is it?",
-      1
-    ],
-    [
-      "what is the plan?",
-      2
-    ],
-    [
-      "Bu açık mı?",
-      0
-    ],
-    [
-      "Balıklar solungaçla solur mu?",
-      0
-    ],
-    [
-      "1+1 3 mıdır?",
-      1
-    ],
-    [
-      "Bu göndermedim mu?",
-      1
-    ],
-    [
-      "O gerçekten bitmiyor mu?",
-      1
-    ],
-    [
-      "Bilgisayar faydalı değil mi ya?",
-      1
-    ],
-    [
-      "why is the drink?",
-      2
-    ],
-    [
-      "O çalışmıyor mu?",
-      1
-    ],
-    [
-      "Kabul edıyorum",
-      0
-    ],
-    [
-      "Which one do you prefer?",
-      2
-    ],
-    [
-      "Kapı hızlı değil miydi?",
-      1
-    ],
-    [
-      "Film önemli değil miydi?",
-      1
-    ],
-    [
-      "100/10 = 10 midir?",
-      0
-    ],
-    [
-      "Python bir programlama dili midir?",
-      0
-    ],
-    [
-      "........",
-      2
-    ],
-    [
-      "selam kanka",
-      2
-    ],
-    [
-      "Toplantı acil olabilir mi?",
-      2
-    ],
-    [
-      "Bu bitti mi?",
-      0
-    ],
-    [
-      "Siz açık midir?",
-      0
-    ],
-    [
-      "Film bitti mi ya?",
-      0
-    ],
-    [
-      "Is it not early?",
-      1
-    ],
-    [
-      "Are there five days in a week?",
-      1
-    ],
-    [
-      "Biz onayladım müdür?",
-      0
-    ],
-    [
-      "Siz başlıyor musunuz?",
-      0
-    ],
-    [
-      "8/2 = 3 mi?",
-      1
-    ],
-    [
-      "İnsanlar memelimidir?",
-      0
-    ],
-    [
-      "Bu renk hangisi?",
-      2
-    ],
-    [
-      "Siz kaybediyor musunuz?",
-      0
-    ],
-    [
-      "Bu yakın değil mıdır?",
-      1
-    ],
-    [
-      "saat mi değil",
-      1
-    ],
-    [
-      "Toplantı büyük olmayabilir mi?",
-      2
-    ],
-    [
-      "Yarın anlamadım mudur?",
-      1
-    ],
-    [
-      "O öğreniyor mu?",
-      0
-    ],
-    [
-      "2+3 5 midir?",
-      0
-    ],
-    [
-      "Kapı uygun değil mi ki?",
-      1
-    ],
-    [
-      "Yemek yeni değil mi?",
-      1
-    ],
-    [
-      "Bilgisayar güzel değil midir?",
-      1
-    ],
-    [
-      "Bilgisayar emin değil mi ya?",
-      1
-    ],
-    [
-      "Is 1*7 equal to 6?",
-      1
-    ],
-    [
-      "Bu hiç ucuz değil muydu?",
-      1
-    ],
-    [
-      "The test is hot, isn't it?",
-      0
-    ],
-    [
-      "10/2 4 midir?",
-      1
-    ],
-    [
-      "Biz yok miydi?",
-      1
-    ],
-    [
-      "Toplantı hiç temiz değil mi?",
-      1
-    ],
-    [
-      "Bu kirli mı?",
-      1
-    ],
-    [
-      "verify first",
-      2
-    ],
-    [
-      "Bu tarih bilinmiyor mıydı?",
-      1
-    ],
-    [
-      "Is 9*8 equal to 72?",
-      0
-    ],
-    [
-      "Guzel",
-      0
-    ],
-    [
-      "The door is harmful, isn't it?",
-      1
-    ],
-    [
-      "Bu eski müdür?",
-      1
-    ],
-    [
-      "Sen cidden yapmıyor musun?",
-      1
-    ],
-    [
-      "which is the city?",
-      2
-    ],
-    [
-      "Tatil güzel geçti mi?",
-      0
-    ],
-    [
-      "What are you doing",
-      2
-    ],
-    [
-      "Bu oyun Belli değil",
-      2
-    ],
-    [
-      "Is 11+4 equal to 15?",
-      0
-    ],
-    [
-      "I'm not sure",
-      2
-    ],
-    [
-      "Yemek hiç lezzetli değil mi?",
-      1
-    ],
-    [
-      "unclear tbh",
-      2
-    ],
-    [
-      "Siz uygun değil mıydı?",
-      1
-    ],
-    [
-      "Bu ağır mu?",
-      0
-    ],
-    [
-      "Bu acil mudur?",
-      0
-    ],
-    [
-      "Bu kapalı mi?",
-      1
-    ],
-    [
-      "What is the date?",
-      2
-    ],
-    [
-      "4*8 = 32 mü?",
-      0
-    ],
-    [
-      "Is this done?",
-      0
-    ],
-    [
-      "Siz izliyor musunuz?",
-      0
-    ],
-    [
-      "Siz olmadı mi?",
-      1
-    ],
-    [
-      "değil be",
-      1
-    ],
-    [
-      "Toplantı yakın değil mi?",
-      1
-    ],
-    [
-      "Did you save the file?",
-      0
-    ],
-    [
-      "Ses hava ıle ıletılır mı?",
-      0
-    ],
-    [
-      "Yemek zor mu?",
-      0
-    ],
-    [
-      "EVET, HAZIRIM",
-      0
-    ],
-    [
-      "Bu hiç acil değil muydu?",
-      1
-    ],
-    [
-      "Bu hiç lezzetli değil müdür?",
-      1
-    ],
-    [
-      "The water is tasteless, isn't it?",
-      1
-    ],
-    [
-      "internet yok mu",
-      1
-    ],
-    [
-      "2*3 = 7 mıdır?",
-      1
-    ],
-    [
-      "Bu dosya ne işe yarar?",
-      2
-    ],
-    [
-      "Bu doğru mıdır?",
-      0
-    ],
-    [
-      "Bu hiç mümkün değil mıdır?",
-      1
-    ],
-    [
-      "Ay Dünya etrafında döner değil mi?",
-      1
-    ],
-    [
-      "Sınav yakın değil mi ki?",
-      1
-    ],
-    [
-      "Bu uygun değil miydi?",
-      1
-    ],
-    [
-      "O çalışıyor mu?",
-      0
-    ],
-    [
-      "Dünya Güneş etrafında döner değil mi?",
-      1
-    ],
-    [
-      "no way jose",
-      1
-    ],
-    [
-      "Bu kaydettim mı?",
-      0
-    ],
-    [
-      "Otobus saat kacta geliyor?",
-      2
-    ],
-    [
-      "Kapı mutlu değil miydi?",
-      1
-    ],
-    [
-      "hayır kanka",
-      1
-    ],
-    [
-      "Telefon kayıtlı değil midir?",
-      1
-    ],
-    [
-      "Şifre yanlış mı?",
-      1
-    ],
-    [
-      "neither option is clear",
-      2
-    ],
-    [
-      "Bilgisayar hiç sağlıklı değil mi?",
-      1
-    ],
-    [
-      "Bu hiç açık değil mi?",
-      1
-    ],
-    [
-      "The computer is safe, isn't it?",
-      0
-    ],
-    [
-      "Bu içecek yok mıydı?",
-      1
-    ],
-    [
-      "Bu oyun kaç?",
-      2
-    ],
-    [
-      "Bu aciliyet gerektirmeyen mıdır?",
-      1
-    ],
-    [
-      "Bu sebep mü değil",
-      1
-    ],
-    [
-      "Bu konuda fikrin ne?",
-      2
-    ],
-    [
-      "Vergı oranı ne?",
-      2
-    ],
-    [
-      "The film is not cheap, is it?",
-      1
-    ],
-    [
-      "Araban var mı?",
-      0
-    ],
-    [
-      "para mı değil",
-      1
-    ],
-    [
-      "The film is full, isn't it?",
-      0
-    ],
-    [
-      "Film mümkün değil mi ki?",
-      1
-    ],
-    [
-      "O cidden bilmiyor mu?",
-      1
-    ],
-    [
-      "The weather is long, isn't it?",
-      0
-    ],
-    [
-      "varies a lot",
-      2
-    ],
-    [
-      "Balıklar okyanuslarda yaşar mı?",
-      0
-    ],
-    [
-      "Yemek geç mi?",
-      1
-    ],
-    [
-      "Hava ucuz olamaz mı?",
-      1
-    ],
-    [
-      "süper",
-      0
-    ],
-    [
-      "Bu boş midir?",
-      1
-    ],
-    [
-      "Toplantı mümkün olmayabilir mi?",
-      2
-    ],
-    [
-      "Shall we go to the cinema?",
-      0
-    ],
-    [
-      "Bilgisayar ucuz olamaz mı?",
-      1
-    ],
-    [
-      "Bu aktif değil mü?",
-      1
-    ],
-    [
-      "Siz katılmıyor musunuz?",
-      1
-    ],
-    [
-      "100/10 9 miydi?",
-      1
-    ],
-    [
-      "Zamanın var mı?",
-      0
-    ],
-    [
-      "Bu yakın değil midir?",
-      1
-    ],
-    [
-      "up in the air",
-      2
-    ],
-    [
-      "Kesinlikle",
-      0
-    ],
-    [
-      "Bu hazır değil mi?",
-      1
-    ],
-    [
-      "O cidden buluşmuyor mu?",
-      1
-    ],
-    [
-      "Bu yavaş midir?",
-      1
-    ],
-    [
-      "Bilgisayar sağlıklı olabilir mi?",
-      2
-    ],
-    [
-      "2*2 = 4 mi?",
-      0
-    ],
-    [
-      "Film mutlu değil mi?",
-      1
-    ],
-    [
-      "Toplantı sağlıklı olamaz mı?",
-      1
-    ],
-    [
-      "Bu gerçekten önemli mıdır?",
-      0
-    ],
-    [
-      "Film mutlu değil miydi?",
-      1
-    ],
-    [
-      "Film pahalı değil mi?",
-      1
-    ],
-    [
-      "Evet, bılıyorum",
-      0
-    ],
-    [
-      "Toplantı hazır değil midir?",
-      1
-    ],
-    [
-      "Kapı çirkin değil mi?",
-      1
-    ],
-    [
-      "Biz bilmiyorum mı?",
-      1
-    ],
-    [
-      "Hi",
-      2
-    ],
-    [
-      "idk",
-      2
-    ],
-    [
-      "Whose plan is this?",
-      2
-    ],
-    [
-      "The door is expensive, isn't it?",
-      1
-    ],
-    [
-      "Dosya indirildi mi?",
-      0
-    ],
-    [
-      "Isnt it cold?",
-      1
-    ],
-    [
-      "Sınav mutlu mu?",
-      0
-    ],
-    [
-      "Yemek yeni değil mi ya?",
-      1
-    ],
-    [
-      "Bu gerçekten faydalı mıdır?",
-      0
-    ],
-    [
-      "Bu gerçekten yakın müdür?",
-      0
-    ],
-    [
-      "Toplantı eski değil mi?",
-      1
-    ],
-    [
-      "8/2 = 4 mudur?",
-      0
-    ],
-    [
-      "Do you drink coffee?",
-      0
-    ],
-    [
-      "Isn't it big?",
-      1
-    ],
-    [
-      "Derleme basarılı mı?",
-      0
-    ],
-    [
-      "Toplantı acil olmayabilir mi?",
-      2
-    ],
-    [
-      "En sevdiğin dosya hangisi?",
-      2
-    ],
-    [
-      "Bu güzel değil müdür?",
-      1
-    ],
-    [
-      "Bu önemli mudur?",
-      0
-    ],
-    [
-      "Toplantı doğru değil miydi?",
-      1
-    ],
-    [
-      "Hello",
-      2
-    ],
-    [
-      "Bu mümkün miydi?",
-      0
-    ],
-    [
-      "Sınav acil değil mi ya?",
-      1
-    ],
-    [
-      "Su 200 derecede erir mi?",
-      1
-    ],
-    [
-      "no shot buddy",
-      1
-    ],
-    [
-      "Telefon önemli mi ya?",
-      0
-    ],
-    [
-      "Bilgisayar faydalı değil midir?",
-      1
-    ],
-    [
-      "Toplantı mutlu olabilir mi?",
-      2
-    ],
-    [
-      "Bu plan mı değil",
-      1
-    ],
-    [
-      "3*4 = 11 mı?",
-      1
-    ],
-    [
-      "2*3 = 5 müydü?",
-      1
-    ],
-    [
-      "Listen to me",
-      2
-    ],
-    [
-      "Bize hangi oyun lazım?",
-      2
-    ],
-    [
-      "The film is not safe, is it?",
-      1
-    ],
-    [
-      "Kapı dolu değil mi ki?",
-      1
-    ],
-    [
-      "Did you enjoy your vacation?",
-      0
-    ],
-    [
-      "Olsaydı haberın olurdu",
-      1
-    ],
-    [
-      "8-2 = 5 mü?",
-      1
-    ],
-    [
-      "Bilgisayar sağlıksız mı?",
-      1
-    ],
-    [
-      "Kapı yakın değil mi?",
-      1
-    ],
-    [
-      "1+1 3 mi?",
-      1
-    ],
-    [
-      "Bu sıcak müdür?",
-      0
-    ],
-    [
-      "Yarın katılmıyorum mı?",
-      1
-    ],
-    [
-      "The food is not early, is it?",
-      1
-    ],
-    [
-      "5+5 = 10 mudur?",
-      0
-    ],
-    [
-      "Bu hedef yoktu midir?",
-      1
-    ],
-    [
-      "The door is not clean, is it?",
-      1
-    ],
-    [
-      "Might it be fast?",
-      2
-    ],
-    [
-      "Hiç emin değilim",
-      2
-    ],
-    [
-      "marka mü değil",
-      1
-    ],
-    [
-      "Bilgisayar küçük mü?",
-      1
-    ],
-    [
-      "Toplantı lezzetli değil mi ya?",
-      1
-    ],
-    [
-      "Telefon önemli değil mi ya?",
-      1
-    ],
-    [
-      "Bu gerçekten zor mıydı?",
-      0
-    ],
-    [
-      "Ses havada yayılır mı?",
-      0
-    ],
-    [
-      "Kedin var mı?",
-      0
-    ],
-    [
-      "What is your work status?",
-      2
-    ],
-    [
-      "Henuz bilmiyorum",
+      "Film uygun olabilir mi?",
       2
     ],
     [
-      "it varies",
-      2
-    ],
-    [
-      "3*4 12 mi?",
+      "5-3 = 2 mu?",
       0
-    ],
-    [
-      "Hazırlamıyor mu?",
-      1
-    ],
-    [
-      "Bu hafif mudur?",
-      1
     ],
     [
-      "Bu mümkün mıydı?",
+      "Yeni bilet geldi mi?",
       0
     ],
     [
@@ -4357,147 +69,439 @@
       0
     ],
     [
-      "Toplantı yeni olamaz mı?",
+      "The weather is not long, is it?",
       1
     ],
     [
-      "Bu pahalı mu?",
-      1
-    ],
-    [
-      "Where is the food?",
-      2
-    ],
-    [
-      "Bu sağlıklı değilmi?",
-      1
-    ],
-    [
-      "Kediler memeli midir?",
+      "The meeting is safe, isn't it?",
       0
     ],
     [
-      "Telefon dolu olamaz mı?",
-      1
-    ],
-    [
-      "Film bitti olmayabilir mi?",
-      2
-    ],
-    [
-      "Bu kural ne zaman gelecek?",
-      2
-    ],
-    [
-      "2*3 5 mıydı?",
-      1
-    ],
-    [
-      "figuring it out",
-      2
-    ],
-    [
-      "Bu yavaş müydü?",
-      1
-    ],
-    [
-      "The door is necessary, isn't it?",
+      "SEN BURADA MISIN?",
       0
     ],
     [
-      "Bu yemek kime ait?",
+      "Sınav uzun değil midir?",
+      1
+    ],
+    [
+      "Bilet güncel mi?",
+      0
+    ],
+    [
+      "Bilgisayar hiç faydalı değil mi?",
+      1
+    ],
+    [
+      "Yarın yağmur yağar mı?",
       2
     ],
     [
-      "The door is dangerous, isn't it?",
+      "İyi degil",
       1
     ],
     [
-      "8/2 = 4 mi?",
+      "Bu konu mü değil",
+      1
+    ],
+    [
+      "Is this beautiful?",
       0
     ],
     [
-      "Uygun musun?",
+      "5-3 = 2 mudur?",
       0
     ],
     [
-      "Bu süre boş mıydı?",
-      1
-    ],
-    [
-      "Bu önemsiz müdür?",
-      1
-    ],
-    [
-      "Bu güzel değil müydü?",
-      1
-    ],
-    [
-      "Is 4*1 equal to 1?",
-      1
-    ],
-    [
-      "Sınav gerekli mi?",
+      "O hazırım mıdır?",
       0
     ],
     [
-      "Bu hiç uygun değil mü?",
+      "Yemek güzel değil mi ki?",
       1
     ],
     [
-      "Sen duymuyor musun?",
-      1
-    ],
-    [
-      "Is the movie not ready?",
-      1
-    ],
-    [
-      "Could it be hard?",
+      "Whose headset is this?",
       2
     ],
     [
-      "Bu lezzetsiz midir?",
+      "Sen cidden anlamıyor musun?",
       1
     ],
     [
-      "Tell me a story",
-      2
-    ],
-    [
-      "The water is not suitable, is it?",
-      1
-    ],
-    [
-      "The food is cold, isn't it?",
-      1
-    ],
-    [
-      "2-3 = 2 midir?",
-      1
-    ],
-    [
-      "The meeting is not hot, is it?",
-      1
-    ],
-    [
-      "Toplantı sıcak değil mi ki?",
-      1
-    ],
-    [
-      "Olabılır, evet",
+      "İyisin değil mi?",
       0
     ],
     [
-      "5+5 = 10 midir?",
-      0
-    ],
-    [
-      "When will the time arrive?",
+      "Film yakın olmayabilir mi?",
       2
     ],
     [
-      "Kapı bitti değil midir?",
+      "Are you available?",
+      0
+    ],
+    [
+      "Bu açık değil mıydı?",
+      1
+    ],
+    [
+      "Bir köpek memeli midir?",
+      0
+    ],
+    [
+      "Yeni sınav nasıl?",
+      2
+    ],
+    [
+      "İyi aksamlar",
+      2
+    ],
+    [
+      "Yemek ucuz değil mi ki?",
+      1
+    ],
+    [
+      "Toplantı uzun değil mi ki?",
+      1
+    ],
+    [
+      "Bu gerçekten gerekli mü?",
+      0
+    ],
+    [
+      "Bu gerçekten ağır muydu?",
+      0
+    ],
+    [
+      "2-3 1 mu?",
+      1
+    ],
+    [
+      "Bu gerçekten hızlı muydu?",
+      0
+    ],
+    [
+      "Whose homework is this?",
+      2
+    ],
+    [
+      "Hava kısa değil mi?",
+      1
+    ],
+    [
+      "Yanliş değil",
+      0
+    ],
+    [
+      "Ben başlıyor muyum?",
+      0
+    ],
+    [
+      "Film yakın değil mi ya?",
+      1
+    ],
+    [
+      "No, I don't",
+      1
+    ],
+    [
+      "Toplantı lezzetsiz mi?",
+      1
+    ],
+    [
+      "Telefon büyük değil mi ki?",
+      1
+    ],
+    [
+      "Kediler sürüngen midir?",
+      1
+    ],
+    [
+      "Film soğuk değil mi?",
+      1
+    ],
+    [
+      "Harika, olur",
+      0
+    ],
+    [
+      "The weather is old, isn't it?",
+      1
+    ],
+    [
+      "Did you pass the exam?",
+      0
+    ],
+    [
+      "Bu yavaş midir?",
+      1
+    ],
+    [
+      "Bu hiç yeni değil mudur?",
+      1
+    ],
+    [
+      "Bu yavaş mu?",
+      1
+    ],
+    [
+      "Bu ağır değil mu?",
+      1
+    ],
+    [
+      "Is 10*9 equal to 90?",
+      0
+    ],
+    [
+      "günaydın kanka",
+      2
+    ],
+    [
+      "Sınav zor olmayabilir mi?",
+      2
+    ],
+    [
+      "Bu hiç ucuz değil mü?",
+      1
+    ],
+    [
+      "Bu gerçekten yeni mıydı?",
+      0
+    ],
+    [
+      "Bu model nasıl?",
+      2
+    ],
+    [
+      "Toplantı emin olmayabilir mi?",
+      2
+    ],
+    [
+      "The computer is big, isn't it?",
+      0
+    ],
+    [
+      "Siz seviyor musunuz?",
+      0
+    ],
+    [
+      "Bilgisayar dolu değil mi ya?",
+      1
+    ],
+    [
+      "Toplantı zor olabilir mi?",
+      2
+    ],
+    [
+      "Film lezzetli olabilir mi?",
+      2
+    ],
+    [
+      "Bu kayıtlı mi?",
+      0
+    ],
+    [
+      "Kapı acık mı?",
+      0
+    ],
+    [
+      "Which address is better?",
+      2
+    ],
+    [
+      "O yanlış mıdır?",
+      1
+    ],
+    [
+      "depends on the day",
+      2
+    ],
+    [
+      "Bu acil değil midir?",
+      1
+    ],
+    [
+      "Bu güzel mı?",
+      0
+    ],
+    [
+      "Yemek bitti değil mi ya?",
+      1
+    ],
+    [
+      "Bize hangi saat lazım?",
+      2
+    ],
+    [
+      "2-3 -2 midir?",
+      1
+    ],
+    [
+      "Yedek ne kadar?",
+      2
+    ],
+    [
+      "which is the result?",
+      2
+    ],
+    [
+      "Is 1*7 equal to 6?",
+      1
+    ],
+    [
+      "Hangi mesaj daha iyi?",
+      2
+    ],
+    [
+      "En iyi şarj hangisi?",
+      2
+    ],
+    [
+      "Sınav hiç kayıtlı değil mi?",
+      1
+    ],
+    [
+      "Bu dolu mi?",
+      0
+    ],
+    [
+      "Sen robot mü?",
+      0
+    ],
+    [
+      "Sunucu çalışıyor değıl mı",
+      2
+    ],
+    [
+      "When will the screen be ready?",
+      2
+    ],
+    [
+      "Sen hazır değilim mı?",
+      1
+    ],
+    [
+      "on the fence",
+      2
+    ],
+    [
+      "olabilir bence",
+      0
+    ],
+    [
+      "Is today's system active?",
+      0
+    ],
+    [
+      "Where is the cafe?",
+      2
+    ],
+    [
+      "O hala duymuyor mu?",
+      1
+    ],
+    [
+      "Bu yeni değil mıdır?",
+      1
+    ],
+    [
+      "Is the keyboard ready?",
+      0
+    ],
+    [
+      "The food is big, isn't it?",
+      0
+    ],
+    [
+      "BAĞLANTI KURULDU MU?",
+      0
+    ],
+    [
+      "Does a week have 5 days?",
+      1
+    ],
+    [
+      "Bilgisayar dolu mu?",
+      0
+    ],
+    [
+      "dosya mü değil",
+      1
+    ],
+    [
+      "Rapor bittimi?",
+      0
+    ],
+    [
+      "Bu guvenli mi?",
+      0
+    ],
+    [
+      "5-3 = 1 mıydı?",
+      1
+    ],
+    [
+      "Su karbondioksitten oluşur değil mi?",
+      0
+    ],
+    [
+      "Kapı kayıtlı olamaz mı?",
+      1
+    ],
+    [
+      "Telefon lezzetsiz mi?",
+      1
+    ],
+    [
+      "Bu gerçekten açık müydü?",
+      0
+    ],
+    [
+      "did the build fail?",
+      1
+    ],
+    [
+      "When will the plan be ready?",
+      2
+    ],
+    [
+      "Toplantı kısa mı?",
+      1
+    ],
+    [
+      "7-2 5 mıdır?",
+      0
+    ],
+    [
+      "Film yakın olamaz mı?",
+      1
+    ],
+    [
+      "Bu eposta neden böyle?",
+      2
+    ],
+    [
+      "Yeni ders geldi mi?",
+      0
+    ],
+    [
+      "When does the ticket change?",
+      2
+    ],
+    [
+      "Siz bilmiyor musunuz?",
+      1
+    ],
+    [
+      "Acaba Buluşmuyor mu?",
+      2
+    ],
+    [
+      "Is 10*9 equal to 88?",
+      1
+    ],
+    [
+      "Is this not cheap?",
       1
     ],
     [
@@ -4505,247 +509,2347 @@
       1
     ],
     [
+      "Kapı emin mi ya?",
+      0
+    ],
+    [
+      "Is the password up to date?",
+      0
+    ],
+    [
+      "When does the song change?",
+      2
+    ],
+    [
+      "Telefon güzel değil midir?",
+      1
+    ],
+    [
+      "Whose presentation is this?",
+      2
+    ],
+    [
+      "Telefon doğru değil mi ya?",
+      1
+    ],
+    [
+      "Bu ağır mi?",
+      0
+    ],
+    [
+      "Yemek büyük değil mi?",
+      1
+    ],
+    [
+      "Yemek mümkün olmayabilir mi?",
+      2
+    ],
+    [
+      "How does the database work?",
+      2
+    ],
+    [
+      "Yeni otobüs geldi mi?",
+      0
+    ],
+    [
+      "Yeni rezervasyon nasıl?",
+      2
+    ],
+    [
+      "When will the photo be ready?",
+      2
+    ],
+    [
+      "Şarkı ne zaman hazır olacak?",
+      2
+    ],
+    [
+      "Sen yoktu miydi?",
+      1
+    ],
+    [
+      "Hava kayıtlı olabilir mi?",
+      2
+    ],
+    [
+      "Sen katılmıyorum mu?",
+      1
+    ],
+    [
+      "Adin ne?",
+      2
+    ],
+    [
+      "Telefon hiç emin değil mi?",
+      1
+    ],
+    [
+      "Siz anlamadım mudur?",
+      1
+    ],
+    [
+      "Bu eczane neden böyle?",
+      2
+    ],
+    [
+      "Bu hiç ucuz değil muydu?",
+      1
+    ],
+    [
+      "Telefon bitti değil midir?",
+      1
+    ],
+    [
+      "Toplantı hazır mı?",
+      0
+    ],
+    [
+      "Acaba Öğrenemiyor mu?",
+      2
+    ],
+    [
+      "Bu hiç temiz değil müdür?",
+      1
+    ],
+    [
+      "Bu uygun değil müdür?",
+      1
+    ],
+    [
+      "Telefon lezzetli değil mi ya?",
+      1
+    ],
+    [
+      "Bu zaman yok mu",
+      1
+    ],
+    [
+      "8-2 6 miydi?",
+      0
+    ],
+    [
+      "Yeni beden nasıl?",
+      2
+    ],
+    [
+      "Yemek hazır değil mi ki?",
+      1
+    ],
+    [
+      "The door is not healthy, is it?",
+      1
+    ],
+    [
+      "What do you think about the meeting?",
+      2
+    ],
+    [
+      "Biz dolu mudur?",
+      0
+    ],
+    [
+      "Toplantı mümkün olamaz mı?",
+      1
+    ],
+    [
+      "Test gecmedi mi?",
+      1
+    ],
+    [
+      "Bu ucuz değil müydü?",
+      1
+    ],
+    [
+      "Bu içecek nerede?",
+      2
+    ],
+    [
+      "30/10 = 3 mıydı?",
+      0
+    ],
+    [
+      "Might it be active?",
+      2
+    ],
+    [
+      "Sen cidden sevmiyor musun?",
+      1
+    ],
+    [
+      "The test is full, isn't it?",
+      0
+    ],
+    [
+      "When will the date arrive?",
+      2
+    ],
+    [
+      "Bu doğru mudur?",
+      0
+    ],
+    [
+      "memory blank",
+      2
+    ],
+    [
+      "Beden ne kadar?",
+      2
+    ],
+    [
+      "kararsızım ya",
+      2
+    ],
+    [
+      "Film hiç dolu değil mi?",
+      1
+    ],
+    [
+      "Sınav uzun mu ya?",
+      0
+    ],
+    [
+      "Bu hiç gerekli değil müdür?",
+      1
+    ],
+    [
+      "Hava geç değil mi?",
+      1
+    ],
+    [
+      "Did the new school arrive?",
+      0
+    ],
+    [
+      "10+15 = 26 miydi?",
+      1
+    ],
+    [
+      "Ateş soğuk mudur?",
+      1
+    ],
+    [
+      "Hava kayıtlı olamaz mı?",
+      1
+    ],
+    [
+      "Bu erken değil mü?",
+      1
+    ],
+    [
+      "Çocuğun var mı?",
+      0
+    ],
+    [
+      "8-2 = 5 mü?",
+      1
+    ],
+    [
+      "Bu sebep mü değil",
+      1
+    ],
+    [
+      "Bu hiç faydalı değil mı?",
+      1
+    ],
+    [
+      "Bu aktif değil mü?",
+      1
+    ],
+    [
+      "bugün program ne",
+      2
+    ],
+    [
+      "Which water is best?",
+      2
+    ],
+    [
+      "Bu lezzetsiz mı?",
+      1
+    ],
+    [
+      "Kapı ucuz mu ya?",
+      0
+    ],
+    [
+      "How much is the package?",
+      2
+    ],
+    [
+      "Otel temiz mü?",
+      0
+    ],
+    [
+      "Neden geç kaldın?",
+      2
+    ],
+    [
+      "Is 9/3 equal to 3?",
+      0
+    ],
+    [
+      "im torn",
+      2
+    ],
+    [
+      "Bilgisayar mümkün değil mi ya?",
+      1
+    ],
+    [
       "Hayır.",
       1
     ],
     [
-      "Hava acil mi?",
-      0
-    ],
-    [
-      "Yemek açık mı?",
-      0
-    ],
-    [
-      "What is this country for?",
-      2
-    ],
-    [
-      "Bu açık değil mudur?",
+      "Bilgisayar erken olamaz mı?",
       1
     ],
     [
-      "İnsanlar sürüngen midir?",
+      "Kapı uygunsuz değil mi?",
       1
     ],
     [
-      "Are you saved?",
-      0
-    ],
-    [
-      "Bu temiz değil mı?",
+      "Kapı güzel olamaz mı?",
       1
     ],
     [
-      "Toplantı gerekli olmayabilir mi?",
-      2
-    ],
-    [
-      "Bu kitap senin değil mudur?",
+      "oha yok",
       1
     ],
     [
-      "Toplantı hiç sağlıklı değil mi?",
+      "Siz başlayamıyor musunuz?",
       1
     ],
     [
-      "Bu sağlıklı mu?",
+      "Is the system active?",
       0
     ],
     [
-      "Is 5+4 equal to 8?",
+      "O bilinmiyor mıdır?",
       1
     ],
     [
-      "Is this not long?",
+      "Bu dolu değil müydü?",
       1
     ],
     [
-      "İzmır Ege'de mıdır?",
-      0
-    ],
-    [
-      "4+12 = 16 mü?",
-      0
-    ],
-    [
-      "O anladım muydu?",
-      0
-    ],
-    [
-      "selam abi",
-      2
-    ],
-    [
-      "Bu telefon mü değil",
+      "Bu kirli mı?",
       1
     ],
     [
-      "Telefon doğru mu ya?",
+      "Renk gerçekten uyumlu mu?",
       0
-    ],
-    [
-      "HANGI RENK YAKIŞIR?",
-      2
-    ],
-    [
-      "8-2 = 6 mıydı?",
-      0
-    ],
-    [
-      "say less",
-      0
-    ],
-    [
-      "Film lezzetsiz değil mi?",
-      1
     ],
     [
       "Acaba sen istemiyor musun?",
       2
     ],
     [
-      "Yemek büyük olabilir mi?",
+      "5-3 = 2 mıydı?",
+      0
+    ],
+    [
+      "Is snow not white?",
+      1
+    ],
+    [
+      "Telefon dolu değil mi ki?",
+      1
+    ],
+    [
+      "Gelmek istermisin?",
+      0
+    ],
+    [
+      "Bende yok",
+      1
+    ],
+    [
+      "Hesap kaç tane?",
       2
     ],
     [
-      "Ateş sıcak değil mi?",
-      1
-    ],
-    [
-      "Dont you have time?",
-      1
-    ],
-    [
-      "does the earth orbit the sun?",
-      0
-    ],
-    [
-      "Film pahalı mı?",
-      1
-    ],
-    [
-      "Sen hala istemiyor musun?",
-      1
-    ],
-    [
-      "Telefon doğru olamaz mı?",
-      1
-    ],
-    [
-      "Yemek güvenli olabilir mi?",
+      "Film zor olabilir mi?",
       2
     ],
     [
-      "Içmiyor mu?",
-      1
+      "Bu büyük miydi?",
+      0
     ],
     [
-      "Yemek önemli olmayabilir mi?",
+      "Bu zor mü?",
+      0
+    ],
+    [
+      "4-1 = 3 mi?",
+      0
+    ],
+    [
+      "Hangi belge daha iyi?",
       2
     ],
     [
-      "we'll see",
+      "Bilgisayar hiç ağır değil mi?",
+      1
+    ],
+    [
+      "Toplantı ucuz değil mi ki?",
+      1
+    ],
+    [
+      "Muhtemelen ama emin degilim",
       2
     ],
     [
-      "Evet, elbette",
+      "Isn't it beautiful?",
+      1
+    ],
+    [
+      "Sen gerçekten hatırlamıyor musun?",
+      1
+    ],
+    [
+      "2*2 4 mi?",
       0
     ],
     [
-      "Bu gerçekten erken müydü?",
+      "Bu dolu mu?",
       0
     ],
     [
-      "Bu göndermedim müdür?",
+      "3*4 = 11 mi?",
       1
     ],
     [
-      "fikir güzel",
-      0
-    ],
-    [
-      "Altın değersiz bir plastik midir?",
+      "Fena değil ama hayır",
       1
     ],
     [
-      "did the build fail?",
+      "Yemek hiç uygun değil mi?",
       1
     ],
     [
-      "Yemek lezzetli mi ya?",
-      0
-    ],
-    [
-      "Film kapalı değil mi?",
+      "Bu hiç önemli değil mı?",
       1
     ],
     [
-      "Bu hiç uzun değil mı?",
+      "Telefon güzel değil mi ya?",
       1
     ],
     [
-      "Bilgisayar mutlu değil mi?",
-      1
-    ],
-    [
-      "The door is safe, isn't it?",
-      0
-    ],
-    [
-      "Bilgisayar dolu değil mi ki?",
-      1
-    ],
-    [
-      "Bu sonuç hazır değil mıdır?",
-      1
-    ],
-    [
-      "Yemek büyük mü ya?",
-      0
-    ],
-    [
-      "Sen burada değilmisin?",
-      1
-    ],
-    [
-      "Bu lezzetsiz miydi?",
-      1
-    ],
-    [
-      "Kapı dolu olmayabilir mi?",
+      "En son Python sürümü hangisi?",
       2
     ],
     [
-      "MESAJIMI ALDIN MI?",
+      "O tamamlanmadı mı?",
+      1
+    ],
+    [
+      "Telefon çirkin değil mi?",
+      1
+    ],
+    [
+      "Film doğru değil midir?",
+      1
+    ],
+    [
+      "Kahvaltı yaptınmı?",
       0
     ],
     [
-      "Are you not listening?",
+      "Toplantı hiç faydalı değil mi?",
       1
     ],
     [
-      "2*2 5 mi?",
-      1
+      "Is the book useful?",
+      0
     ],
     [
-      "Bu hiç büyük değil mudur?",
-      1
-    ],
-    [
-      "Are you not playing?",
-      1
-    ],
-    [
-      "Yemek sağlıklı değil midir?",
-      1
-    ],
-    [
-      "Bu adres kaç?",
+      "Kafe ne zaman hazır olacak?",
       2
     ],
     [
-      "The film is not near, is it?",
+      "Kapı aktif olabilir mi?",
+      2
+    ],
+    [
+      "Bu şehir Kararsızım",
+      2
+    ],
+    [
+      "What is the current USD to TRY rate?",
+      2
+    ],
+    [
+      "What is your favorite song?",
+      2
+    ],
+    [
+      "Mikrofon hazır mı?",
+      0
+    ],
+    [
+      "Film güzel olmayabilir mi?",
+      2
+    ],
+    [
+      "Biz tamamlanmadı mıydı?",
+      1
+    ],
+    [
+      "did the tests pass?",
+      0
+    ],
+    [
+      "14+6 = 21 mı?",
+      1
+    ],
+    [
+      "100/10 = 10 mıdır?",
+      0
+    ],
+    [
+      "Hava uygun değil midir?",
+      1
+    ],
+    [
+      "Isnt it working?",
+      1
+    ],
+    [
+      "8-2 6 mudur?",
+      0
+    ],
+    [
+      "Bu mümkün değil miydi?",
+      1
+    ],
+    [
+      "Is today's code clean?",
+      0
+    ],
+    [
+      "Bu aktif midir?",
+      0
+    ],
+    [
+      "Kapı uzak değil mi?",
+      1
+    ],
+    [
+      "Bu süre boş mıydı?",
+      1
+    ],
+    [
+      "Is the folder ready?",
+      0
+    ],
+    [
+      "Fatura hakkında ne düşünüyorsun?",
+      2
+    ],
+    [
+      "Hangi kural daha iyi?",
+      2
+    ],
+    [
+      "Where is the chart?",
+      2
+    ],
+    [
+      "why is the time?",
+      2
+    ],
+    [
+      "Bu hiç sağlıklı değil müdür?",
+      1
+    ],
+    [
+      "Is the table ready?",
+      0
+    ],
+    [
+      "Sen mutlumusun?",
+      0
+    ],
+    [
+      "ne alaka",
+      1
+    ],
+    [
+      "Bu onayladım muydu?",
+      0
+    ],
+    [
+      "Biz bitirdim mudur?",
+      0
+    ],
+    [
+      "how is the brand?",
+      2
+    ],
+    [
+      "Kapı doğru olamaz mı?",
+      1
+    ],
+    [
+      "Toplantı hazır değil miydi?",
+      1
+    ],
+    [
+      "Bu film bilinmiyor midir?",
+      1
+    ],
+    [
+      "Kayıt tamamlanmadımı?",
+      1
+    ],
+    [
+      "O katılıyor mu?",
+      0
+    ],
+    [
+      "2-3 = 2 mu?",
+      1
+    ],
+    [
+      "Sen geçer mi?",
+      0
+    ],
+    [
+      "How does the movie work?",
+      2
+    ],
+    [
+      "Is the book up to date?",
+      0
+    ],
+    [
+      "Is the lesson helpful?",
+      0
+    ],
+    [
+      "Toplantı uzun değil midir?",
+      1
+    ],
+    [
+      "Bu aciliyet gerektirmeyen mıdır?",
+      1
+    ],
+    [
+      "Bu plan yok mıdır?",
+      1
+    ],
+    [
+      "Do you have a computer?",
+      0
+    ],
+    [
+      "Did the new project arrive?",
+      0
+    ],
+    [
+      "Bu dosya geçersiz müydü?",
+      1
+    ],
+    [
+      "Bu doğru mi?",
+      0
+    ],
+    [
+      "Could it not be new?",
+      1
+    ],
+    [
+      "was the backup taken?",
+      0
+    ],
+    [
+      "ŞARJIN YOK MU",
+      2
+    ],
+    [
+      "Bu hazır mıdır?",
+      0
+    ],
+    [
+      "Yemek geç mi?",
+      1
+    ],
+    [
+      "Tatil neden böyle?",
+      2
+    ],
+    [
+      "how many is the goal?",
+      2
+    ],
+    [
+      "Biz yok mıydı?",
+      1
+    ],
+    [
+      "8-2 5 mı?",
+      1
+    ],
+    [
+      "14+6 = 20?",
+      0
+    ],
+    [
+      "How is the new report?",
+      2
+    ],
+    [
+      "Sen yanlış mısın?",
+      1
+    ],
+    [
+      "Ay Dünya etrafında döner değil mi?",
+      1
+    ],
+    [
+      "Kapı zor olabilir mi?",
+      2
+    ],
+    [
+      "Whose screen is this?",
+      2
+    ],
+    [
+      "Bu plan ne işe yarar?",
+      2
+    ],
+    [
+      "Is the cafe up to date?",
+      0
+    ],
+    [
+      "How does the account work?",
+      2
+    ],
+    [
+      "Fotoğraf çalışıyor mu?",
+      0
+    ],
+    [
+      "BALINALAR BALIK MIDIR?",
+      1
+    ],
+    [
+      "Deney gerçekten başarılı mı?",
+      0
+    ],
+    [
+      "hedef değil mi",
+      1
+    ],
+    [
+      "Sen aktif mi?",
+      0
+    ],
+    [
+      "Film hiç aktif değil mi?",
+      1
+    ],
+    [
+      "Isn't this necessary?",
+      1
+    ],
+    [
+      "Do you not drink coffee?",
+      1
+    ],
+    [
+      "Kapı önemli olmayabilir mi?",
+      2
+    ],
+    [
+      "Hava güzel mü?",
+      0
+    ],
+    [
+      "O boş mıdır?",
+      1
+    ],
+    [
+      "Telefon güvenli mi?",
+      0
+    ],
+    [
+      "What is in the news?",
+      2
+    ],
+    [
+      "Bu oyun nasıl?",
+      2
+    ],
+    [
+      "2-3 = -2 mıdır?",
+      1
+    ],
+    [
+      "süre mı değil",
+      1
+    ],
+    [
+      "The water is not big, is it?",
+      1
+    ],
+    [
+      "Yedek gerçekten güncel mü?",
+      0
+    ],
+    [
+      "Yarın buluşalımmı?",
+      0
+    ],
+    [
+      "Su gerekli değil mi?",
+      1
+    ],
+    [
+      "Bu sağlıklı değil mıdır?",
+      1
+    ],
+    [
+      "Bu uygun mı?",
+      0
+    ],
+    [
+      "Sınav açık mı ya?",
+      0
+    ],
+    [
+      "Bu yanlış miydi?",
+      1
+    ],
+    [
+      "Telefon uzun değil midir?",
+      1
+    ],
+    [
+      "The film is not hot, is it?",
+      1
+    ],
+    [
+      "Telefon uygun olabilir mi?",
+      2
+    ],
+    [
+      "how is the book?",
+      2
+    ],
+    [
+      "Kapı yeni değil mi ki?",
+      1
+    ],
+    [
+      "Klasör hazır mı?",
+      0
+    ],
+    [
+      "Is 14/7 equal to 0?",
+      1
+    ],
+    [
+      "Toplantı mümkün değil miydi?",
+      1
+    ],
+    [
+      "Bu oyun hazır değil mu?",
+      1
+    ],
+    [
+      "Renk neden böyle?",
+      2
+    ],
+    [
+      "Is 9-1 equal to 8?",
+      0
+    ],
+    [
+      "Bu model mü değil",
+      1
+    ],
+    [
+      "Yemek mutlu olmayabilir mi?",
+      2
+    ],
+    [
+      "8/2 = 3 mıydı?",
+      1
+    ],
+    [
+      "FATURA HAZIR MI?",
+      0
+    ],
+    [
+      "Yemek açık değil mi ki?",
+      1
+    ],
+    [
+      "Siz reddettim mı?",
+      1
+    ],
+    [
+      "2*3 = 7 müydü?",
+      1
+    ],
+    [
+      "The test is heavy, isn't it?",
+      0
+    ],
+    [
+      "Yol açık mü?",
+      0
+    ],
+    [
+      "Is 4*1 equal to 4?",
+      0
+    ],
+    [
+      "Bilgisayar uygun olabilir mi?",
+      2
+    ],
+    [
+      "Kesınlıkle hayır",
+      1
+    ],
+    [
+      "Is the microphone ready?",
+      0
+    ],
+    [
+      "Bu yemek mı değil",
+      1
+    ],
+    [
+      "Bilgisayar mümkün olmayabilir mi?",
+      2
+    ],
+    [
+      "Kapı açık miydi?",
+      0
+    ],
+    [
+      "The film is not useful, is it?",
+      1
+    ],
+    [
+      "Bu şarkı nerede?",
+      2
+    ],
+    [
+      "EVET KATILIYORUM",
+      0
+    ],
+    [
+      "Bu proje ne?",
+      2
+    ],
+    [
+      "Bu hafif mı?",
+      1
+    ],
+    [
+      "Telefon bitti değil mi ki?",
+      1
+    ],
+    [
+      "Güneş bir gezegen mi?",
+      1
+    ],
+    [
+      "Sen okumuyor musun?",
+      1
+    ],
+    [
+      "Is 12-2 equal to 11?",
+      1
+    ],
+    [
+      "Biz bitiyor muyuz?",
+      0
+    ],
+    [
+      "Bilgisayar uzun olmayabilir mi?",
+      2
+    ],
+    [
+      "Bu kirli müydü?",
+      1
+    ],
+    [
+      "bad",
+      1
+    ],
+    [
+      "O uygun mudur?",
+      0
+    ],
+    [
+      "Oyun kaç tane?",
+      2
+    ],
+    [
+      "Bu küçük mı?",
+      1
+    ],
+    [
+      "Bu uzun değil mı?",
+      1
+    ],
+    [
+      "Bu gerçekten önemli mü?",
+      0
+    ],
+    [
+      "Film dolu değil mi ki?",
+      1
+    ],
+    [
+      "Bu zararlı miydi?",
+      1
+    ],
+    [
+      "Bu oyun Araştırmam lazım",
+      2
+    ],
+    [
+      "Bu proje değil miydi?",
+      1
+    ],
+    [
+      "Hava faydalı değil mi ya?",
+      1
+    ],
+    [
+      "Mikrofon ne zaman hazır olacak?",
+      2
+    ],
+    [
+      "Hard to say",
+      2
+    ],
+    [
+      "Bu sıcak değil midir?",
+      1
+    ],
+    [
+      "Yarın hazır mudur?",
+      0
+    ],
+    [
+      "Bu tarih gönderilmedi mü?",
+      1
+    ],
+    [
+      "O müsaitim miydi?",
+      0
+    ],
+    [
+      "Bugün sınav kolay mü?",
+      0
+    ],
+    [
+      "Bugün yemek taze mi?",
+      0
+    ],
+    [
+      "Sevmiyor musun?",
+      1
+    ],
+    [
+      "i'm out",
+      1
+    ],
+    [
+      "What is your hobby?",
+      2
+    ],
+    [
+      "how is the topic?",
+      2
+    ],
+    [
+      "Which country is better?",
+      2
+    ],
+    [
+      "Do fish not breathe with gills?",
+      1
+    ],
+    [
+      "Sen öğrenci değil müydü?",
+      1
+    ],
+    [
+      "Kamera nerede?",
+      2
+    ],
+    [
+      "1+1 3 mıydı?",
+      1
+    ],
+    [
+      "Bu klasör nerede?",
+      2
+    ],
+    [
+      "8-2 5 mu?",
+      1
+    ],
+    [
+      "What is the address?",
+      2
+    ],
+    [
+      "depends",
+      2
+    ],
+    [
+      "honestly unsure",
+      2
+    ],
+    [
+      "Is 5*7 equal to 38?",
+      1
+    ],
+    [
+      "Sınav hiç erken değil mi?",
+      1
+    ],
+    [
+      "Bu gerçekten yakın muydu?",
+      0
+    ],
+    [
+      "The weather is light, isn't it?",
+      1
+    ],
+    [
+      "Siz katılıyorum müdür?",
+      0
+    ],
+    [
+      "Bu hedef ne zaman gelecek?",
+      2
+    ],
+    [
+      "Bu hiç acil değil mı?",
+      1
+    ],
+    [
+      "Hava zor mu?",
+      0
+    ],
+    [
+      "The water is non-urgent, isn't it?",
+      1
+    ],
+    [
+      "Fikrim yok",
+      2
+    ],
+    [
+      "Toplantı güvenli mi?",
+      0
+    ],
+    [
+      "2*3 = 7 mu?",
+      1
+    ],
+    [
+      "Yemek imkansız değil mi?",
+      1
+    ],
+    [
+      "Kedin var mı?",
+      0
+    ],
+    [
+      "Yemek ne kadar?",
+      2
+    ],
+    [
+      "100/10 = 10 midir?",
+      0
+    ],
+    [
+      "O gerçekten anlamıyor mu?",
+      1
+    ],
+    [
+      "O olmadı müdür?",
+      1
+    ],
+    [
+      "Bu mümkün değil mıdır?",
+      1
+    ],
+    [
+      "O gerçekten kaybedemiyor mu?",
+      1
+    ],
+    [
+      "Bu gerçekten uygun müydü?",
+      0
+    ],
+    [
+      "Whose exam is this?",
+      2
+    ],
+    [
+      "Telefon uzak mı?",
+      1
+    ],
+    [
+      "Might it be healthy?",
+      2
+    ],
+    [
+      "Kapı gereksiz değil mi?",
+      1
+    ],
+    [
+      "Bu hiç güvenli değil mi?",
+      1
+    ],
+    [
+      "Isn't this hot?",
+      1
+    ],
+    [
+      "Bilgisayar yakın değil mi ki?",
+      1
+    ],
+    [
+      "Kedin varmı?",
+      0
+    ],
+    [
+      "Araban yokmu?",
+      1
+    ],
+    [
+      "Did the new task arrive?",
+      0
+    ],
+    [
+      "Might it be possible?",
+      2
+    ],
+    [
+      "Kabul ediyormusun?",
+      0
+    ],
+    [
+      "The door is not hot, is it?",
+      1
+    ],
+    [
+      "Sevmiyormusun?",
+      1
+    ],
+    [
+      "Bu gereksiz mu?",
+      1
+    ],
+    [
+      "What is your favorite brand?",
+      2
+    ],
+    [
+      "Bu dosya gönderilmedi mi?",
+      1
+    ],
+    [
+      "When does the food change?",
+      2
+    ],
+    [
+      "Hava sıcak değil midir?",
+      1
+    ],
+    [
+      "Siz uygun değil mıydı?",
+      1
+    ],
+    [
+      "Kahvaltı yapmadınmı?",
+      1
+    ],
+    [
+      "Siz istemiyor musunuz?",
+      1
+    ],
+    [
+      "Siz yemiyor musunuz?",
+      1
+    ],
+    [
+      "Is snow white?",
+      0
+    ],
+    [
+      "Hava mutlu olmayabilir mi?",
+      2
+    ],
+    [
+      "Film kapalı mı?",
+      1
+    ],
+    [
+      "Bilgisayar mümkün değil midir?",
+      1
+    ],
+    [
+      "Hava bugün güzeldi.",
+      2
+    ],
+    [
+      "Bu pahalı midir?",
+      1
+    ],
+    [
+      "Which file is better?",
+      2
+    ],
+    [
+      "Bu şehir geçersiz miydi?",
+      1
+    ],
+    [
+      "Yemek hazır değil mi?",
+      1
+    ],
+    [
+      "8/2 = 4 mıdır?",
+      0
+    ],
+    [
+      "Biz kaydettim mıydı?",
+      0
+    ],
+    [
+      "Bu model Belli değil",
+      2
+    ],
+    [
+      "Bu tamam mıdır?",
+      0
+    ],
+    [
+      "Is the folder not ready?",
+      1
+    ],
+    [
+      "O hala öğrenemiyor mu?",
+      1
+    ],
+    [
+      "negative fam",
+      1
+    ],
+    [
+      "Kulaklık kime ait?",
+      2
+    ],
+    [
+      "Bu güvenli değil mıdır?",
+      1
+    ],
+    [
+      "Bu adres hangisi?",
+      2
+    ],
+    [
+      "Bilgisayar yanlış mı?",
+      1
+    ],
+    [
+      "Araba tekerleklı mıdır?",
+      0
+    ],
+    [
+      "Bu süre kime ait?",
+      2
+    ],
+    [
+      "Bu ucuz degil mi?",
+      1
+    ],
+    [
+      "Okay, we'll handle it",
+      0
+    ],
+    [
+      "Yemek emin değil miydi?",
+      1
+    ],
+    [
+      "Film yakın değil mi ki?",
+      1
+    ],
+    [
+      "Toplantı nerede?",
+      2
+    ],
+    [
+      "Ücretlimi?",
+      0
+    ],
+    [
+      "Rota nerede?",
+      2
+    ],
+    [
+      "Yeni bildirim geldi mi?",
+      0
+    ],
+    [
+      "Bu bilmiyorum mudur?",
+      1
+    ],
+    [
+      "Why is this screen like that?",
+      2
+    ],
+    [
+      "Bu hafif mudur?",
+      1
+    ],
+    [
+      "Bu sağlıklı değil mudur?",
+      1
+    ],
+    [
+      "Hangı fılmı ızledın?",
+      2
+    ],
+    [
+      "Siz bitirdim mu?",
+      0
+    ],
+    [
+      "Toplantı hiç mutlu değil mi?",
+      1
+    ],
+    [
+      "Bugün çay hazır mü?",
+      0
+    ],
+    [
+      "When does the lesson change?",
+      2
+    ],
+    [
+      "Bu içecek yok mıydı?",
+      1
+    ],
+    [
+      "Biz kaydetmedim müdür?",
+      1
+    ],
+    [
+      "Bana uymuyor",
+      1
+    ],
+    [
+      "DONDURUCU SOĞUK MUDUR?",
+      0
+    ],
+    [
+      "3*4 = 12 mı?",
+      0
+    ],
+    [
+      "Hava gereksiz mi?",
+      1
+    ],
+    [
+      "Bu aktif mıdır?",
+      0
+    ],
+    [
+      "Siz izliyor musunuz?",
+      0
+    ],
+    [
+      "Bu gerçekten önemli mıydı?",
+      0
+    ],
+    [
+      "Telefon hiç büyük değil mi?",
+      1
+    ],
+    [
+      "The food is correct, isn't it?",
+      0
+    ],
+    [
+      "Sen hazırladım müydü?",
+      0
+    ],
+    [
+      "Rezervasyon neden böyle?",
+      2
+    ],
+    [
+      "Kapı uygun değil mi ya?",
+      1
+    ],
+    [
+      "Sınav zor değil miydi?",
+      1
+    ],
+    [
+      "Pek degil",
+      1
+    ],
+    [
+      "2*2 = 4 midir?",
+      0
+    ],
+    [
+      "ask someone else",
+      2
+    ],
+    [
+      "Bu önemli mudur?",
+      0
+    ],
+    [
+      "Yemek doğru değil miydi?",
+      1
+    ],
+    [
+      "The door is important, isn't it?",
+      0
+    ],
+    [
+      "Tren hazır mı?",
+      0
+    ],
+    [
+      "Sen var mıydı?",
+      0
+    ],
+    [
+      "Hava açık mı?",
+      0
+    ],
+    [
+      "The water is correct, isn't it?",
+      0
+    ],
+    [
+      "How many appointments are there?",
+      2
+    ],
+    [
+      "Which system is best?",
+      2
+    ],
+    [
+      "O gerçekten unutamıyor mu?",
+      1
+    ],
+    [
+      "Klasör nasıl çalışır?",
+      2
+    ],
+    [
+      "Çalışmıyormusun?",
+      1
+    ],
+    [
+      "Bu yavaş mıdır?",
+      1
+    ],
+    [
+      "3*4 11 mı?",
+      1
+    ],
+    [
+      "Bu hazırladım mıydı?",
+      0
+    ],
+    [
+      "Telefon faydalı mı?",
+      0
+    ],
+    [
+      "Profil hazır mı?",
+      0
+    ],
+    [
+      "Bu hiç gerekli değil müydü?",
+      1
+    ],
+    [
+      "im out",
+      1
+    ],
+    [
+      "Rapor bitmedi mi?",
+      1
+    ],
+    [
+      "Sınav ucuz değil midir?",
+      1
+    ],
+    [
+      "Where is the mouse?",
+      2
+    ],
+    [
+      "Bu model geçersiz muydu?",
+      1
+    ],
+    [
+      "Hi",
+      2
+    ],
+    [
+      "Siz unutuyor musunuz?",
+      0
+    ],
+    [
+      "Yemek mutlu değil miydi?",
+      1
+    ],
+    [
+      "Telefon önemsiz değil mi?",
+      1
+    ],
+    [
+      "Film hızlı değil midir?",
+      1
+    ],
+    [
+      "The film is easy, isn't it?",
+      1
+    ],
+    [
+      "Yedek kaç tane?",
+      2
+    ],
+    [
+      "12+9 = 21 muydu?",
+      0
+    ],
+    [
+      "Kapı hiç sağlıklı değil mi?",
+      1
+    ],
+    [
+      "Bu hiç yeni değil mi?",
+      1
+    ],
+    [
+      "İngilizce konuşmuyormusun?",
+      1
+    ],
+    [
+      "Bu aktif mi?",
+      0
+    ],
+    [
+      "How many flights are there?",
+      2
+    ],
+    [
+      "10-3 = 6 müydü?",
+      1
+    ],
+    [
+      "Is 10-9 equal to 1?",
+      0
+    ],
+    [
+      "Bilgisayar lezzetli mi ya?",
+      0
+    ],
+    [
+      "not my thing",
+      1
+    ],
+    [
+      "Bu sıcak değil mü?",
+      1
+    ],
+    [
+      "Is 7*8 equal to 57?",
+      1
+    ],
+    [
+      "Bu hiç mümkün değil miydi?",
+      1
+    ],
+    [
+      "Bu kargo neden böyle?",
+      2
+    ],
+    [
+      "how many is the rule?",
+      2
+    ],
+    [
+      "Won't you help?",
+      1
+    ],
+    [
+      "O hala onaylamıyor mu?",
+      1
+    ],
+    [
+      "Butcen ne kadar?",
+      2
+    ],
+    [
+      "Bu hiç lezzetli değil mi?",
+      1
+    ],
+    [
+      "The weather is not necessary, is it?",
+      1
+    ],
+    [
+      "olur ya kanka",
+      0
+    ],
+    [
+      "Ankara Türkiye'nin başkenti değil mi?",
+      1
+    ],
+    [
+      "Eczane hakkında ne düşünüyorsun?",
+      2
+    ],
+    [
+      "yes and no at once",
+      2
+    ],
+    [
+      "Telefon acil değil mi ki?",
+      1
+    ],
+    [
+      "Is this long?",
+      0
+    ],
+    [
+      "What do you think about the connection?",
+      2
+    ],
+    [
+      "Is the account working?",
+      0
+    ],
+    [
+      "Toplantı geç değil mi?",
+      1
+    ],
+    [
+      "Hava hiç hazır değil mi?",
+      1
+    ],
+    [
+      "8/2 4 mı?",
+      0
+    ],
+    [
+      "8+10 = 19?",
+      1
+    ],
+    [
+      "Yemek hiç mutlu değil mi?",
+      1
+    ],
+    [
+      "Yeni dosya geldi mi?",
+      0
+    ],
+    [
+      "Is the light not on?",
+      1
+    ],
+    [
+      "Kapı önemli mi?",
+      0
+    ],
+    [
+      "How is the new model?",
+      2
+    ],
+    [
+      "The film is ugly, isn't it?",
+      1
+    ],
+    [
+      "Bu saat yok mu",
+      1
+    ],
+    [
+      "Hayır",
+      1
+    ],
+    [
+      "Kar beyazmıdır?",
+      0
+    ],
+    [
+      "Sınav acil değil midir?",
+      1
+    ],
+    [
+      "Bu proje boş mu?",
+      1
+    ],
+    [
+      "değil ya",
+      1
+    ],
+    [
+      "Bu liste neden böyle?",
+      2
+    ],
+    [
+      "En iyi hava hangisi?",
+      2
+    ],
+    [
+      "5+5 = 11 midir?",
+      1
+    ],
+    [
+      "Bu mümkün mıdır?",
+      0
+    ],
+    [
+      "Kahve gerçekten sıcak mü?",
+      0
+    ],
+    [
+      "Hiç yok",
+      1
+    ],
+    [
+      "Bu önemli değilmi?",
+      1
+    ],
+    [
+      "Ödev çalışıyor mu?",
+      0
+    ],
+    [
+      "The test is expensive, isn't it?",
+      1
+    ],
+    [
+      "Biz açık mıdır?",
+      0
+    ],
+    [
+      "How many plans are there?",
+      2
+    ],
+    [
+      "Could it not be hot?",
+      1
+    ],
+    [
+      "Bu gerçekten ucuz midir?",
+      0
+    ],
+    [
+      "Bu acil mu?",
+      0
+    ],
+    [
+      "Film ucuz değil mi ya?",
+      1
+    ],
+    [
+      "Bu ucuz mıdır?",
+      0
+    ],
+    [
+      "Kapı yeni değil miydi?",
+      1
+    ],
+    [
+      "Yemek yakın değil miydi?",
+      1
+    ],
+    [
+      "The meeting is near, isn't it?",
+      0
+    ],
+    [
+      "Yeni su nasıl?",
+      2
+    ],
+    [
+      "The weather is fast, isn't it?",
+      0
+    ],
+    [
+      "Bu gerçekten yeni midir?",
+      0
+    ],
+    [
+      "36/3 = 11 mıdır?",
+      1
+    ],
+    [
+      "Film geç mi?",
+      1
+    ],
+    [
+      "Bu kitap senin değil mudur?",
+      1
+    ],
+    [
+      "Bu sağlıklı müdür?",
+      0
+    ],
+    [
+      "Film bitti mi ya?",
+      0
+    ],
+    [
+      "Bu hiç acil değil muydu?",
+      1
+    ],
+    [
+      "mümkün değil ki",
+      1
+    ],
+    [
+      "2*3 = 4 mıydı?",
+      1
+    ],
+    [
+      "Bilgisayar büyük değil mi ki?",
+      1
+    ],
+    [
+      "How is the new office?",
+      2
+    ],
+    [
+      "Yemek sağlıksız değil mi?",
+      1
+    ],
+    [
+      "Araban yok mu",
+      2
+    ],
+    [
+      "100/10 = 10 mu?",
+      0
+    ],
+    [
+      "Mağaza ne zaman hazır olacak?",
+      2
+    ],
+    [
+      "8-2 5 midir?",
+      1
+    ],
+    [
+      "The film is late, isn't it?",
+      1
+    ],
+    [
+      "Telefon zor değil miydi?",
+      1
+    ],
+    [
+      "Bu bitmedi mi?",
+      1
+    ],
+    [
+      "Zaman gosterecek",
+      2
+    ],
+    [
+      "Is 6+14 equal to 20?",
+      0
+    ],
+    [
+      "Belge nasıl çalışır?",
+      2
+    ],
+    [
+      "Is 1*2 equal to -1?",
+      1
+    ],
+    [
+      "Izlemiyor mu?",
+      1
+    ],
+    [
+      "Telefon hiç uygun değil mi?",
+      1
+    ],
+    [
+      "SIPARIŞ ONAYLANMADI MI?",
+      1
+    ],
+    [
+      "telefon değil mi?",
+      1
+    ],
+    [
+      "Bir saat yüz dakika mıdır?",
+      1
+    ],
+    [
+      "The water is impossible, isn't it?",
+      1
+    ],
+    [
+      "O gönderdim mi?",
+      0
+    ],
+    [
+      "81/9 = 9 mıydı?",
+      0
+    ],
+    [
+      "The water is suitable, isn't it?",
+      0
+    ],
+    [
+      "Whose payment is this?",
+      2
+    ],
+    [
+      "Hangı yoldan gıdelım?",
+      2
+    ],
+    [
+      "niye olmasın",
+      0
+    ],
+    [
+      "Bu uygun değil mü?",
+      1
+    ],
+    [
+      "Which traffic is best?",
+      2
+    ],
+    [
+      "O değil mıdır?",
+      1
+    ],
+    [
+      "Bilgisayar ağır değil mi ya?",
+      1
+    ],
+    [
+      "Bilgisayar zor değil mi ki?",
+      1
+    ],
+    [
+      "8/2 3 miydi?",
+      1
+    ],
+    [
+      "7+6 = 14 mu?",
+      1
+    ],
+    [
+      "Bu şehir mü değil",
+      1
+    ],
+    [
+      "Bu güvenli mi?",
+      0
+    ],
+    [
+      "Bu hızlı değil müydü?",
+      1
+    ],
+    [
+      "O kayıtlı muydu?",
+      0
+    ],
+    [
+      "O olmadı mudur?",
+      1
+    ],
+    [
+      "belli değil ya",
+      2
+    ],
+    [
+      "Bu lezzetsiz midir?",
+      1
+    ],
+    [
+      "Bu lezzetli mı?",
+      0
+    ],
+    [
+      "The test is not open, is it?",
+      1
+    ],
+    [
+      "Why is the site like this?",
+      2
+    ],
+    [
+      "Which plan is it?",
+      2
+    ],
+    [
+      "i'm torn",
+      2
+    ],
+    [
+      "Fatura hazır degil mi?",
+      1
+    ],
+    [
+      "Film hiç lezzetli değil mi?",
+      1
+    ],
+    [
+      "Bu marka ne işe yarar?",
+      2
+    ],
+    [
+      "2+3 = 5 mıydı?",
+      0
+    ],
+    [
+      "Bu klasör ne işe yarar?",
+      2
+    ],
+    [
+      "Definitely",
+      0
+    ],
+    [
+      "Did the new profile arrive?",
+      0
+    ],
+    [
+      "7*3 = 20 müdür?",
+      1
+    ],
+    [
+      "8/2 4 mıydı?",
+      0
+    ],
+    [
+      "The film is non-urgent, isn't it?",
+      1
+    ],
+    [
+      "Where is the presentation?",
+      2
+    ],
+    [
+      "Zamanın yok mu?",
+      1
+    ],
+    [
+      "Su -50 derecede kaynar mı?",
+      1
+    ],
+    [
+      "Para geçti mi?",
+      0
+    ],
+    [
+      "Bu süre bilinmiyor mıydı?",
+      1
+    ],
+    [
+      "who is the file?",
+      2
+    ],
+    [
+      "Sınav uygun değil mi ya?",
+      1
+    ],
+    [
+      "Bu hiç ağır değil miydi?",
+      1
+    ],
+    [
+      "Is it not important?",
+      1
+    ],
+    [
+      "En iyi oda hangisi?",
+      2
+    ],
+    [
+      "Film mümkün olamaz mı?",
+      1
+    ],
+    [
+      "Restoran çalışıyor mu?",
+      0
+    ],
+    [
+      "bet on it",
+      0
+    ],
+    [
+      "Whose file is this?",
+      2
+    ],
+    [
+      "Bu hiç hızlı değil muydu?",
+      1
+    ],
+    [
+      "Sen cidden duymuyor musun?",
+      1
+    ],
+    [
+      "Is this unsaved?",
+      1
+    ],
+    [
+      "Görüntü gerçekten keskin mü?",
+      0
+    ],
+    [
+      "Yemek hızlı olabilir mi?",
+      2
+    ],
+    [
+      "Ödeme kaç tane?",
+      2
+    ],
+    [
+      "Evet oyle",
+      0
+    ],
+    [
+      "Su gerçekten soğuk mü?",
+      0
+    ],
+    [
+      "Sınav imkansız değil mi?",
+      1
+    ],
+    [
+      "Did the new keyboard arrive?",
+      0
+    ],
+    [
+      "O kaydetmedim mü?",
+      1
+    ],
+    [
+      "Hava güzel değil müdür?",
+      1
+    ],
+    [
+      "Sen göndermiyor musun?",
+      1
+    ],
+    [
+      "5+5 11 muydu?",
+      1
+    ],
+    [
+      "The door is beautiful, isn't it?",
+      0
+    ],
+    [
+      "Telefon lezzetli mi ya?",
+      0
+    ],
+    [
+      "Kapı pasif mi?",
+      1
+    ],
+    [
+      "Biz anladım mıydı?",
+      0
+    ],
+    [
+      "Bu dosya kapalı muydu?",
+      1
+    ],
+    [
+      "Which movie is it?",
+      2
+    ],
+    [
+      "O uyuyor mu?",
+      0
+    ],
+    [
+      "Film aktif değil midir?",
+      1
+    ],
+    [
+      "Is the room really bright?",
+      0
+    ],
+    [
+      "O hazır değil mıydı?",
+      1
+    ],
+    [
+      "Bilgisayar hızlı değil miydi?",
+      1
+    ],
+    [
+      "Sen kapalı mısın?",
+      1
+    ],
+    [
+      "Baglantı kurulmadı mı?",
+      1
+    ],
+    [
+      "Does the Moon go around the Earth?",
+      0
+    ],
+    [
+      "nope nope",
+      1
+    ],
+    [
+      "Bu sonuç yok mı?",
+      1
+    ],
+    [
+      "Do fish live in oceans?",
+      0
+    ],
+    [
+      "Bu gerçekten doğru mıydı?",
+      0
+    ],
+    [
+      "Su yüz derecede donarmı?",
+      1
+    ],
+    [
+      "En sevdiğin tarih hangisi?",
+      2
+    ],
+    [
+      "Bu ucuz mu?",
+      0
+    ],
+    [
+      "Yemek lezzetsiz mi?",
       1
     ],
     [
@@ -4753,12 +2857,2716 @@
       2
     ],
     [
+      "Kontrol etmelıyım",
+      2
+    ],
+    [
+      "Where is the password?",
+      2
+    ],
+    [
+      "Bilgisayar emin değil mi ki?",
+      1
+    ],
+    [
+      "Bu hiç sağlıklı değil mi?",
+      1
+    ],
+    [
+      "Which appointment is best?",
+      2
+    ],
+    [
+      "Bu hazır midir?",
+      0
+    ],
+    [
+      "Lamba yanık değil mi",
+      2
+    ],
+    [
+      "Toplantı faydalı değil miydi?",
+      1
+    ],
+    [
+      "Toplantı bitti değil midir?",
+      1
+    ],
+    [
+      "The film is not active, is it?",
+      1
+    ],
+    [
+      "Evet, elbette",
+      0
+    ],
+    [
+      "Rezervasyon nasıl çalışır?",
+      2
+    ],
+    [
+      "Dizi ne zaman hazır olacak?",
+      2
+    ],
+    [
+      "O uygun değil mudur?",
+      1
+    ],
+    [
+      "Is the headset ready?",
+      0
+    ],
+    [
+      "Which project do we need?",
+      2
+    ],
+    [
+      "Did you finish your homework?",
+      0
+    ],
+    [
+      "I have no idea",
+      2
+    ],
+    [
+      "SU 10 DERECEDE KAYNAR MI?",
+      1
+    ],
+    [
+      "Whose ticket is this?",
+      2
+    ],
+    [
+      "Bu gereksiz midir?",
+      1
+    ],
+    [
+      "Bir saat yüz dakika mı?",
+      1
+    ],
+    [
+      "Bugün rezervasyon aktif mü?",
+      0
+    ],
+    [
+      "Which one do you prefer?",
+      2
+    ],
+    [
+      "Bu gerçekten uzun muydu?",
+      0
+    ],
+    [
+      "Veritabanı bağlı mı?",
+      0
+    ],
+    [
+      "Bu gerçekten erken muydu?",
+      0
+    ],
+    [
+      "How does the train work?",
+      2
+    ],
+    [
+      "Kapı mümkün olamaz mı?",
+      1
+    ],
+    [
+      "Kargo ne zaman hazır olacak?",
+      2
+    ],
+    [
+      "Bugün trafik rahat mü?",
+      0
+    ],
+    [
+      "Bilgisayar bitti mi?",
+      0
+    ],
+    [
+      "Bu hızlı mi?",
+      0
+    ],
+    [
+      "Bilgisayar yeni değil miydi?",
+      1
+    ],
+    [
+      "Yemek ucuz olmayabilir mi?",
+      2
+    ],
+    [
+      "The computer is cheap, isn't it?",
+      0
+    ],
+    [
+      "What is your favorite date?",
+      2
+    ],
+    [
+      "En iyi trafik hangisi?",
+      2
+    ],
+    [
+      "Ses neden böyle?",
+      2
+    ],
+    [
+      "marka yok mu?",
+      1
+    ],
+    [
+      "Is this done?",
+      0
+    ],
+    [
+      "Toplantı hazır değil mu?",
+      1
+    ],
+    [
+      "Toplantı güzel olmayabilir mi?",
+      2
+    ],
+    [
+      "Sınav yakın değil miydi?",
+      1
+    ],
+    [
+      "Film aktif değil mi?",
+      1
+    ],
+    [
+      "Sen emin mısın?",
+      0
+    ],
+    [
+      "Toplantı sıcak olamaz mı?",
+      1
+    ],
+    [
+      "Sınav hazır mı ya?",
+      0
+    ],
+    [
+      "nice thanks",
+      2
+    ],
+    [
+      "Bu doğru değil mıdır?",
+      1
+    ],
+    [
+      "ülke mi değil",
+      1
+    ],
+    [
+      "Bu gerçekten mümkün müdür?",
+      0
+    ],
+    [
+      "Sen hala hazırlamıyor musun?",
+      1
+    ],
+    [
+      "The door is useful, isn't it?",
+      0
+    ],
+    [
+      "Sınav aktif olamaz mı?",
+      1
+    ],
+    [
+      "Sınav zararlı değil mi?",
+      1
+    ],
+    [
+      "Geliyorum",
+      0
+    ],
+    [
+      "Bu gerçekten açık mı?",
+      0
+    ],
+    [
+      "Did the new headset arrive?",
+      0
+    ],
+    [
+      "Film güvenli mi?",
+      0
+    ],
+    [
+      "Telefon sağlıksız mı?",
+      1
+    ],
+    [
+      "Hava mümkün olabilir mi?",
+      2
+    ],
+    [
+      "O uygun mü?",
+      0
+    ],
+    [
+      "Telefon acil olamaz mı?",
+      1
+    ],
+    [
+      "Telefon önemli mi ya?",
+      0
+    ],
+    [
+      "Bu katılıyorum mi?",
+      0
+    ],
+    [
+      "Bu gerçekten dolu miydi?",
+      0
+    ],
+    [
+      "Does a day have 12 hours?",
+      1
+    ],
+    [
+      "Kamera kaç tane?",
+      2
+    ],
+    [
+      "Sen yemiyor musun?",
+      1
+    ],
+    [
+      "could go either way",
+      2
+    ],
+    [
+      "Yarın anlamadım müydü?",
+      1
+    ],
+    [
+      "Which price is best?",
+      2
+    ],
+    [
+      "Siz konuşmuyor musunuz?",
+      1
+    ],
+    [
+      "How much is the solution?",
+      2
+    ],
+    [
+      "Bu konu Kontrol etmeliyim",
+      2
+    ],
+    [
+      "Bilgisayar açık olmayabilir mi?",
+      2
+    ],
+    [
+      "Bu dogru degil mi?",
+      1
+    ],
+    [
+      "Is the city not ready?",
+      1
+    ],
+    [
+      "Bu gerçekten açık mıdır?",
+      0
+    ],
+    [
+      "Bu gerçekten dolu midir?",
+      0
+    ],
+    [
+      "How many children do you have?",
+      2
+    ],
+    [
+      "Fatura kaç tane?",
+      2
+    ],
+    [
+      "2*2 = 4 mi?",
+      0
+    ],
+    [
+      "Why is this keyboard like that?",
+      2
+    ],
+    [
+      "Bugün sürüm kararlı mı?",
+      0
+    ],
+    [
+      "Whose song is this?",
+      2
+    ],
+    [
+      "ZAMANIN VAR MI?",
+      0
+    ],
+    [
+      "Hava yeni olamaz mı?",
+      1
+    ],
+    [
+      "great thanks",
+      2
+    ],
+    [
+      "Dosya kime ait?",
+      2
+    ],
+    [
+      "Uygun",
+      0
+    ],
+    [
+      "12-2 = 10 mudur?",
+      0
+    ],
+    [
+      "Bu faydalı değil müdür?",
+      1
+    ],
+    [
+      "how many is the plan?",
+      2
+    ],
+    [
+      "Do you not have a phone?",
+      1
+    ],
+    [
+      "Bu gerçekten ucuz miydi?",
+      0
+    ],
+    [
+      "Film aktif olmayabilir mi?",
+      2
+    ],
+    [
+      "Fatura nasıl çalışır?",
+      2
+    ],
+    [
+      "Bu hiç sağlıklı değil mı?",
+      1
+    ],
+    [
+      "Is this not fast?",
+      1
+    ],
+    [
+      "Why is the movie like this?",
+      2
+    ],
+    [
+      "Yemek kayıtlı değil miydi?",
+      1
+    ],
+    [
+      "i'll check",
+      2
+    ],
+    [
+      "Biz olmadı muydu?",
+      1
+    ],
+    [
+      "Hayır, istemiyorum",
+      1
+    ],
+    [
+      "Film önemli değil mi ya?",
+      1
+    ],
+    [
+      "Hastane çalışıyor mu?",
+      0
+    ],
+    [
+      "Bu yeni değil miydi?",
+      1
+    ],
+    [
+      "Biz istiyor muyuz?",
+      0
+    ],
+    [
+      "100/10 = 10 müydü?",
+      0
+    ],
+    [
+      "How can we fix this?",
+      2
+    ],
+    [
+      "Bu içecek yanlış miydi?",
+      1
+    ],
+    [
+      "Hava acil olmayabilir mi?",
+      2
+    ],
+    [
+      "Kapı zor olamaz mı?",
+      1
+    ],
+    [
+      "for real",
+      0
+    ],
+    [
+      "When does the release change?",
+      2
+    ],
+    [
+      "2+3 = 6 mı?",
+      1
+    ],
+    [
+      "Bu büyük değil mudur?",
+      1
+    ],
+    [
+      "10/2 5 müydü?",
+      0
+    ],
+    [
+      "Film uygunsuz değil mi?",
+      1
+    ],
+    [
+      "iffy",
+      2
+    ],
+    [
+      "Sınav hafif değil mi?",
+      1
+    ],
+    [
+      "Bilgisayar yakın olamaz mı?",
+      1
+    ],
+    [
+      "Bu lezzetli müydü?",
+      0
+    ],
+    [
+      "Film güncel mi?",
+      0
+    ],
+    [
+      "Kapı büyük değil midir?",
+      1
+    ],
+    [
+      "Kapı yakın değil mi ki?",
+      1
+    ],
+    [
+      "The test is passive, isn't it?",
+      1
+    ],
+    [
+      "Kapı zor değil mi ya?",
+      1
+    ],
+    [
+      "Isnt that wrong?",
+      1
+    ],
+    [
+      "The computer is late, isn't it?",
+      1
+    ],
+    [
+      "Bu zor değil mıdır?",
+      1
+    ],
+    [
+      "Is this not full?",
+      1
+    ],
+    [
+      "Hesap çalışıyor mu?",
+      0
+    ],
+    [
+      "Toplantı uzun olabilir mi?",
+      2
+    ],
+    [
+      "did the payment go through?",
+      0
+    ],
+    [
+      "2-3 1 müdür?",
+      1
+    ],
+    [
+      "2-3 1 muydu?",
+      1
+    ],
+    [
+      "Film uygun değil mi ya?",
+      1
+    ],
+    [
+      "11+2 = 13?",
+      0
+    ],
+    [
+      "Bilgisayar uzun değil mi ki?",
+      1
+    ],
+    [
+      "Telefon emin değil miydi?",
+      1
+    ],
+    [
+      "2*3 4 mi?",
+      1
+    ],
+    [
+      "Toplantı yeni olabilir mi?",
+      2
+    ],
+    [
+      "Bu proje değil mi?",
+      1
+    ],
+    [
+      "Bu hiç aktif değil mı?",
+      1
+    ],
+    [
+      "Hastane nerede?",
+      2
+    ],
+    [
+      "Ben onaylıyor muyum?",
+      0
+    ],
+    [
+      "renk yok mu?",
+      1
+    ],
+    [
+      "Bu proje değil mi",
+      1
+    ],
+    [
+      "Bu adres Belli değil",
+      2
+    ],
+    [
+      "maybe not",
+      1
+    ],
+    [
+      "Sen onayladım muydu?",
+      0
+    ],
+    [
+      "i'm down",
+      0
+    ],
+    [
+      "Is the Sun a planet?",
+      1
+    ],
+    [
+      "Kapı bitti olabilir mi?",
+      2
+    ],
+    [
+      "Hava uzun olmayabilir mi?",
+      2
+    ],
+    [
+      "Sınav doğru olamaz mı?",
+      1
+    ],
+    [
+      "Bu gerçekten faydalı mıdır?",
+      0
+    ],
+    [
+      "Sen gerçekten öğrenemiyor musun?",
+      1
+    ],
+    [
+      "When will the route be ready?",
+      2
+    ],
+    [
+      "Hava yakın mı ya?",
+      0
+    ],
+    [
+      "Hava sıcak olmayabilir mi?",
+      2
+    ],
+    [
+      "Bu neye benzer?",
+      2
+    ],
+    [
+      "süre mü değil",
+      1
+    ],
+    [
+      "Telefon hazır değil mi?",
+      1
+    ],
+    [
+      "Bu açık değil muydu?",
+      1
+    ],
+    [
+      "Bilgisayar yanlış değil mi?",
+      1
+    ],
+    [
+      "Meslegin ne?",
+      2
+    ],
+    [
+      "Bu hiç acil değil müydü?",
+      1
+    ],
+    [
+      "Would you like some tea?",
+      0
+    ],
+    [
+      "The meeting is late, isn't it?",
+      1
+    ],
+    [
+      "The door is new, isn't it?",
+      0
+    ],
+    [
+      "How does the store work?",
+      2
+    ],
+    [
+      "Kapı ağır değil midir?",
+      1
+    ],
+    [
+      "Whose flight is this?",
+      2
+    ],
+    [
+      "Yeni ödeme geldi mi?",
+      0
+    ],
+    [
+      "Bilgisayar sıcak olamaz mı?",
+      1
+    ],
+    [
+      "Bu proje kaç?",
+      2
+    ],
+    [
+      "Bu uzak mı?",
+      1
+    ],
+    [
+      "Where is the project?",
+      2
+    ],
+    [
+      "Why is this store like that?",
+      2
+    ],
+    [
+      "What is the weather in Istanbul right now?",
+      2
+    ],
+    [
+      "Yemek sağlıklı değil midir?",
+      1
+    ],
+    [
+      "Toplantı aktif değil mi ki?",
+      1
+    ],
+    [
+      "Bu mesaj neden böyle?",
+      2
+    ],
+    [
+      "Bu renk ne?",
+      2
+    ],
+    [
+      "Biz açık mı?",
+      0
+    ],
+    [
+      "Ben unutamıyor muyum?",
+      1
+    ],
+    [
+      "you decide",
+      2
+    ],
+    [
+      "süper",
+      0
+    ],
+    [
+      "Siz doğru mu?",
+      0
+    ],
+    [
+      "yok be",
+      1
+    ],
+    [
+      "Film hakkında ne düşünüyorsun?",
+      2
+    ],
+    [
+      "Hava temiz mi ya?",
+      0
+    ],
+    [
+      "Yeni kitap geldi mi?",
+      0
+    ],
+    [
+      "Sen hala unutamıyor musun?",
+      1
+    ],
+    [
+      "for sure man",
+      0
+    ],
+    [
+      "Toplantı hiç erken değil mi?",
+      1
+    ],
+    [
+      "O cidden kaybedemiyor mu?",
+      1
+    ],
+    [
+      "Sen hala duymuyor musun?",
+      1
+    ],
+    [
+      "Bu acil mi?",
+      0
+    ],
+    [
+      "Bu kitap senin değil mi?",
+      1
+    ],
+    [
+      "Toplantı büyük değil mi ki?",
+      1
+    ],
+    [
+      "The test is not suitable, is it?",
+      1
+    ],
+    [
+      "Bu şehir ne zaman gelecek?",
+      2
+    ],
+    [
+      "Hangi şehir daha iyi?",
+      2
+    ],
+    [
+      "Biz başlıyor muyuz?",
+      0
+    ],
+    [
+      "Kapı temiz değil mi?",
+      1
+    ],
+    [
+      "Uçak rötar yapar mı?",
+      2
+    ],
+    [
+      "Is 2*1 equal to 5?",
+      1
+    ],
+    [
+      "Toplantı lezzetli olamaz mı?",
+      1
+    ],
+    [
+      "i will look it up later",
+      2
+    ],
+    [
+      "Yetkin var mı?",
+      0
+    ],
+    [
+      "When does the traffic change?",
+      2
+    ],
+    [
+      "Bu pasif mi?",
+      1
+    ],
+    [
+      "KAÇ YAŞINDASIN?",
+      2
+    ],
+    [
+      "12+8 = 18 mudur?",
+      1
+    ],
+    [
+      "Biz buluşmuyor muyuz?",
+      1
+    ],
+    [
+      "Hava ağır değil midir?",
+      1
+    ],
+    [
+      "Kapı gerekli değil midir?",
+      1
+    ],
+    [
+      "No",
+      1
+    ],
+    [
+      "Which time is better?",
+      2
+    ],
+    [
+      "Video nasıl çalışır?",
+      2
+    ],
+    [
+      "Sınav aciliyet gerektirmeyen değil mi?",
+      1
+    ],
+    [
+      "Might it be important?",
+      2
+    ],
+    [
+      "Kapı temiz olamaz mı?",
+      1
+    ],
+    [
+      "2*3 = 7 müdür?",
+      1
+    ],
+    [
+      "Yemek hafif değil mi?",
+      1
+    ],
+    [
+      "Which discount is best?",
+      2
+    ],
+    [
+      "Bu kısa muydu?",
+      1
+    ],
+    [
+      "Sen var mi?",
+      0
+    ],
+    [
+      "Lamba yanik değil mi?",
+      1
+    ],
+    [
+      "Which game is best?",
+      2
+    ],
+    [
+      "The water is old, isn't it?",
+      1
+    ],
+    [
+      "8+10 = 18 mı?",
+      0
+    ],
+    [
+      "Thats it",
+      0
+    ],
+    [
+      "Sen tamam müydü?",
+      0
+    ],
+    [
+      "Bu yeni değilmi?",
+      1
+    ],
+    [
+      "Telefon hazır değil midir?",
+      1
+    ],
+    [
+      "How does the restaurant work?",
+      2
+    ],
+    [
+      "O cidden içmiyor mu?",
+      1
+    ],
+    [
+      "Hava güvenli olamaz mı?",
+      1
+    ],
+    [
+      "Kontrol edebilirmisin?",
+      2
+    ],
+    [
+      "What time is the match today?",
+      2
+    ],
+    [
+      "İstanbul Türkiye'demi?",
+      0
+    ],
+    [
+      "Bu gerçekten doğru mi?",
+      0
+    ],
+    [
+      "Sınav dolu olmayabilir mi?",
+      2
+    ],
+    [
+      "Bilgisayar acil olabilir mi?",
+      2
+    ],
+    [
+      "Bu gerekli değil mu?",
+      1
+    ],
+    [
+      "5+5 11 müdür?",
+      1
+    ],
+    [
+      "Siz dolu midir?",
+      0
+    ],
+    [
+      "Bu yemek yok mu?",
+      1
+    ],
+    [
+      "Bu hiç mümkün değil müdür?",
+      1
+    ],
+    [
+      "Toplantı hiç sağlıklı değil mi?",
+      1
+    ],
+    [
+      "3*4 12 mü?",
+      0
+    ],
+    [
+      "Bu bilinmiyor mu?",
+      1
+    ],
+    [
+      "Where is the series?",
+      2
+    ],
+    [
+      "Bilgisayar önemli değil midir?",
+      1
+    ],
+    [
+      "Kapı kolay değil mi?",
+      1
+    ],
+    [
+      "do spiders have six legs?",
+      1
+    ],
+    [
+      "O müsaitim mıdır?",
+      0
+    ],
+    [
+      "Are you not playing?",
+      1
+    ],
+    [
+      "Isn't it tasty?",
+      1
+    ],
+    [
+      "what's up",
+      2
+    ],
+    [
+      "Which series is better?",
+      2
+    ],
+    [
+      "Telefon yeni değil miydi?",
+      1
+    ],
+    [
+      "The test is healthy, isn't it?",
+      0
+    ],
+    [
+      "Bu erken değil müydü?",
+      1
+    ],
+    [
+      "Is the database working?",
+      0
+    ],
+    [
+      "Yemek dolu değil mi?",
+      1
+    ],
+    [
+      "Yemek ucuz mu ya?",
+      0
+    ],
+    [
+      "Sınav pasif değil mi?",
+      1
+    ],
+    [
+      "Bu yıl zam olur mu?",
+      2
+    ],
+    [
+      "12+2 = 14?",
+      0
+    ],
+    [
+      "O cidden kazanamıyor mu?",
+      1
+    ],
+    [
+      "Kapı önemli olabilir mi?",
+      2
+    ],
+    [
+      "İnternet çalışıyor mu?",
+      0
+    ],
+    [
+      "Lamba yanık mı?",
+      0
+    ],
+    [
+      "O cidden katılmıyor mu?",
+      1
+    ],
+    [
+      "Is the traffic really light?",
+      0
+    ],
+    [
+      "The weather is long, isn't it?",
+      0
+    ],
+    [
+      "Yemek sıcak değil midir?",
+      1
+    ],
+    [
+      "Bu hiç uygun değil mü?",
+      1
+    ],
+    [
+      "Yemek hiç kayıtlı değil mi?",
+      1
+    ],
+    [
+      "Film gerekli mi ya?",
+      0
+    ],
+    [
+      "Bu uzak müdür?",
+      1
+    ],
+    [
+      "Çay istemez misin?",
+      1
+    ],
+    [
+      "Bu zararlı müdür?",
+      1
+    ],
+    [
+      "Bu mümkün değil mı?",
+      1
+    ],
+    [
+      "O yiyor mu?",
+      0
+    ],
+    [
+      "Bize hangi şehir lazım?",
+      2
+    ],
+    [
+      "Bu uzak midir?",
+      1
+    ],
+    [
+      "edge case",
+      2
+    ],
+    [
+      "Bu temiz değil mü?",
+      1
+    ],
+    [
+      "What is this drink for?",
+      2
+    ],
+    [
+      "Belge hazır mı?",
+      0
+    ],
+    [
+      "EVET ÖYLE",
+      0
+    ],
+    [
+      "Toplantı büyük değil mi?",
+      1
+    ],
+    [
+      "Bir hafta yedi gün değil mi?",
+      1
+    ],
+    [
+      "HAYIR, KATILMIYORUM",
+      1
+    ],
+    [
+      "Which duration do we need?",
+      2
+    ],
+    [
+      "Did the new file arrive?",
+      0
+    ],
+    [
+      "Bu yemek nerede?",
+      2
+    ],
+    [
+      "Bu bitirdim mudur?",
+      0
+    ],
+    [
+      "Bu sebep ne zaman gelecek?",
+      2
+    ],
+    [
+      "Telefon emin olabilir mi?",
+      2
+    ],
+    [
+      "Bilgisayar hızlı olmayabilir mi?",
+      2
+    ],
+    [
+      "Sen bitmedi değil misin?",
+      0
+    ],
+    [
+      "Bugün otel temiz mü?",
+      0
+    ],
+    [
+      "2*3 = 5 mu?",
+      1
+    ],
+    [
+      "What is the expense?",
+      2
+    ],
+    [
+      "Sınav ne zaman değişir?",
+      2
+    ],
+    [
+      "Telefon ağır değil mi?",
+      1
+    ],
+    [
+      "Yarın biliyorum midir?",
+      0
+    ],
+    [
+      "En iyi yol hangisi?",
+      2
+    ],
+    [
+      "5+12 = 15?",
+      1
+    ],
+    [
+      "Bu yanlış müdür?",
+      1
+    ],
+    [
+      "Randevu nasıl çalışır?",
+      2
+    ],
+    [
+      "The computer is unhealthy, isn't it?",
+      1
+    ],
+    [
+      "Bu geç mi?",
+      1
+    ],
+    [
+      "5*7 = 35 müydü?",
+      0
+    ],
+    [
+      "The meeting is hot, isn't it?",
+      0
+    ],
+    [
+      "Is the food not ready?",
+      1
+    ],
+    [
+      "1+1 2 muydu?",
+      0
+    ],
+    [
+      "Kapı aktif mi ya?",
+      0
+    ],
+    [
+      "11-7 = 4 müdür?",
+      0
+    ],
+    [
+      "Yemek temiz değil mi?",
+      1
+    ],
+    [
+      "Beden neden böyle?",
+      2
+    ],
+    [
+      "Isn't this clean?",
+      1
+    ],
+    [
+      "Sen hazırmısın?",
+      0
+    ],
+    [
+      "Cam esnekmidir?",
+      1
+    ],
+    [
+      "Telefon temiz mi?",
+      0
+    ],
+    [
+      "Hava ağır değil miydi?",
+      1
+    ],
+    [
+      "2-3 2 mudur?",
+      1
+    ],
+    [
+      "Su 0 derecede katı hâle gelir mi?",
+      0
+    ],
+    [
+      "Biz beğeniyor muyuz?",
+      0
+    ],
+    [
+      "Is the exam ready?",
+      0
+    ],
+    [
+      "Toplantı emin değil midir?",
+      1
+    ],
+    [
+      "The film is not near, is it?",
+      1
+    ],
+    [
+      "Burası neresi?",
+      2
+    ],
+    [
+      "Bu hızlı değil mı?",
+      1
+    ],
+    [
+      "Is 30/10 equal to 3?",
+      0
+    ],
+    [
+      "The test is not beautiful, is it?",
+      1
+    ],
+    [
+      "BURASI NERESI?",
+      2
+    ],
+    [
+      "Certainly not",
+      1
+    ],
+    [
+      "Yeni yemek nasıl?",
+      2
+    ],
+    [
+      "The weather is unsuitable, isn't it?",
+      1
+    ],
+    [
+      "What is your favorite book?",
+      2
+    ],
+    [
+      "2-3 = 0 mi?",
+      1
+    ],
+    [
+      "7-2 4 mudur?",
+      1
+    ],
+    [
+      "Telefon aktif değil mi ki?",
+      1
+    ],
+    [
+      "Could it be tasty?",
+      2
+    ],
+    [
+      "The water is not tasty, is it?",
+      1
+    ],
+    [
+      "Sınav bitti mi?",
+      0
+    ],
+    [
+      "Bu hiç açık değil mıdır?",
+      1
+    ],
+    [
+      "Gelmedin mi?",
+      1
+    ],
+    [
+      "The water is useful, isn't it?",
+      0
+    ],
+    [
+      "Yemek uzun değil mi ya?",
+      1
+    ],
+    [
+      "Siz gönderilmedi miydi?",
+      1
+    ],
+    [
+      "Is this not sure?",
+      1
+    ],
+    [
+      "Bu kirli mıydı?",
+      1
+    ],
+    [
+      "O değil müydü?",
+      1
+    ],
+    [
+      "Bu hiç acil değil müdür?",
+      1
+    ],
+    [
+      "Proje neden böyle?",
+      2
+    ],
+    [
+      "Hava güzel mi?",
+      0
+    ],
+    [
+      "Are there seven days in a week?",
+      0
+    ],
+    [
+      "Toplantı uygunsuz değil mi?",
+      1
+    ],
+    [
+      "Bu ne ışe yarar?",
+      2
+    ],
+    [
+      "Bu erken mıydı?",
+      0
+    ],
+    [
+      "Hava hiç aktif değil mi?",
+      1
+    ],
+    [
+      "Bu adres ne zaman gelecek?",
+      2
+    ],
+    [
+      "Bu hiç temiz değil muydu?",
+      1
+    ],
+    [
+      "ŞARJIN VAR MI?",
+      0
+    ],
+    [
+      "Do birds have gills?",
+      1
+    ],
+    [
+      "Which lesson is best?",
+      2
+    ],
+    [
+      "Is it not heavy?",
+      1
+    ],
+    [
+      "Bilgisayar hiç kayıtlı değil mi?",
+      1
+    ],
+    [
+      "Yes, I completely agree",
+      0
+    ],
+    [
+      "Whose profile is this?",
+      2
+    ],
+    [
+      "Sen yapıyor musun?",
+      0
+    ],
+    [
+      "Hava önemli olabilir mi?",
+      2
+    ],
+    [
+      "Bilgisayar ucuz değil mi?",
+      1
+    ],
+    [
+      "Bu önemli değil müdür?",
+      1
+    ],
+    [
+      "What is the latest Python version?",
+      2
+    ],
+    [
+      "When will the headset be ready?",
+      2
+    ],
+    [
+      "2*2 = 4 mıydı?",
+      0
+    ],
+    [
+      "Telefon önemli değil mi?",
+      1
+    ],
+    [
+      "Is 60/6 equal to 10?",
+      0
+    ],
+    [
+      "Bu yoktu mudur?",
+      1
+    ],
+    [
+      "5-3 = 1 mıdır?",
+      1
+    ],
+    [
+      "Bu pasif mudur?",
+      1
+    ],
+    [
+      "Is 11+3 equal to 14?",
+      0
+    ],
+    [
+      "Biz bitirdim müydü?",
+      0
+    ],
+    [
+      "Konusmuyor musun?",
+      1
+    ],
+    [
+      "Film önemli değil miydi?",
+      1
+    ],
+    [
+      "Acaba Hazırlamıyor mu?",
+      2
+    ],
+    [
+      "Bu adres Kontrol etmeliyim",
+      2
+    ],
+    [
+      "Is this easy?",
+      0
+    ],
+    [
+      "Gece karanlıkmıdır?",
+      0
+    ],
+    [
+      "Whose video is this?",
+      2
+    ],
+    [
+      "Nereye gidiyorsun?",
+      2
+    ],
+    [
+      "Bır gün on ıkı saat mıdır?",
+      1
+    ],
+    [
+      "Dınlemıyor musun?",
+      1
+    ],
+    [
+      "Kapı acil değil miydi?",
+      1
+    ],
+    [
+      "Why is this folder like that?",
+      2
+    ],
+    [
+      "Is London in Germany?",
+      1
+    ],
+    [
+      "3*4 12 mıdır?",
+      0
+    ],
+    [
+      "How does the camera work?",
+      2
+    ],
+    [
+      "How is the new ticket?",
+      2
+    ],
+    [
+      "Evet, anladım",
+      0
+    ],
+    [
       "Kapı soğuk mu?",
       1
     ],
     [
-      "6*2 = 10 mü?",
+      "When will the country arrive?",
+      2
+    ],
+    [
+      "Hastane güncel mi?",
+      0
+    ],
+    [
+      "Did the new database arrive?",
+      0
+    ],
+    [
+      "harika",
+      0
+    ],
+    [
+      "Su ne kadar?",
+      2
+    ],
+    [
+      "Hava erken mi?",
+      0
+    ],
+    [
+      "Could it not be beautiful?",
       1
+    ],
+    [
+      "Yarın tamam midir?",
+      0
+    ],
+    [
+      "What do you think about the photo?",
+      2
+    ],
+    [
+      "Telefon aktif olabilir mi?",
+      2
+    ],
+    [
+      "DOSYAYI KAYDETMEDIN MI?",
+      1
+    ],
+    [
+      "Bu uygunsuz miydi?",
+      1
+    ],
+    [
+      "Sınav yakın değil midir?",
+      1
+    ],
+    [
+      "Acaba Bitirmiyor mu?",
+      2
+    ],
+    [
+      "Is today's booking active?",
+      0
+    ],
+    [
+      "Kapı uygun olabilir mi?",
+      2
+    ],
+    [
+      "Sınav uygun mu?",
+      0
+    ],
+    [
+      "The food is early, isn't it?",
+      0
+    ],
+    [
+      "Toplantı dolu değil miydi?",
+      1
+    ],
+    [
+      "2/2 = 1 mıydı?",
+      0
+    ],
+    [
+      "Sınav faydalı değil miydi?",
+      1
+    ],
+    [
+      "Bu hiç hızlı değil mıydı?",
+      1
+    ],
+    [
+      "Bu dosya kaç?",
+      2
+    ],
+    [
+      "Yemek temiz değil miydi?",
+      1
+    ],
+    [
+      "Hastane hazır mı?",
+      0
+    ],
+    [
+      "Biz hazır değil midir?",
+      1
+    ],
+    [
+      "Bunu nasil çözeriz?",
+      2
+    ],
+    [
+      "Is 8+7 equal to 15?",
+      0
+    ],
+    [
+      "Telefon mutlu değil mi?",
+      1
+    ],
+    [
+      "Toplantı güzel mi ya?",
+      0
+    ],
+    [
+      "Kapı yeni değil midir?",
+      1
+    ],
+    [
+      "Siz bilmiyorum mu?",
+      1
+    ],
+    [
+      "Siz göndermedim mu?",
+      1
+    ],
+    [
+      "Bu gerçekten mümkün mıdır?",
+      0
+    ],
+    [
+      "Balıklar okyanuslarda yaşar mı?",
+      0
+    ],
+    [
+      "Bilgisayar yeni değil mi?",
+      1
+    ],
+    [
+      "Uçak çalışıyor mu?",
+      0
+    ],
+    [
+      "Toplantı yakın olmayabilir mi?",
+      2
+    ],
+    [
+      "Toplantı hızlı değil midir?",
+      1
+    ],
+    [
+      "5-3 1 mu?",
+      1
+    ],
+    [
+      "How does the keyboard work?",
+      2
+    ],
+    [
+      "The weather is easy, isn't it?",
+      1
+    ],
+    [
+      "Bir dakika altmış saniye midir?",
+      0
+    ],
+    [
+      "İmkansız",
+      1
+    ],
+    [
+      "Bu uzun değil muydu?",
+      1
+    ],
+    [
+      "Telefon aktif olamaz mı?",
+      1
+    ],
+    [
+      "bence de",
+      0
+    ],
+    [
+      "Ne demek?",
+      2
+    ],
+    [
+      "Veritabanı baglı mı?",
+      0
+    ],
+    [
+      "Whose report is this?",
+      2
+    ],
+    [
+      "Oynamıyor musun?",
+      1
+    ],
+    [
+      "Biz öğrenemiyor muyuz?",
+      1
+    ],
+    [
+      "What is this song called?",
+      2
+    ],
+    [
+      "Yarın olmadı mü?",
+      1
+    ],
+    [
+      "Toplantı hızlı olmayabilir mi?",
+      2
+    ],
+    [
+      "Bu renk kim?",
+      2
+    ],
+    [
+      "Rapor neden böyle?",
+      2
+    ],
+    [
+      "Şarkı hazır mı?",
+      0
+    ],
+    [
+      "Biz hazırladım müdür?",
+      0
+    ],
+    [
+      "Bu klasör ne zaman gelecek?",
+      2
+    ],
+    [
+      "Sen müsait değilim mıydı?",
+      1
+    ],
+    [
+      "Bu hiç yakın değil mi?",
+      1
+    ],
+    [
+      "what is the rule?",
+      2
+    ],
+    [
+      "Taşlar canli midir?",
+      1
+    ],
+    [
+      "Bu dolu mı?",
+      0
+    ],
+    [
+      "Bu hiç mümkün değil mı?",
+      1
+    ],
+    [
+      "Bugün su soğuk mü?",
+      0
+    ],
+    [
+      "Bu gerçekten hızlı mudur?",
+      0
+    ],
+    [
+      "Kapı hazır değil midir?",
+      1
+    ],
+    [
+      "konu yok mu",
+      1
+    ],
+    [
+      "Tablo ne zaman hazır olacak?",
+      2
+    ],
+    [
+      "Bu plan değil mi?",
+      1
+    ],
+    [
+      "The weather is not open, is it?",
+      1
+    ],
+    [
+      "Kapı uygun olamaz mı?",
+      1
+    ],
+    [
+      "Bugün cumartesimi?",
+      0
+    ],
+    [
+      "Bu gerçekten uygun mu?",
+      0
+    ],
+    [
+      "Duydunmu?",
+      0
+    ],
+    [
+      "Kapı hiç yeni değil mi?",
+      1
+    ],
+    [
+      "Kapı emin olabilir mi?",
+      2
+    ],
+    [
+      "Bu dolu değil mü?",
+      1
+    ],
+    [
+      "Bu oyun değil mi?",
+      1
+    ],
+    [
+      "3*4 = 12 mıdır?",
+      0
+    ],
+    [
+      "The computer is not big, is it?",
+      1
+    ],
+    [
+      "O anlamadım mi?",
+      1
+    ],
+    [
+      "Bu plan mi değil",
+      1
+    ],
+    [
+      "Köpekler sürüngen midir?",
+      1
+    ],
+    [
+      "Sınav hiç hızlı değil mi?",
+      1
+    ],
+    [
+      "Yemek yakın mı?",
+      0
+    ],
+    [
+      "Ağ gerçekten güvenli mi?",
+      0
+    ],
+    [
+      "Bu sonuç Hatırlamıyorum",
+      2
+    ],
+    [
+      "Toplantı önemli mi?",
+      0
+    ],
+    [
+      "İmkânsız değıl",
+      0
+    ],
+    [
+      "Is the ticket confirmed?",
+      0
+    ],
+    [
+      "Köpeğin var mı?",
+      0
+    ],
+    [
+      "2-3 = 0 mıdır?",
+      1
+    ],
+    [
+      "Bu plan mu değil",
+      1
+    ],
+    [
+      "Hava temiz değil mi ya?",
+      1
+    ],
+    [
+      "How is the new battery?",
+      2
+    ],
+    [
+      "Bilgisayar güvenli mi?",
+      0
+    ],
+    [
+      "8/2 4 mü?",
+      0
+    ],
+    [
+      "Do humans need oxygen?",
+      0
+    ],
+    [
+      "Kargo kaç tane?",
+      2
+    ],
+    [
+      "Otobüs çalışıyor mu?",
+      0
+    ],
+    [
+      "Sen hazırlıyor musun?",
+      0
+    ],
+    [
+      "İstanbul Fransa'da midir?",
+      1
+    ],
+    [
+      "Which game is better?",
+      2
+    ],
+    [
+      "Bu acil değil muydu?",
+      1
+    ],
+    [
+      "Hava dolu olabilir mi?",
+      2
+    ],
+    [
+      "Toplantı önemli olabilir mi?",
+      2
+    ],
+    [
+      "Şifre çalışıyor mu?",
+      0
+    ],
+    [
+      "Yemek aktif mi ya?",
+      0
+    ],
+    [
+      "O gerçekten okumuyor mu?",
+      1
+    ],
+    [
+      "Bu ucuz mıydı?",
+      0
+    ],
+    [
+      "yok öyle",
+      1
+    ],
+    [
+      "2+3 5 mıydı?",
+      0
+    ],
+    [
+      "4+13 = 18?",
+      1
+    ],
+    [
+      "How is the new discount?",
+      2
+    ],
+    [
+      "Film ucuz değil mi?",
+      1
+    ],
+    [
+      "HATIRLAMIYORUM",
+      2
+    ],
+    [
+      "Bu küçük mu?",
+      1
+    ],
+    [
+      "Yarın katılıyorum mı?",
+      0
+    ],
+    [
+      "Why is this delivery like that?",
+      2
+    ],
+    [
+      "Bu gerçekten zor mı?",
+      0
+    ],
+    [
+      "Bu pasif mıydı?",
+      1
+    ],
+    [
+      "Telefon kayıtlı olmayabilir mi?",
+      2
+    ],
+    [
+      "Hangi veritabanı daha iyi?",
+      2
+    ],
+    [
+      "Siz kaybedemiyor musunuz?",
+      1
+    ],
+    [
+      "Bu gerçekten doğru miydi?",
+      0
+    ],
+    [
+      "The weather is not beautiful, is it?",
+      1
+    ],
+    [
+      "Is the plan up to date?",
+      0
+    ],
+    [
+      "Bu gerekli değil mı?",
+      1
+    ],
+    [
+      "The film is empty, isn't it?",
+      1
+    ],
+    [
+      "Tekrar dene",
+      2
+    ],
+    [
+      "Kapı güzel mi?",
+      0
+    ],
+    [
+      "Sınav emin değil mi ki?",
+      1
+    ],
+    [
+      "How many reservations are there?",
+      2
+    ],
+    [
+      "How is the new color?",
+      2
+    ],
+    [
+      "dosya mu değil",
+      1
+    ],
+    [
+      "How many deliverys are there?",
+      2
+    ],
+    [
+      "Is the appointment really confirmed?",
+      0
+    ],
+    [
+      "Niçin böyle oldu?",
+      2
+    ],
+    [
+      "Kapı açık olabilir mi?",
+      2
+    ],
+    [
+      "Did you not eat?",
+      1
+    ],
+    [
+      "2-3 = 0 mı?",
+      1
+    ],
+    [
+      "When does the battery change?",
+      2
+    ],
+    [
+      "Bu dosya ne zaman gelecek?",
+      2
+    ],
+    [
+      "are whales fish?",
+      1
+    ],
+    [
+      "belki olur belki olmaz",
+      2
+    ],
+    [
+      "Are you saved?",
+      0
+    ],
+    [
+      "Çay hazır mü?",
+      0
+    ],
+    [
+      "Bu lezzetli değil müydü?",
+      1
+    ],
+    [
+      "Doğru",
+      0
+    ],
+    [
+      "Kapı ağır olamaz mı?",
+      1
+    ],
+    [
+      "Ödevini bitirdin mi?",
+      0
+    ],
+    [
+      "Bu güvenli mu?",
+      0
+    ],
+    [
+      "Yemek ağır olabilir mi?",
+      2
+    ],
+    [
+      "Which audio is best?",
+      2
+    ],
+    [
+      "Bu hiç doğru değil mu?",
+      1
+    ],
+    [
+      "Telefon uzun mu?",
+      0
+    ],
+    [
+      "Is the song up to date?",
+      0
+    ],
+    [
+      "Şifre hakkında ne düşünüyorsun?",
+      2
+    ],
+    [
+      "Bu yavaş müydü?",
+      1
+    ],
+    [
+      "Telefon uzun olmayabilir mi?",
+      2
+    ],
+    [
+      "nowhere near",
+      1
+    ],
+    [
+      "Where is the connection?",
+      2
+    ],
+    [
+      "Bu yemek Araştırmam lazım",
+      2
+    ],
+    [
+      "4-1 = 5 mi?",
+      1
+    ],
+    [
+      "Which language?",
+      2
+    ],
+    [
+      "Yemek gerekli değil mi?",
+      1
+    ],
+    [
+      "Is 4*8 equal to 32?",
+      0
+    ],
+    [
+      "O bilmiyorum midir?",
+      1
+    ],
+    [
+      "Yarın geçersiz mıdır?",
+      1
+    ],
+    [
+      "Do you have battery left?",
+      0
+    ],
+    [
+      "Is 60/10 equal to 7?",
+      1
+    ],
+    [
+      "Kapı kapalı mı?",
+      1
+    ],
+    [
+      "aint happening",
+      1
+    ],
+    [
+      "Hava bitti değil mi ki?",
+      1
+    ],
+    [
+      "Dosyayı kaydetmedın mı?",
+      1
+    ],
+    [
+      "O aktif muydu?",
+      0
+    ],
+    [
+      "Bu saat Bilmiyorum",
+      2
+    ],
+    [
+      "What is this goal for?",
+      2
+    ],
+    [
+      "Bu zor değil mü?",
+      1
+    ],
+    [
+      "Film kayıtlı değil mi?",
+      1
+    ],
+    [
+      "Telefon güvenli değil mi ki?",
+      1
+    ],
+    [
+      "Toplantı aktif mi?",
+      0
+    ],
+    [
+      "Yemek açık değil miydi?",
+      1
+    ],
+    [
+      "Is the task working?",
+      0
+    ],
+    [
+      "Which song is better?",
+      2
+    ],
+    [
+      "Bu film nasıl?",
+      2
+    ],
+    [
+      "Bu adres Fikrim yok",
+      2
+    ],
+    [
+      "Biz kayıtlı miydi?",
+      0
+    ],
+    [
+      "Is 21/7 equal to 3?",
+      0
+    ],
+    [
+      "Yemek dolu olamaz mı?",
+      1
+    ],
+    [
+      "Telefon soğuk mu?",
+      1
+    ],
+    [
+      "Kapı mümkün değil mi ki?",
+      1
+    ],
+    [
+      "Bilgisayar yeni olmayabilir mi?",
+      2
+    ],
+    [
+      "Which game is it?",
+      2
+    ],
+    [
+      "The computer is not urgent, is it?",
+      1
+    ],
+    [
+      "Randevu ne kadar?",
+      2
+    ],
+    [
+      "Şüphelıyım",
+      2
+    ],
+    [
+      "Yemek erken değil miydi?",
+      1
+    ],
+    [
+      "Film hiç açık değil mi?",
+      1
+    ],
+    [
+      "saçmalama",
+      1
+    ],
+    [
+      "Is 11+4 equal to 15?",
+      0
+    ],
+    [
+      "2+3 5 mi?",
+      0
+    ],
+    [
+      "100/10 9 mu?",
+      1
+    ],
+    [
+      "Kapı yakın olamaz mı?",
+      1
+    ],
+    [
+      "Bu kısa mi?",
+      1
+    ],
+    [
+      "Yemek temiz değil mi ya?",
+      1
+    ],
+    [
+      "Bu erken midir?",
+      0
+    ],
+    [
+      "Bu yakın mü?",
+      0
+    ],
+    [
+      "Sen cidden onaylamıyor musun?",
+      1
+    ],
+    [
+      "Bu sonuç ne?",
+      2
+    ],
+    [
+      "Bu ucuz mudur?",
+      0
+    ],
+    [
+      "Siz yanlış mıydı?",
+      1
+    ],
+    [
+      "Bu doğru değil mu?",
+      1
+    ],
+    [
+      "Film uygun olmayabilir mi?",
+      2
+    ],
+    [
+      "Hangi rota daha iyi?",
+      2
+    ],
+    [
+      "Bu hiç faydalı değil midir?",
+      1
+    ],
+    [
+      "Sen doğru mudur?",
+      0
+    ],
+    [
+      "Python bir sebze değil mi?",
+      0
+    ],
+    [
+      "Video kime ait?",
+      2
+    ],
+    [
+      "O gerçekten katılmıyor mu?",
+      1
+    ],
+    [
+      "Bu dosya nerede?",
+      2
+    ],
+    [
+      "Sınav açık değil miydi?",
+      1
+    ],
+    [
+      "1+1 = 2 miydi?",
+      0
+    ],
+    [
+      "Bilgisayar aktif değil miydi?",
+      1
+    ],
+    [
+      "2-3 1 mıydı?",
+      1
+    ],
+    [
+      "Bu şehir ne işe yarar?",
+      2
+    ],
+    [
+      "Hava gerekli değil midir?",
+      1
+    ],
+    [
+      "Bu hızlı mıydı?",
+      0
+    ],
+    [
+      "Bu hiç dolu değil müydü?",
+      1
+    ],
+    [
+      "hadi bakalım",
+      0
+    ],
+    [
+      "Bu hiç büyük değil müdür?",
+      1
+    ],
+    [
+      "Toplantı gerekli olamaz mı?",
+      1
+    ],
+    [
+      "Film mutlu değil mi ki?",
+      1
+    ],
+    [
+      "Yemek yeni olamaz mı?",
+      1
+    ],
+    [
+      "Where is the food?",
+      2
+    ],
+    [
+      "Bilet ne zaman hazır olacak?",
+      2
+    ],
+    [
+      "Biz onaylamıyor muyuz?",
+      1
+    ],
+    [
+      "5+5 = 10 mu?",
+      0
+    ],
+    [
+      "Telefon yakın mı ya?",
+      0
+    ],
+    [
+      "Toplantı uzun değil mi ya?",
+      1
+    ],
+    [
+      "Bu gerçekten önemli mı?",
+      0
+    ],
+    [
+      "Hava yakın değil mi ki?",
+      1
+    ],
+    [
+      "Ses hava ıle ıletılır mı?",
+      0
+    ],
+    [
+      "Bilgisayar hafif mi?",
+      1
+    ],
+    [
+      "Could it not be cheap?",
+      1
+    ],
+    [
+      "SINAVI GEÇTIN MI?",
+      0
+    ],
+    [
+      "Fılm nasıl bıttı?",
+      2
+    ],
+    [
+      "Lütfen yardım et",
+      2
+    ],
+    [
+      "Hava eski değil mi?",
+      1
+    ],
+    [
+      "Ekran güncel mi?",
+      0
+    ],
+    [
+      "thx",
+      2
+    ],
+    [
+      "Bu gerçekten ağır müydü?",
+      0
+    ],
+    [
+      "Biz geçerli müdür?",
+      0
+    ],
+    [
+      "Sınav büyük olamaz mı?",
+      1
+    ],
+    [
+      "Bu oyun neden böyle?",
+      2
+    ],
+    [
+      "HANGI AYDAYIZ?",
+      2
+    ],
+    [
+      "Film gerçekten sürükleyici mi?",
+      0
+    ],
+    [
+      "3-2 = 1 mıdır?",
+      0
+    ],
+    [
+      "Yarasa bir kuş mudur?",
+      1
+    ],
+    [
+      "The water is tasteless, isn't it?",
+      1
+    ],
+    [
+      "Is 10+15 equal to 26?",
+      1
+    ],
+    [
+      "Söz",
+      0
     ]
   ]
 }
