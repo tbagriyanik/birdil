@@ -76,6 +76,8 @@ const I18N = {
     feedbackPositive: "Yanıt faydalı",
     feedbackNegative: "Yanıt faydalı değil",
     feedbackSaved: "Geri bildirimin kaydedildi",
+    feedbackRecorded: "Geri bildirim: kaydedildi",
+    feedbackWarning: "Bu geri bildirim model tahminiyle çelişiyor; lütfen cevabı ayrıca doğrulayın.",
     copied: "Kopyalandı",
     wordCount: "Kelime bilgisi",
     lowConf: "Düşük güven (eşik altı)",
@@ -171,6 +173,8 @@ const I18N = {
     feedbackPositive: "Helpful answer",
     feedbackNegative: "Not helpful",
     feedbackSaved: "Feedback saved",
+    feedbackRecorded: "Feedback: recorded",
+    feedbackWarning: "This feedback conflicts with the model prediction; please verify the answer.",
     copied: "Copied",
     wordCount: "Word details",
     lowConf: "Low confidence (below threshold)",
@@ -563,7 +567,10 @@ function addBotMessage(data) {
       const barRow = document.createElement("div");
       barRow.className = "bar-row";
       const name = document.createElement("span");
-      name.textContent = p.name;
+      const localizedNames = currentSettings.language === "en"
+        ? ["Yes", "No", "Unsure"]
+        : ["Evet", "Hayır", "Bilmiyorum"];
+      name.textContent = localizedNames[Number(p.id)] || p.name;
       const pct = document.createElement("span");
       pct.className = "pct";
       pct.textContent = `${(p.prob * 100).toFixed(0)}%`;
@@ -611,18 +618,45 @@ function addBotMessage(data) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             rating, question: data.question || "", answer: mainText,
-            label: data.label || data.display_label || ""
+            label: data.label || data.display_label || "",
+            model_confidence: data.confidence,
+            model_label_id: data.label_id
           })
         });
         if (!response.ok) throw new Error("feedback failed");
+        const feedbackResult = await response.json();
         feedback.querySelectorAll("button").forEach((item) => item.disabled = true);
         button.classList.add("selected");
         button.title = t.feedbackSaved;
+        const feedbackDetail = document.createElement("div");
+        feedbackDetail.className = "meta feedback-detail";
+        feedbackDetail.textContent = `${t.feedbackRecorded} (${rating === "positive" ? "👍" : "👎"})`;
+        const detailBody = card.querySelector(".answer-details-body");
+        if (detailBody) {
+          detailBody.appendChild(feedbackDetail);
+        } else {
+          const details = document.createElement("details");
+          details.className = "answer-details";
+          details.open = true;
+          const summary = document.createElement("summary");
+          summary.textContent = t.details;
+          const body = document.createElement("div");
+          body.className = "answer-details-body";
+          body.appendChild(feedbackDetail);
+          details.append(summary, body);
+          card.appendChild(details);
+        }
+        if (feedbackResult.warning) {
+          const warning = document.createElement("div");
+          warning.className = "answer-note warn feedback-warning";
+          warning.textContent = t.feedbackWarning;
+          feedback.after(warning);
+        }
       } catch (error) { console.error("Feedback failed:", error); }
     });
     feedback.appendChild(button);
   });
-  card.appendChild(feedback);
+  head.appendChild(feedback);
 
   row.appendChild(card);
   streamEl.appendChild(row);

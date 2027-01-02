@@ -1,5 +1,9 @@
 # birdil
 
+<p align="center">
+  <img src="static/icon.svg" alt="birdil ikonu" width="96">
+</p>
+
 Türkçe ve İngilizce metinleri üç sınıfa ayıran küçük bir Transformer uygulaması:
 
 - `evet / yes`

@@ -4,7 +4,9 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-MAX_FEEDBACK = 10000
+# Keep the feedback file bounded on the free deployment. Oldest entries are
+# discarded first when this limit is exceeded.
+MAX_FEEDBACK = 1000
 
 
 def save_feedback(path, owner: str, entry: dict) -> None:
@@ -21,6 +23,9 @@ def save_feedback(path, owner: str, entry: dict) -> None:
         "answer": str(entry.get("answer", ""))[:2000],
         "label": str(entry.get("label", ""))[:100],
         "rating": entry["rating"],
+        "model_confidence": entry.get("model_confidence"),
+        "model_label_id": entry.get("model_label_id"),
+        "evaluation": entry.get("evaluation", "unreviewed"),
         "created_at": datetime.now(timezone.utc).isoformat(),
     })
     file_path.parent.mkdir(parents=True, exist_ok=True)

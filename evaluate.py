@@ -9,12 +9,12 @@ from datetime import datetime, timezone
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
-from data.eval_sets import get_eval_sets
-from model.predict import predict_text
-from model.small_lm import load_model
-from model.versioning import git_revision, read_version, reports_dir
+from data.eval_sets import get_eval_sets  # noqa: E402
+from model.predict import predict_text  # noqa: E402
+from model.small_lm import load_model  # noqa: E402
+from model.versioning import git_revision, read_version, reports_dir  # noqa: E402
 
-from core.reports import eval_report_markdown, write_report
+from core.reports import eval_report_markdown, write_report  # noqa: E402
 
 RUNS_DIR = os.path.join(ROOT, "runs")
 
