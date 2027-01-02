@@ -142,20 +142,36 @@ Her `train.py` çalışması `runs/small_lm/version.json` içine sürüm kimliğ
 
 ### Son eğitim
 
-`train.py` CUDA ile en son çalıştırması (`deney-a`, 2027-01-01):
+`train.py` CUDA ile en son çalıştırması (`v20270102-140420`, 2027-01-02):
 
 | Alan | Değer |
 |---|---|
-| Cihaz | CUDA — NVIDIA GeForce RTX 3050 |
-| Sürüm | `deney-a` (`runs/small_lm/version.json`) |
+| Cihaz | CUDA |
+| Sürüm | `v20270102-140420` (`runs/small_lm/version.json`) |
 | Eğitim / validation / calibration / test | 16,614 / 1,189 / 1,189 / 1,189 örnek |
 | Vocab | 102 |
 | Sınıflar | 0 evet/yes, 1 hayır/no, 2 bilmiyorum/unsure |
-| Parametre | 3,321,347 |
-| Mimari | d_model=256, layers=6, ff=512, heads=8 |
-| En iyi validation acc | 0.8873 (epoch 49) |
-| Ayrı test acc | 0.8898 |
-| Kalibrasyon | temperature=1.281, min_confidence=0.00 |
+| Parametre | 576,515 |
+| Mimari | d_model=128, layers=4, ff=256, heads=8 |
+| En iyi validation acc | 0.8728 |
+| Ayrı test acc | 0.8907 (loss=0.4329, Brier=0.1595, ECE=0.0358) |
+| Kalibrasyon | temperature=1.119, min_confidence=0.44 (acc=0.8900, coverage=0.996, answered_acc=0.891) |
+
+**Sınıf başına metriky (test, n=1391):**
+
+| Sınıf | Precision | Recall | F1 | Support |
+|---|---:|---:|---:|---:|
+| evet / yes | 0.79 | 0.84 | 0.81 | 402 |
+| hayır / no | 0.89 | 0.86 | 0.87 | 638 |
+| bilmiyorum / unsure | 0.92 | 0.91 | 0.92 | 351 |
+
+**Kalibrasyon (önce → sonra):**
+
+| Metrik | Önce | Sonra |
+|---|---:|---:|
+| ECE | 0.0269 | 0.0261 |
+| Brier | 0.1704 | 0.1688 |
+| NLL | 0.3289 | 0.3251 |
 
 Not: Veri kümesi artık dördüne ayrılmıştır — **validation** erken durdurma ve model seçimi için, **calibration** sıcaklık ve güven eşiği uyarlaması için, **test** ise hiçbir eğitim veya tuning adımında kullanılmayan ayrı bir hold-out setidir. `evaluate.py`nin hold-out setleri (realistic/adversarial/long/user) bu iç splits'den bağımsızdır. Bu çalıştırma negasyon/fiil/argo/yazım-hatası üreticileri eklenmiş ~23K'lık veri kümesiyle yapıldı.
 
