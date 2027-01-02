@@ -29,6 +29,10 @@ and a terminal interface. Math expressions, unit
 conversions, and word-count questions are handled by deterministic solvers
 before the model is invoked.
 
+Site favicon (`/favicon.ico`) is served as `icon.svg`. Unknown page routes
+fall back to `index.html` (SPA) for client-side routing; `/offline` uses the
+same styles (`app.css`, favicon, theme color) as the main page.
+
 ## Model details
 
 | Property | Value |

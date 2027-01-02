@@ -179,12 +179,21 @@ Not: Veri kümesi artık dördüne ayrılmıştır — **validation** erken durd
 
 | Method | Endpoint | Açıklama |
 |---|---|---|
-| `GET` | `/` | Web UI |
+| `GET` | `/` | Web UI (SPA) |
+| `GET` | `/favicon.ico` | Site simgesi (`icon.svg`) |
+| `GET` | `/api/health` | Sunucu sağlık durumu (model, cihaz, port, pid) |
+| `GET` | `/api/model-metrics` | Model metrikleri (doğruluk, kalibrasyon, kuyruk) |
 | `GET` | `/api/settings` | Mevcut ayarlar |
 | `POST` | `/api/settings` | Ayarları günceller |
 | `GET` | `/api/memory` | Konuşma hafızası |
 | `POST` | `/api/chat` | Soru sınıflandırma |
+| `POST` | `/api/feedback` | Geri bildirim kaydı (olumlu/olumsuz) |
+| `GET` | `/api/web_research` | Web araştırma işi durumu (`job_id` parametreli) |
 | `POST` | `/api/reset` | Hafızayı temizleme |
+
+Bilinmeyen sayfa istekleri (`/api/` dışındaki) `index.html` (SPA) ile karşılaşılarak
+istemci tarafı yönlendirme çalışır; API rotaları JSON `404` yanıtı verir.
+`/offline` sayfası ana sayfa ile aynı stil (`app.css`, favicon, tema rengi) kullanır.
 
 Örnek istek:
 

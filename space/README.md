@@ -25,6 +25,11 @@ Matematik ifadeleri, birim dönüşümleri ve kelime soruları modelden önce
 deterministik çözücülerle yanıtlanır. Güven eşiği altındaki tahminler
 `bilmiyorum/unsure` olarak gösterilir.
 
+Site simgesi (`/favicon.ico`) `icon.svg` ile sunulur. Bilinmeyen sayfa
+istekleri `index.html` (SPA) ile karşılaşılarak istemci tarafı
+yönlendirme çalışır; `/offline` sayfası ana sayfa ile aynı stil
+(`app.css`, favicon, tema rengi) kullanır.
+
 ## Son eğitim (v20270102-140420)
 
 | Alan | Değer |
