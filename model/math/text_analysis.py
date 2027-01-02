@@ -174,6 +174,12 @@ def _solve_text_analysis(normalized: str, english: bool,
                 normalized)
             source = match.group(1) if match else ""
         source = source.strip(" ?.!\"'“”‘’")
+        # Self-referential questions ("how many words are in this sentence?")
+        # must count the whole question, not just the words after "in/of".
+        if not target and source.lower() in (
+                "this sentence", "this cümle", "bu cümle", "bu sentence",
+                "this text", "this metin", "bu metin", "this"):
+            source = normalized
         if source:
             count = len(source.split())
             return _text_result(
