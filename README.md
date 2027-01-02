@@ -236,10 +236,9 @@ Rapor, sınıf başına precision/recall/F1 ve karışım matrisini de verir. E�
 
 | Set | N | Accuracy | Macro-F1 | ECE |
 |---|---:|---:|---:|---:|
-| realistic | 67 | 0.746 | 0.752 | 0.109 |
-| adversarial | 49 | 0.694 | 0.683 | 0.170 |
-| long_real | 400 | 0.955 | 0.955 | 0.159 |
-| **realistic + adversarial + long_real** | **516** | **0.903** | — | — |
+| realistic (TR/EN) | 67 | 0.776 | 0.778 | 0.102 |
+| adversarial | 41 | 0.707 | 0.711 | 0.207 |
+| long inputs | 6 | 0.333 | 0.190 | 0.516 |
 
 Bağımsız değerlendirme hedefleri olan `%80` genel ve `%70` uzun metin
 doğruluğu bu sürümde karşılanmıştır. Uzun metinlerde soru işareti taşıyan

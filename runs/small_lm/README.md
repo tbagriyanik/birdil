@@ -48,14 +48,17 @@ Metrics use min-confidence thresholding to `unsure`.
 
 | Set | N | Accuracy | Macro-F1 |
 |---|---|---|---|
-| realistic (TR/EN) | 67 | 0.716 | 0.714 |
-| adversarial | 49 | 0.735 | 0.738 |
-| user (real-style) | 51 | 0.588 | 0.579 |
-| long inputs | 6 | 0.500 | 0.413 |
+| realistic (TR/EN) | 67 | 0.776 | 0.778 |
+| adversarial | 41 | 0.707 | 0.711 |
+| long inputs | 6 | 0.333 | 0.190 |
+
+Hold-out sets evaluated with `evaluate.py` on `v20270102-140420`
+(`eval_report_v2.json`). The `user (real-style)` set was not re-evaluated
+for this run (previous `deney-a` values: N=51, acc=0.588, F1=0.579).
 
 Trained on ~23K generated examples covering Turkish/English negation,
 question particles, verb negation, typos and colloquial usage
-(deney-a). This is a small demo model — for production use, prefer a
+(v20270102-140420). This is a small demo model — for production use, prefer a
 larger multilingual pretrained model with a bigger, more diverse dataset.
 
 ## Files
