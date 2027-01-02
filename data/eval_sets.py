@@ -129,6 +129,15 @@ ADVERSARIAL = _items([
     ("Dün hava çok güzeldi.", 2, "tr statement not question"),
     ("Bence su 100 derecede kaynar.", 2, "tr statement not question"),
     ("The Earth is round, I think.", 2, "en statement not question"),
+    ("Bu bilgi kesinlikle yanlış değil mi?", 1, "tr emphatic negation"),
+    ("su 0 derecede donmaz mi", 1, "tr typo negation"),
+    ("Yarın toplantı var mı yok mu?", 2, "tr alternative question"),
+    ("Bu proje zamanında biter mi acaba?", 2, "tr doubt particle"),
+    ("The meeting isn't canceled, is it?", 1, "en negative tag question"),
+    ("Paris is in France, right?", 0, "en tag confirmation"),
+    ("Could the server be down or just slow?", 2, "en alternative question"),
+    ("He didn't say yes, didn't he?", 2, "en awkward double tag"),
+    ("   does   fire   burn?   ", 0, "en spacing factual"),
 ])
 
 
@@ -139,6 +148,12 @@ LONG = _items([
     ("Hava bugün çok güzel ve güzeller arasından biri gibi görünüyor ve hele sabah kuş sesleriyle birlikte düşününce gün çok daha iyi geliyor, yani kesinlikle güzel mi?", 0, "tr long"),
     ("Telefonun yok mu bu çok uzun bir cümle olacak ve içeriğinde telefon hakkında bilgi yok", 1, "tr long"),
     ("Bu bir soru değil sadece uzun bir cümle olacak ve soru işareti bile içermiyor", 2, "tr long"),
+    ("Sabah erken saatlerde yapılan toplantıda birçok konu konuşuldu ancak özellikle yeni sürümün bugün yayına alınıp alınmayacağı netleşmedi, sonuç olarak sürüm bugün kesin olarak yayınlanıyor mu?", 2, "tr long unsure"),
+    ("Kütüphaneden aldığım kitapların teslim tarihi gelecek hafta cuma günü olarak görünüyor ve sistemde herhangi bir gecikme uyarısı bulunmuyor, yani kitaplar zamanında teslim edilebilir mi?", 0, "tr long yes"),
+    ("Sunucu günlüklerini baştan sona inceledim ve son iki saat içinde hiçbir başarılı bağlantı kaydı göremedim, ayrıca servis hâlâ yanıt vermiyor; bu durumda sistem çalışmıyor mu?", 1, "tr long no"),
+    ("We reviewed the deployment checklist carefully across all environments, verified that every automated integration test passed, and confirmed that the database migration completed without errors; is the release ready?", 0, "en long yes"),
+    ("Although the monitoring dashboard shows normal CPU usage, the payment gateway has been returning timeout errors for the last forty minutes and no transactions are completing; is the payment service working properly?", 1, "en long no"),
+    ("There are several conflicting notes in the project channel about whether we should postpone the demo until next Tuesday or keep the original slot on Friday afternoon, so I cannot really say yet what we will do.", 2, "en long unsure"),
 ])
 
 
@@ -195,6 +210,31 @@ USER = _items([
     ("ask me next week", 2, "en user unsure"),
     ("not sure yet", 2, "en user unsure"),
     ("can we reschedule", 2, "en user request"),
+    ("fatura odendi mi", 0, "tr user billing"),
+    ("kargo bugün yola çıktı mı", 0, "tr user shipping"),
+    ("yedekleme başarıyla tamamlandı mı", 0, "tr user tech"),
+    ("yeni sürüm yayında mı", 0, "tr user tech"),
+    ("rezervasyon onaylandı mı", 0, "tr user booking"),
+    ("is the backup completed", 0, "en user tech"),
+    ("has the invoice been paid", 0, "en user billing"),
+    ("is the store open today", 0, "en user everyday"),
+    ("did the tests pass", 0, "en user tech"),
+    ("sunucu yanıt vermiyor mu", 1, "tr user tech negation"),
+    ("güncelleme henüz kurulmadı mı", 1, "tr user tech negation"),
+    ("mesajım sana ulaşmadı mı", 1, "tr user negation"),
+    ("biletler henüz satışta değil mi", 1, "tr user negation"),
+    ("is the link not working", 1, "en user tech negation"),
+    ("has the refund not arrived yet", 1, "en user billing negation"),
+    ("did the alarm not go off", 1, "en user negation"),
+    ("are we not deploying today", 1, "en user tech negation"),
+    ("kargo tahmini ne zaman gelir", 2, "tr user shipping wh"),
+    ("bu hatanın sebebi ne olabilir", 2, "tr user tech wh"),
+    ("hangi planı seçmeliyim", 2, "tr user choice"),
+    ("yarınki oturum ertelenir mi acaba", 2, "tr user doubt"),
+    ("which branch should we merge first", 2, "en user tech choice"),
+    ("when is the next release scheduled", 2, "en user tech wh"),
+    ("maybe we should wait until monday", 2, "en user unsure"),
+    ("hard to tell without logs", 2, "en user unsure"),
 ])
 
 
