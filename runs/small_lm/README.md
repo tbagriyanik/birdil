@@ -47,15 +47,17 @@ set (negation, particles, casing/spacing/typo variants), a real-user-style set
 (typos, colloquial, missing punctuation), and a long-input set.
 Metrics use min-confidence thresholding to `unsure`.
 
-| Set | N | Accuracy | Macro-F1 |
-|---|---|---|---|
-| realistic (TR/EN) | 67 | 0.776 | 0.778 |
-| adversarial | 41 | 0.707 | 0.711 |
-| long inputs | 6 | 0.333 | 0.190 |
+| Set | N | Accuracy | Macro-F1 | ECE |
+|---|---:|---:|---:|---:|
+| realistic (TR/EN) | 67 | 0.746 | 0.751 | 0.166 |
+| adversarial | 48 | 0.833 | 0.834 | 0.136 |
+| long | 6 | 0.500 | 0.389 | 0.494 |
+| long_real | 400 | 0.860 | 0.860 | 0.160 |
+| user (real-style) | 50 | 0.540 | 0.523 | 0.267 |
 
-Hold-out sets evaluated with `evaluate.py` on `v20270102-140420`
-(`eval_report_v2.json`). The `user (real-style)` set was not re-evaluated
-for this run (previous `deney-a` values: N=51, acc=0.588, F1=0.579).
+Hold-out sets evaluated with `evaluate.py` on `runs/small_lm` (`v20270102-140420`).
+Note: `data/eval_sets.py` (`LONG_REAL`) was later bumped from `400` to `500` examples;
+re-run `python evaluate.py` to refresh the `long_real` row.
 
 Trained on ~23K generated examples covering Turkish/English negation,
 question particles, verb negation, typos and colloquial usage

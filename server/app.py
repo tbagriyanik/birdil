@@ -76,9 +76,13 @@ async def _read_json(request: Request) -> dict:
         raw = await asyncio.wait_for(_read_body(request),
                                      BODY_TIMEOUT_SECONDS)
         data = json.loads(raw.decode("utf-8")) if raw else {}
+    except HTTPException:
+        raise
     except TimeoutError:
         raise HTTPException(408, "Request body timeout") from None
     except ValueError:  # includes JSON and UTF-8 decoding errors
+        raise HTTPException(400, "Invalid JSON") from None
+    except Exception:  # e.g. ClientDisconnect on aborted upload
         raise HTTPException(400, "Invalid JSON") from None
     return data if isinstance(data, dict) else {}
 
@@ -149,9 +153,9 @@ async def post_settings(request: Request):
             updated["language"] = data["language"]
     except (TypeError, ValueError, OverflowError) as exc:
         raise HTTPException(400, f"Invalid settings: {exc}") from None
+    sessions.save_global_settings(updated)
     if session:
-        overrides = {k: v for k, v in updated.items() if v != defaults.get(k)}
-        sessions.set_session_overrides(session, overrides)
+        sessions.SESSION_SETTINGS.clear()
         sessions.get_context(session).resize(updated["max_memory"])
     return _settings_payload(session)
 
@@ -182,6 +186,9 @@ async def get_web_research(request: Request, job_id: str = ""):
 
 @app.post("/api/feedback")
 async def feedback(request: Request):
+    peer = request.client.host if request.client else ""
+    if rate_limited(client_ip(peer, request.headers, CLIENT_IP_HEADER)):
+        raise HTTPException(429, "Rate limit exceeded")
     data = await _read_json(request)
     rating = data.get("rating")
     if rating not in ("positive", "negative"):

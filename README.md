@@ -148,7 +148,7 @@ Her `train.py` çalışması `runs/small_lm/version.json` içine sürüm kimliğ
 |---|---|
 | Cihaz | CUDA |
 | Sürüm | `v20270102-140420` (`runs/small_lm/version.json`) |
-| Eğitim / validation / calibration / test | 16,614 / 1,189 / 1,189 / 1,189 örnek |
+| Eğitim / validation / calibration / test | 19,436 / 1,391 / 1,391 / 1,391 örnek |
 | Vocab | 102 |
 | Sınıflar | 0 evet/yes, 1 hayır/no, 2 bilmiyorum/unsure |
 | Parametre | 576,515 |
@@ -157,7 +157,7 @@ Her `train.py` çalışması `runs/small_lm/version.json` içine sürüm kimliğ
 | Ayrı test acc | 0.8907 (loss=0.4329, Brier=0.1595, ECE=0.0358) |
 | Kalibrasyon | temperature=1.119, min_confidence=0.44 (acc=0.8900, coverage=0.996, answered_acc=0.891) |
 
-**Sınıf başına metriky (test, n=1391):**
+**Sınıf başına metrikler (test, n=1391):**
 
 | Sınıf | Precision | Recall | F1 | Support |
 |---|---:|---:|---:|---:|
@@ -232,20 +232,20 @@ Rapor, sınıf başına precision/recall/F1 ve karışım matrisini de verir. E�
 
 ### Mevcut ölçümler
 
-`runs/small_lm` (`deney-a`, CUDA eğitimi) ile:
+Güncel `runs/small_lm` modeliyle (`py evaluate.py` çıktısı):
 
-| Set | N | Accuracy | Macro-F1 | ECE |
-|---|---:|---:|---:|---:|
-| realistic (TR/EN) | 67 | 0.776 | 0.778 | 0.102 |
-| adversarial | 41 | 0.707 | 0.711 | 0.207 |
-| long inputs | 6 | 0.333 | 0.190 | 0.516 |
+| Set | N | Accuracy | Macro-F1 | ECE | Brier |
+|---|---:|---:|---:|---:|---:|
+| realistic (TR/EN) | 67 | 0.746 | 0.751 | 0.166 | 0.387 |
+| adversarial | 48 | 0.833 | 0.834 | 0.136 | 0.285 |
+| long | 6 | 0.500 | 0.389 | 0.494 | 0.961 |
+| long_real | 400 | 0.860 | 0.860 | 0.160 | 0.187 |
+| user | 50 | 0.540 | 0.523 | 0.267 | 0.701 |
+| **overall** | **571** | **0.813** | — | — | — |
 
-Bağımsız değerlendirme hedefleri olan `%80` genel ve `%70` uzun metin
-doğruluğu bu sürümde karşılanmıştır. Uzun metinlerde soru işareti taşıyan
-son soru cümlesi filler metinden ayrılıp modele kısa giriş olarak yeniden
-verilir; soru işareti bulunmayan metinler mevcut aggregator yolunu kullanır.
+Uzun metinlerde soru işareti taşıyan son soru cümlesi filler metinden ayrılıp modele kısa giriş olarak yeniden verilir; soru işareti bulunmayan metinler mevcut aggregator yolunu kullanır.
 
-Kurgusal bu setler, eğitim şablonlarından ayrı olduğu olduğu için iç validation setinden daha düşük görünür. Olumsuzluk ve adversarial doğruluk önceki tura göre geriledi (adversarial 0.735 → 0.694); kalan hatalar ağırlıklı olarak olgusal evet/hayır karışıklığı (model gerçek bilgiye göre değil soru biçimine göre cevap veriyor), tag-question ve `...değil mi` kalıpları, açık uçlu WH sorularının yes/no'ya kayması ve gerçek kullanıcı girdilerindeki (`user` seti) doğal dil varyasyonlarıdır. Uzun girdilerde bağlam korunmasına rağmen tek cümlelik koşuşturmalar hâlâ zorlayıcıdır. Bu nedenle modeli üretken kullanımdan önce bu setlerde iyileştirmek gerekir.
+Kurgusal bu setler, eğitim şablonlarından ayrı olduğu için iç validation setinden daha düşük görünür. Kalan hatalar ağırlıklı olarak olgusal evet/hayır karışıklığı (model gerçek bilgiye göre değil soru biçimine göre cevap veriyor), tag-question ve `...değil mi` kalıpları, açık uçlu WH sorularının yes/no'ya kayması ve gerçek kullanıcı girdilerindeki (`user` seti) doğal dil varyasyonlarıdır. Uzun girdilerde tek cümlelik koşuşturmalar hâlâ zorlayıcıdır. Bu nedenle modeli üretim kullanımından önce bu setlerde iyileştirmek gerekir.
 
 ### Uzun girdi birleştirme katmanı
 

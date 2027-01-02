@@ -285,7 +285,7 @@ _EN_TARGETS = [
 _NEGATION_MARKERS = ("değil", "yok", "not", "n't")
 
 
-def _build_long_real_examples(seed: int = 20270101, count: int = 400):
+def _build_long_real_examples(seed: int = 20270101, count: int = 500):
     """Deterministically build long-text aggregator test examples."""
     rng = random.Random(seed)
     pools = {

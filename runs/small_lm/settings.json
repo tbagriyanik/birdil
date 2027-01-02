@@ -1,6 +1,6 @@
 {
   "show_distribution": true,
-  "min_confidence": 0.1,
+  "min_confidence": 0.5,
   "max_memory": 100,
   "language": "en",
   "device": "cuda",

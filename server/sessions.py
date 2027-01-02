@@ -10,7 +10,7 @@ import time
 
 from core.context import ConversationContext
 from core.memory_store import load_entries
-from core.settings import default_settings, load_settings
+from core.settings import default_settings, load_settings, save_settings
 from model.calibration import default_min_confidence
 
 from .config import (MAX_SESSIONS, MEMORY_FILE, MODEL_DIR,
@@ -47,6 +47,13 @@ def set_session_overrides(session_id: str, overrides: dict) -> None:
         if len(SESSION_SETTINGS) >= MAX_SESSIONS:
             SESSION_SETTINGS.pop(next(iter(SESSION_SETTINGS)))
         SESSION_SETTINGS[session_id] = overrides
+
+
+def save_global_settings(settings: dict) -> None:
+    """Persist settings shared by the web server and CLI."""
+    SETTINGS.clear()
+    SETTINGS.update(settings)
+    save_settings(SETTINGS_FILE, SETTINGS)
 
 
 def get_context(session_id: str, create: bool = True):

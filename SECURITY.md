@@ -12,3 +12,17 @@ içinde vermeyi, doğrulanan açıklar için düzeltme yayımlamayı hedefliyoru
 
 Lütfen hassas kullanıcı verilerini, erişim anahtarlarını veya canlı sistem
 bilgilerini rapora eklemeyin.
+
+## Bilinen güvenlik sınırları
+
+- **Oturum kimliği (`X-Session-Id`):** İstemci tarafından gönderilen rastgele
+  kimlik yalnızca oturum içi konuşma hafızasını birbirinden ayırmak içindir;
+  kimlik doğrulama veya yetkilendirme sağlamaz. Gerçek kullanıcı izolasyonu
+  gereken dağıtımlarda sunucu taraflı imzalı oturum veya kimlik doğrulama
+  katmanı eklenmelidir.
+- **Hız sınırlama:** `/api/chat` ve `/api/feedback` uç noktaları aynı IP
+  tabanlı hız sınırına tabidir (`429 Rate limit exceeded`).
+- **Ters vekil / IP başlığı:** [render.yaml](render.yaml) içinde
+  `BIRDIL_CLIENT_IP_HEADER=X-Forwarded-For` tanımlıdır. Bu ayar yalnızca
+  güvenilir bir ters vekil (Render vb.) arkasında kullanılmalı ve canlı
+  ortamda proxy başlık davranışı doğrulanmalıdır.

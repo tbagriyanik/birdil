@@ -30,7 +30,7 @@ deterministik çözücülerle yanıtlanır. Güven eşiği altındaki tahminler
 | Alan | Değer |
 |---|---|
 | Cihaz | CUDA |
-| Eğitim / validation / calibration / test | 16,614 / 1,189 / 1,189 / 1,189 örnek |
+| Eğitim / validation / calibration / test | 19,436 / 1,391 / 1,391 / 1,391 örnek |
 | Vocab | 102 |
 | Sınıflar | 0 evet/yes, 1 hayır/no, 2 bilmiyorum/unsure |
 | Parametre | 576,515 |
