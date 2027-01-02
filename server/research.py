@@ -22,6 +22,16 @@ _jobs = {}
 _lock = threading.Lock()
 
 
+def queue_metrics() -> dict:
+    with _lock:
+        return {
+            "queued": _queue.qsize(),
+            "active_or_pending": sum(not job.get("done") for job in _jobs.values()),
+            "completed": sum(job.get("done", False) for job in _jobs.values()),
+            "capacity": RESEARCH_QUEUE_MAX,
+        }
+
+
 def _worker():
     while True:
         job_id, query = _queue.get()

@@ -7,6 +7,10 @@ thread pool, and inference has to stay on the main thread.
 import asyncio
 import json
 import os
+try:
+    import resource
+except ImportError:  # Windows
+    resource = None
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
@@ -20,9 +24,10 @@ from core.responses import get_varied_response
 from . import model_service, sessions
 from .config import (BODY_TIMEOUT_SECONDS, CLIENT_IP_HEADER, FEEDBACK_FILE,
                      MAX_BODY_BYTES,
-                     MAX_MESSAGE_CHARS, MEMORY_FILE, STATIC_DIR)
+                     MAX_MESSAGE_CHARS, MEMORY_FILE, REPORTS_DIR, STATIC_DIR)
 from .rate_limit import rate_limited
-from .research import research_job_status
+from .research import queue_metrics, research_job_status
+from .metrics import ab_summary, evaluation_summary
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -118,13 +123,30 @@ def _settings_payload(session_id: str) -> dict:
 @app.get("/api/health")
 async def health(request: Request):
     server = request.scope.get("server") or (None, None)
+    try:
+        if resource is None:
+            raise OSError
+        memory_mb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+    except (AttributeError, OSError):
+        memory_mb = None
     return {
         "ok": model_service.PREDICTOR is not None,
         "pid": os.getpid(),
         "port": server[1],
         "device": model_service.DEVICE,
         "model": "small_lm" if model_service.MODEL is not None else None,
+        "model_status": "loaded" if model_service.PREDICTOR is not None else "unavailable",
+        "queue": queue_metrics(),
+        "memory": {"rss_mb": round(memory_mb, 1) if memory_mb is not None else None,
+                   "sessions": len(sessions.SESSIONS)},
     }
+
+
+@app.get("/api/model-metrics")
+async def model_metrics():
+    return {"model_version": model_service.MODEL_VERSION,
+            "evaluations": evaluation_summary(REPORTS_DIR),
+            "ab": ab_summary(REPORTS_DIR)}
 
 
 @app.get("/api/settings")

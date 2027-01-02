@@ -415,6 +415,13 @@ function renderWebResults(card, data) {
       url.textContent = item.url;
       body.appendChild(url);
     }
+    if (item.source_reliability || item.published_year) {
+      const meta = document.createElement("div");
+      meta.className = "wr-url";
+      meta.textContent = `${item.source_reliability || "unknown"}`
+        + (item.published_year ? ` · ${item.published_year}` : "");
+      body.appendChild(meta);
+    }
   });
   card.appendChild(box);
 }

@@ -474,5 +474,16 @@ def web_research(query: str, max_results: int = 3,
     budget = max(0.1, min(float(timeout), MAX_TIMEOUT))
     deadline = time.monotonic() + min(budget * 2.0, RESEARCH_DEADLINE)
     results = _research_uncached(query, key[1], budget, deadline)
+    trusted_domains = ("wikipedia.org", "wikidata.org", ".gov", ".edu", ".gov.tr")
+    for item in results:
+        if not item.get("url"):
+            continue
+        host = urllib.parse.urlparse(item.get("url", "")).netloc.lower()
+        item["source_domain"] = host
+        item["source_reliability"] = "high" if any(
+            domain in host for domain in trusted_domains) else "unknown"
+        years = re.findall(r"\b20\d{2}\b", item.get("snippet", ""))
+        item["published_year"] = int(years[-1]) if years else None
+        item["date_checked"] = bool(years)
     _cache_set(key, results)
     return results

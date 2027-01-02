@@ -6,6 +6,7 @@ from pathlib import Path
 ROOT_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = ROOT_DIR / "static"
 MODEL_DIR = ROOT_DIR / "runs" / "small_lm"
+REPORTS_DIR = ROOT_DIR / "runs" / "reports"
 SETTINGS_FILE = MODEL_DIR / "settings.json"
 MEMORY_FILE = MODEL_DIR / "memory.json"
 FEEDBACK_FILE = MODEL_DIR / "feedback.json"
