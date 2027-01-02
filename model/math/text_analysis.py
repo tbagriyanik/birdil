@@ -234,7 +234,7 @@ def _solve_text_analysis(normalized: str, english: bool,
 
     # ---- contains letter -> yes/no --------------------------------------
     contains = re.search(
-        r"(?P<word>\w+)\s+(?:kelimesinde|kelimesi|kelimesindeki)\s*"
+        r"(?:(?P<word>\w+)\s+)?(?:kelimesinde|kelimesi|kelimesindeki)\s*"
         r"['\"‘’]?\s*([a-zA-ZçğıöşüÇĞİÖŞÜ])\s*['\"’]?\s*harf[ıi]?\s+"
         r"(?:var|yok)\s*m[ıiuü]\b", normalized)
     en_contains = re.search(
