@@ -1,2 +1,5 @@
-torch>=2.0.0
-prompt_toolkit>=3.0.0
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.5.1+cpu
+fastapi==0.115.6
+uvicorn==0.34.0
+prompt_toolkit==3.0.48

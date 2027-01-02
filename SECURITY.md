@@ -1,21 +1,14 @@
-# Security Policy
+# Güvenlik Politikası
 
-## Supported Versions
+## Desteklenen sürüm
 
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
+Yalnızca `main` dalındaki en güncel sürüm güvenlik düzeltmeleri için desteklenir.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
+## Açık bildirme
 
-## Reporting a Vulnerability
+Güvenlik açığını herkese açık issue olarak paylaşmayın. Ayrıntıları ve yeniden
+üretme adımlarını depo yöneticisine özel bir kanaldan iletin. Yanıtı 7 gün
+içinde vermeyi, doğrulanan açıklar için düzeltme yayımlamayı hedefliyoruz.
 
-Use this section to tell people how to report a vulnerability.
-
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+Lütfen hassas kullanıcı verilerini, erişim anahtarlarını veya canlı sistem
+bilgilerini rapora eklemeyin.

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>birdil — Çevrimdışı</title>
+<style>
+  body { margin:0; min-height:100vh; display:flex; align-items:center;
+         justify-content:center; color:#262b38; isolation:isolate;
+         background:#f2f5fa;
+         font-family:ui-sans-serif,system-ui,sans-serif; text-align:center; }
+  body::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+    background-image:
+      radial-gradient(circle at 17% 24%, rgba(56,189,248,.32) 0 1.5px, transparent 2px),
+      radial-gradient(circle at 38% 71%, rgba(99,102,241,.28) 0 1px, transparent 1.8px),
+      radial-gradient(circle at 62% 19%, rgba(56,189,248,.28) 0 2px, transparent 2.6px),
+      radial-gradient(circle at 84% 64%, rgba(99,102,241,.30) 0 1.2px, transparent 2px),
+      radial-gradient(circle at 91% 31%, rgba(56,189,248,.26) 0 1.6px, transparent 2.2px),
+      radial-gradient(ellipse 70% 55% at 12% 8%, rgba(56,189,248,.16), transparent 70%),
+      radial-gradient(ellipse 65% 60% at 88% 22%, rgba(129,140,248,.16), transparent 70%),
+      linear-gradient(145deg, rgba(255,255,255,.55), rgba(226,234,248,.35)); }
+  .card { max-width:26rem; padding:2rem; }
+  h1 { font-size:1.25rem; margin:0 0 .5rem; }
+  p { color:#50586a; margin:0 0 1.25rem; }
+  button { padding:.6rem 1.25rem; border:0; border-radius:.6rem;
+           background:#2c3548; color:#f5f7fb; font-size:.9rem; cursor:pointer; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Çevrimdışısınız</h1>
+  <p>birdil yanıtları için internet bağlantısı gerekir. Bağlantı gelince tekrar deneyin.</p>
+  <button onclick="location.reload()">Tekrar dene</button>
+</div>
+</body>
+</html>

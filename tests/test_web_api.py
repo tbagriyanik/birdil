@@ -213,6 +213,23 @@ class WebApiTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn("label", data)
 
+    # --- server hardening ----------------------------------------------------
+
+    def test_settings_post_cannot_change_device(self):
+        headers = {"X-Session-Id": "s-device"}
+        status, data = self._req("POST", "/api/settings",
+                                 {"device": "cuda"}, headers)
+        self.assertEqual(status, 200)
+        self.assertEqual(data["device"], "cpu")
+
+    def test_stalled_client_does_not_block_others(self):
+        with socket.create_connection(("127.0.0.1", self.port)) as slow:
+            slow.sendall(b"POST /api/chat HTTP/1.1\r\nHost: x\r\n"
+                         b"Content-Length: 100\r\n\r\n{")
+            with urllib.request.urlopen(self.base + "/api/health",
+                                        timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+
     # --- sessions ----------------------------------------------------------
 
     def test_session_memory_isolation(self):
@@ -250,7 +267,7 @@ class WebApiTest(unittest.TestCase):
         # The worker is a dedicated daemon thread; a blocked research call
         # must not stall job enqueueing or status polling on the HTTP thread.
         sys.path.insert(0, str(ROOT))
-        import run_web
+        from server import research
         from unittest import mock
 
         release = threading.Event()
@@ -261,16 +278,17 @@ class WebApiTest(unittest.TestCase):
             release.wait(timeout=5)
             return [{"title": "Ankara", "url": "", "snippet": "Ankara"}]
 
-        with mock.patch.object(run_web, "web_research", side_effect=slow_research):
-            job_id = run_web._enqueue_research("türkiye başkenti")
+        with mock.patch.object(research, "web_research",
+                               side_effect=slow_research):
+            job_id = research.enqueue_research("türkiye başkenti")
             self.assertTrue(job_id)
             self.assertTrue(entered.wait(timeout=3))
-            self.assertFalse(run_web._research_job_status(job_id)["done"])
+            self.assertFalse(research.research_job_status(job_id)["done"])
             release.set()
             deadline = time.monotonic() + 5
             job = None
             while time.monotonic() < deadline:
-                job = run_web._research_job_status(job_id)
+                job = research.research_job_status(job_id)
                 if job["done"]:
                     break
                 time.sleep(0.02)

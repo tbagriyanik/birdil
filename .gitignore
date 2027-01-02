@@ -1,5 +1,6 @@
 runs/small_lm/history.txt
 runs/small_lm/memory.json
+runs/small_lm/feedback.json
 runs/reports/
 runs/versions/
 model/__pycache__/

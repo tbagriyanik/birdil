@@ -7,6 +7,7 @@ import operator
 import random
 import re
 from fractions import Fraction
+from typing import Optional
 
 from .parser import (
     _NUM_PATTERN, _NUM_TOKEN_RE, _claim_expected, _bool_result,

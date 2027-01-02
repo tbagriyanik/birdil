@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#fafafa" />
+<meta name="description" content="birdil soru sınıflandırma asistanı" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="icon" href="/icon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="/icon.svg" />
+<title>birdil</title>
+<link rel="stylesheet" href="/static/app.css" />
+</head>
+<body>
+  <header>
+    <div class="brand" onclick="location.reload()">
+      <span class="brand-name">birdil</span>
+      <span class="brand-sep">/</span>
+      <span class="brand-meta" id="brandSlogan">Küçük ama net bir soru modeli</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn" id="installBtn" type="button" hidden>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span id="installBtnText">Yükle</span>
+      </button>
+      <button class="btn btn-ghost btn-icon" id="themeBtn" type="button" title="Tema" aria-label="Tema">
+        <svg id="themeIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <button class="btn btn-ghost" id="resetBtn" type="button">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        <span id="resetBtnText">Temizle</span>
+      </button>
+      <button class="btn btn-icon" id="toggleSettingsBtn" type="button" title="Ayarlar" aria-label="Ayarlar">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <section class="chat-col">
+      <div id="messages">
+        <div class="stream" id="stream"></div>
+      </div>
+      <div class="composer-wrap">
+        <form id="chatForm">
+          <input id="questionInput" type="text" placeholder="Bir soru yazın..." autocomplete="off" />
+          <button class="send-btn" type="submit" id="sendBtn" aria-label="Gönder">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </button>
+        </form>
+        <div class="composer-note" id="composerNote"></div>
+      </div>
+    </section>
+
+    <aside id="settingsPanel" class="hidden">
+      <div class="aside-head">
+        <h2 id="settingsTitle">Ayarlar</h2>
+      </div>
+      <div class="aside-body">
+        <div class="field">
+          <div class="field-row">
+            <label for="forcePrediction" id="lblForcePrediction">AI tahminini zorla</label>
+            <label class="switch">
+              <input id="forcePrediction" type="checkbox" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-row">
+            <label for="persistentMemory" id="lblPersistentMemory">Kalıcı hafıza</label>
+            <label class="switch">
+              <input id="persistentMemory" type="checkbox" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-row">
+            <label for="webResearch" id="lblWebResearch">Web araştırma</label>
+            <label class="switch">
+              <input id="webResearch" type="checkbox" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-row">
+            <label for="autoCopy" id="lblAutoCopy">Otomatik kopyala</label>
+            <label class="switch">
+              <input id="autoCopy" type="checkbox" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-row">
+            <label for="minConf" id="lblMinConf">Min. güven eşiği</label>
+            <span class="val-pill" id="minConfVal">0.30</span>
+          </div>
+          <input id="minConf" type="range" min="0" max="1" step="0.05" />
+        </div>
+        <div class="field">
+          <label for="maxMem" id="lblMaxMem">Saklanacak son mesaj sayısı</label>
+          <input id="maxMem" type="number" min="1" max="100" />
+        </div>
+        <div class="field">
+          <label for="langSel" id="lblLang">Dil</label>
+          <select id="langSel">
+            <option value="tr">Türkçe</option>
+            <option value="en">English</option>
+          </select>
+        </div>
+        <div class="field">
+          <div class="field-row">
+            <label id="lblVersion">Sürüm</label>
+            <span class="val-pill" id="versionVal">—</span>
+          </div>
+        </div>
+      </div>
+      <div class="aside-foot">
+        <button class="btn btn-primary" id="saveSettingsBtn" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          <span id="saveBtnText">Kaydet</span>
+        </button>
+        <div id="statusMsg"></div>
+      </div>
+    </aside>
+  </div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "birdil — Soru Asistanı",
+  "short_name": "birdil",
+  "description": "Türkçe ve İngilizce soruları evet, hayır veya bilmiyorum olarak sınıflandırır.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0ea5e9",
+  "lang": "tr",
+  "icons": [
+    {"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}
+  ]
+}

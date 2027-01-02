@@ -8,3 +8,5 @@ services:
     envVars:
       - key: HOST
         value: 0.0.0.0
+      - key: BIRDIL_CLIENT_IP_HEADER
+        value: X-Forwarded-For
