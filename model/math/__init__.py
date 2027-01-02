@@ -86,7 +86,7 @@ def solve_math_text(text: str) -> Optional[dict]:
     normalized = re.sub(r"(?<=\d)\s*x\s*(?=\d)", "*", normalized)
     normalized = re.sub(r"(?<=\d)\s+\.\s+(?=\d)", "*", normalized)
     english = bool(re.search(
-        r"\b(what\s+is|how\s+much|how\s+many|is|equals?|in|to)\b",
+        r"\b(what\s+is|how\s+much|how\s+many|is|equals?|in|to|does|contain)\b",
         normalized,
     ))
     normalized = normalized.replace("π", "pi")

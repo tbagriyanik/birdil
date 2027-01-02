@@ -176,9 +176,12 @@ def _solve_text_analysis(normalized: str, english: bool,
         source = source.strip(" ?.!\"'“”‘’")
         # Self-referential questions ("how many words are in this sentence?")
         # must count the whole question, not just the words after "in/of".
+        # Single-word targets like "this" are ambiguous (the word itself vs
+        # the sentence), so only multi-word phrases trigger whole-sentence
+        # counting.
         if not target and source.lower() in (
                 "this sentence", "this cümle", "bu cümle", "bu sentence",
-                "this text", "this metin", "bu metin", "this"):
+                "this text", "this metin", "bu metin"):
             source = normalized
         if source:
             count = len(source.split())
@@ -231,13 +234,21 @@ def _solve_text_analysis(normalized: str, english: bool,
 
     # ---- contains letter -> yes/no --------------------------------------
     contains = re.search(
-        r"(?:kelimesinde|kelimesi|kelimesindeki)\s*['\"‘’]?\s*"
-        r"([a-zA-ZçğıöşüÇĞİÖŞÜ])\s*['\"’]?\s*harf[ıi]?\s+"
+        r"(?P<word>\w+)\s+(?:kelimesinde|kelimesi|kelimesindeki)\s*"
+        r"['\"‘’]?\s*([a-zA-ZçğıöşüÇĞİÖŞÜ])\s*['\"’]?\s*harf[ıi]?\s+"
         r"(?:var|yok)\s*m[ıiuü]\b", normalized)
     en_contains = re.search(
-        r"\bdoes\b.+?\bcontain\b.+?['\"]?([a-z])['\"]?", normalized)
+        r"\bdoes\b\s+(?P<eword>\w+)\s+\bcontain\b.+?['\"]?([a-z])['\"]?",
+        normalized)
     if contains or en_contains:
-        letter = (contains or en_contains).group(1).lower()
+        if en_contains:
+            letter = en_contains.group(2).lower()
+            if not target:
+                target = en_contains.group("eword")
+        else:
+            letter = contains.group(2).lower()
+            if not target:
+                target = contains.group("word")
         letters = _word_letters(target or "", ascii_only=False)
         haystack = letters.casefold()
         needle = letter.translate(_CHAR_MAP).casefold()
