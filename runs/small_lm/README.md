@@ -14,6 +14,7 @@ pipeline_tag: text-classification
 # birdil Small LM
 
 🤗 Hugging Face: https://huggingface.co/tbagriyanik/birdil-small-lm
+
 🌐 Live demo: https://birdil.onrender.com
 
 A small character-level Transformer encoder (~576K parameters) that classifies
